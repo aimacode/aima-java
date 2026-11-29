@@ -15,4 +15,5 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - run: mvn -B -f aima-core/pom.xml test
+      # the code uses Java 9+ features, while pom.xml still says 1.8
+      - run: mvn -B -f aima-core/pom.xml -Dtarget.jdk.version=17 test
