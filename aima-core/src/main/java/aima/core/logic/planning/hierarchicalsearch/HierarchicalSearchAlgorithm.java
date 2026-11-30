@@ -33,6 +33,7 @@ import java.util.*;
  * HLA whose preconditions are satisfied by the specified state, outcome.
  *
  * @author samagra
+ * @author Donato Meoli
  */
 public class HierarchicalSearchAlgorithm {
 
@@ -43,9 +44,23 @@ public class HierarchicalSearchAlgorithm {
      * @return A list of actions representing the plan.
      */
     public List<ActionSchema> hierarchicalSearch(PlanningProblem problem) {
+        return hierarchicalSearch(problem, new ArrayList<>(
+                Collections.singletonList(PlanningProblemFactory.getHlaAct(problem))));
+    }
+
+    /**
+     * function HIERARCHICAL-SEARCH(problem, hierarchy) returns a solution, or
+     * failure, starting from the given plan instead of [Act].
+     *
+     * @param problem     The planning problem.
+     * @param initialPlan The plan the frontier starts with, e.g. [Act] or an HLA
+     *                    whose refinements make the hierarchy.
+     * @return A list of actions representing the plan, or null for failure.
+     */
+    public List<ActionSchema> hierarchicalSearch(PlanningProblem problem, List<ActionSchema> initialPlan) {
         // frontier ← a FIFO queue with [Act] as the only element
         LinkedList<List<ActionSchema>> frontier = new LinkedList<>();
-        frontier.add(new ArrayList<>(Collections.singletonList(PlanningProblemFactory.getHlaAct(problem))));
+        frontier.add(new ArrayList<>(initialPlan));
         // loop do
         while (true) {
             // if EMPTY?(frontier) then return failure
@@ -76,8 +91,8 @@ public class HierarchicalSearchAlgorithm {
             // if hla is null then /* so plan is primitive and outcome is its result */
             if (hla == null) {
                 // if outcome satisfies problem.GOAL then return plan
-                if (outcome.getFluents().containsAll(problem.getGoal()))
-                    return plan; // currently doesn't work for neg. literals (RLu)
+                if (outcome.satisfies(problem.getGoal()))
+                    return plan;
             } else {
                 // else for each sequence in REFINEMENTS(hla, outcome, hierarchy) do
                 for (List<ActionSchema> sequence : refinements(hla, outcome)) {
