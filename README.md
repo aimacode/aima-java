@@ -156,6 +156,9 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |15.4|576|Forward-Backward|[ForwardBackward](/aima-core/src/main/java/aima/core/probability/temporal/generic/ForwardBackward.java)|
 |15|578|Hidden Markov Model|[HiddenMarkovModel](/aima-core/src/main/java/aima/core/probability/hmm/HiddenMarkovModel.java)|
 |15.6|580|Fixed-Lag-Smoothing|[FixedLagSmoothing](/aima-core/src/main/java/aima/core/probability/hmm/exact/FixedLagSmoothing.java)|
+|15||Viterbi|[Viterbi](/aima-core/src/main/java/aima/core/probability/hmm/exact/Viterbi.java)|
+|15||Kalman-Filter|[KalmanFilter](/aima-core/src/main/java/aima/core/probability/kalman/KalmanFilter.java)|
+|15||DBN-Unrolling|[DBNUnrolling](/aima-core/src/main/java/aima/core/probability/bayes/exact/DBNUnrolling.java)|
 |15|590|Dynamic Bayesian Network|[DynamicBayesianNetwork](/aima-core/src/main/java/aima/core/probability/bayes/DynamicBayesianNetwork.java)|
 |15.17|598|Particle-Filtering|[ParticleFiltering](/aima-core/src/main/java/aima/core/probability/bayes/approx/ParticleFiltering.java)|
 |16.9|632|Information-Gathering-Agent|[InformationGatheringAgent](/aima-core/src/main/java/aima/core/probability/InformationGatheringAgent.java)|

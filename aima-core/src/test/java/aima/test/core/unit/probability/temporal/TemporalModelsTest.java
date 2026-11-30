@@ -1,0 +1,145 @@
+package aima.test.core.unit.probability.temporal;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import org.junit.Test;
+
+import aima.core.probability.CategoricalDistribution;
+import aima.core.probability.RandomVariable;
+import aima.core.probability.bayes.BayesInference;
+import aima.core.probability.bayes.BayesianNetwork;
+import aima.core.probability.bayes.exact.DBNUnrolling;
+import aima.core.probability.bayes.exact.EliminationAsk;
+import aima.core.probability.bayes.exact.EnumerationAsk;
+import aima.core.probability.example.DynamicBayesNetExampleFactory;
+import aima.core.probability.example.ExampleRV;
+import aima.core.probability.example.HMMExampleFactory;
+import aima.core.probability.hmm.exact.HMMForwardBackward;
+import aima.core.probability.hmm.exact.Viterbi;
+import aima.core.probability.kalman.KalmanFilter;
+import aima.core.probability.proposition.AssignmentProposition;
+import aima.core.probability.util.ProbabilityTable;
+import aima.core.util.math.Matrix;
+
+/**
+ * @author Donato Meoli
+ */
+public class TemporalModelsTest {
+
+	private static List<List<AssignmentProposition>> umbrellas(boolean... values) {
+		List<List<AssignmentProposition>> ev = new ArrayList<>();
+		for (boolean v : values) {
+			ev.add(Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, v)));
+		}
+		return ev;
+	}
+
+	private static Matrix m(double[]... rows) {
+		return new Matrix(rows);
+	}
+
+	@Test
+	public void testViterbiOnTheUmbrellaWorld() {
+		Viterbi viterbi = new Viterbi(HMMExampleFactory.getUmbrellaWorldModel());
+
+		double[] p = new double[5];
+		List<Object> path = viterbi.mostLikelySequence(umbrellas(true, true, false, true, true), p);
+		assertEquals(Arrays.<Object>asList(true, true, false, true, true), path);
+		assertArrayEquals(new double[] { 0.8182, 0.5155, 0.1237, 0.0334, 0.0210 }, p, 1e-4);
+
+		path = viterbi.mostLikelySequence(umbrellas(true, false, true, false, true), p);
+		assertEquals(Arrays.<Object>asList(true, false, false, false, true), path);
+		assertArrayEquals(new double[] { 0.8182, 0.1964, 0.0275, 0.0154, 0.0042 }, p, 1e-4);
+
+		assertTrue(viterbi.mostLikelySequence(umbrellas()).isEmpty());
+	}
+
+	@Test
+	public void testKalmanFilterOnARandomWalk() {
+		// x_t+1 = x_t + noise, z_t = x_t + noise, with prior N(0, 1),
+		// transition variance 2 and sensor variance 1: after z = 2.5 the
+		// posterior is N(3 * 2.5 / 4, 3 * 1 / 4)
+		KalmanFilter kf = new KalmanFilter(m(new double[] { 1.0 }), m(new double[] { 1.0 }), m(new double[] { 2.0 }),
+				m(new double[] { 1.0 }));
+		List<KalmanFilter.Estimate> estimates = kf.filter(
+				new KalmanFilter.Estimate(KalmanFilter.columnVector(0), m(new double[] { 1.0 })),
+				Collections.singletonList(new double[] { 2.5 }));
+		assertEquals(1, estimates.size());
+		assertEquals(1.875, estimates.get(0).getMean().get(0, 0), 1e-9);
+		assertEquals(0.75, estimates.get(0).getCovariance().get(0, 0), 1e-9);
+	}
+
+	@Test
+	public void testKalmanFilterInfersTheVelocity() {
+		// the state is [position, velocity] and only the position is observed,
+		// steadily increasing
+		KalmanFilter kf = new KalmanFilter(m(new double[] { 1.0, 1.0 }, new double[] { 0.0, 1.0 }),
+				m(new double[] { 1.0, 0.0 }), m(new double[] { 0.01, 0.0 }, new double[] { 0.0, 0.01 }),
+				m(new double[] { 1.0 }));
+		List<KalmanFilter.Estimate> estimates = kf.filter(
+				new KalmanFilter.Estimate(KalmanFilter.columnVector(0, 0), Matrix.identity(2, 2)),
+				Arrays.asList(new double[] { 1.0 }, new double[] { 2.0 }, new double[] { 3.0 }, new double[] { 4.0 },
+						new double[] { 5.0 }));
+		assertEquals(5, estimates.size());
+		KalmanFilter.Estimate last = estimates.get(4);
+		assertTrue(last.getMean().get(1, 0) > 0);
+		assertEquals(2, last.getCovariance().getRowDimension());
+		assertEquals(2, last.getCovariance().getColumnDimension());
+	}
+
+	@Test
+	public void testKalmanFilterSteadyState() {
+		// with unit variances the filtered variance converges to the fixed
+		// point of s = (s + 1) / (s + 2), i.e. (sqrt(5) - 1) / 2
+		KalmanFilter kf = new KalmanFilter(m(new double[] { 1.0 }), m(new double[] { 1.0 }), m(new double[] { 1.0 }),
+				m(new double[] { 1.0 }));
+		List<double[]> zeros = new ArrayList<>();
+		for (int i = 0; i < 60; i++) {
+			zeros.add(new double[] { 0.0 });
+		}
+		List<KalmanFilter.Estimate> estimates = kf
+				.filter(new KalmanFilter.Estimate(KalmanFilter.columnVector(0), m(new double[] { 1.0 })), zeros);
+		assertEquals((Math.sqrt(5) - 1) / 2, estimates.get(59).getCovariance().get(0, 0), 1e-6);
+	}
+
+	@Test
+	public void testUnrolledUmbrellaNetwork() {
+		DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+		BayesianNetwork net = unrolling.unroll(2);
+		List<String> names = new ArrayList<>();
+		for (RandomVariable v : net.getVariablesInTopologicalOrder()) {
+			names.add(v.getName());
+		}
+		Collections.sort(names);
+		assertEquals(Arrays.asList("Rain_t_0", "Rain_t_1", "Rain_t_2", "Umbrella_t_1", "Umbrella_t_2"), names);
+		assertEquals("Umbrella_t_2", unrolling.variableAt(ExampleRV.UMBREALLA_t_RV, 2).getName());
+	}
+
+	@Test
+	public void testFilteringByUnrollingAgreesWithTheForwardAlgorithm() {
+		DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+		for (BayesInference inference : new BayesInference[] { new EliminationAsk(), new EnumerationAsk() }) {
+			assertEquals(0.8182, unrolling.filter(umbrellas(true), ExampleRV.RAIN_t_RV, inference).getValues()[0],
+					1e-4);
+			assertEquals(0.8834,
+					unrolling.filter(umbrellas(true, true), ExampleRV.RAIN_t_RV, inference).getValues()[0], 1e-4);
+
+			boolean[] sequence = { true, true, false, true, true };
+			HMMForwardBackward hmm = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
+			CategoricalDistribution f = new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV);
+			for (List<AssignmentProposition> e : umbrellas(sequence)) {
+				f = hmm.forward(f, e);
+			}
+			double belief = unrolling.filter(umbrellas(sequence), ExampleRV.RAIN_t_RV, inference).getValues()[0];
+			assertEquals(f.getValues()[0], belief, 1e-9);
+			assertEquals(0.8673, belief, 1e-4);
+		}
+	}
+}
