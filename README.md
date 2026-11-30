@@ -25,6 +25,7 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |Figure|Page|Name (in 3<sup>rd</sup> edition)|Code
 | -------- |:--------:| :-----| :----- |
 |2|34|Environment|[Environment](/aima-core/src/main/java/aima/core/agent/Environment.java)|
+|2|45|Environment simulator|[EnvironmentSimulator](/aima-core/src/main/java/aima/core/agent/impl/EnvironmentSimulator.java)|
 |2.1|35|Agent|[Agent](/aima-core/src/main/java/aima/core/agent/Agent.java)|
 |2.3|36|Table-Driven-Vacuum-Agent|[TableDrivenVacuumAgent](/aima-core/src/main/java/aima/core/environment/vacuum/TableDrivenVacuumAgent.java)|
 |2.7|47|[Table-Driven-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Table-Driven-Agent.md)|[TableDrivenAgentProgram](/aima-core/src/main/java/aima/core/agent/impl/aprog/TableDrivenAgentProgram.java)|
