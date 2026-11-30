@@ -8,7 +8,9 @@ import org.junit.Test;
 
 import aima.core.learning.framework.DataSet;
 import aima.core.learning.framework.DataSetFactory;
+import aima.core.learning.framework.DataSetSpecification;
 import aima.core.learning.inductive.DecisionTree;
+import aima.core.learning.inductive.SplitPointDecisionTree;
 import aima.core.learning.learners.DecisionTreeLearner;
 import aima.core.util.Util;
 
@@ -160,5 +162,38 @@ public class DecisionTreeTest {
 		patrons.addNode("Full", waitEstimate);
 
 		return patrons;
+	}
+
+	@Test
+	public void testLearnsSplitPointsOnNumericAttributes() throws Exception {
+		DataSet iris = DataSetFactory.getIrisDataSet();
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(iris);
+		// the petal length alone separates setosa (at most 1.9) from the rest
+		// (at least 3.0), and the tree tests it first
+		DecisionTree root = learner.getDecisionTree();
+		Assert.assertTrue(root instanceof SplitPointDecisionTree);
+		Assert.assertEquals("petal_length", root.getAttributeName());
+		Assert.assertEquals(2.45, ((SplitPointDecisionTree) root).getSplitPoint(), 1e-9);
+		// no two flowers have the same measures and different species
+		Assert.assertEquals(0, learner.test(iris)[1]);
+	}
+
+	@Test
+	public void testMixesNumericAndStringAttributes() {
+		DataSetSpecification spec = new DataSetSpecification();
+		spec.defineNumericAttribute("temperature");
+		spec.defineStringAttribute("wind", new String[] { "weak", "strong" });
+		spec.defineStringAttribute("play", new String[] { YES, NO });
+		DataSet ds = new DataSet(spec);
+		for (String row : new String[] { "10,weak,No", "15,strong,No", "20,weak,Yes", "25,weak,Yes",
+				"25,strong,No", "30,weak,Yes" })
+			ds.add(DataSetFactory.exampleFromString(row, spec, ","));
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		Assert.assertEquals(0, learner.test(ds)[1]);
+		Assert.assertEquals(NO, learner.predict(DataSetFactory.exampleFromString("12,weak,Yes", spec, ",")));
+		Assert.assertEquals(YES, learner.predict(DataSetFactory.exampleFromString("28,weak,No", spec, ",")));
+		Assert.assertEquals(NO, learner.predict(DataSetFactory.exampleFromString("28,strong,Yes", spec, ",")));
 	}
 }
