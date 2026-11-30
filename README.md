@@ -151,6 +151,8 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |14.14|533|Rejection-Sampling|[RejectionSampling](/aima-core/src/main/java/aima/core/probability/bayes/approx/RejectionSampling.java)|
 |14.15|534|Likelihood-Weighting|[LikelihoodWeighting](/aima-core/src/main/java/aima/core/probability/bayes/approx/LikelihoodWeighting.java)|
 |14.16|537|GIBBS-Ask|[GibbsAsk](/aima-core/src/main/java/aima/core/probability/bayes/approx/GibbsAsk.java)|
+|14||Hybrid-Bayesian-Network|[ContinuousBayesNode](/aima-core/src/main/java/aima/core/probability/bayes/hybrid/ContinuousBayesNode.java)|
+|14||Read-BIF|[BIFReader](/aima-core/src/main/java/aima/core/probability/bayes/BIFReader.java)|
 |15.4|576|Forward-Backward|[ForwardBackward](/aima-core/src/main/java/aima/core/probability/temporal/generic/ForwardBackward.java)|
 |15|578|Hidden Markov Model|[HiddenMarkovModel](/aima-core/src/main/java/aima/core/probability/hmm/HiddenMarkovModel.java)|
 |15.6|580|Fixed-Lag-Smoothing|[FixedLagSmoothing](/aima-core/src/main/java/aima/core/probability/hmm/exact/FixedLagSmoothing.java)|
