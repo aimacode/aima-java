@@ -1,13 +1,15 @@
 package aima.core.learning.inductive;
 
 import aima.core.learning.framework.DataSet;
-import aima.core.learning.framework.DataSetSpecification;
 import aima.core.learning.framework.Example;
+import aima.core.learning.framework.Learner;
 import aima.core.learning.learners.SampleParameterizedLearner;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
+import java.util.function.Supplier;
 
 /**
  * Artificial Intelligence A Modern Approach (3rd Edition): Figure 10.9 page
@@ -47,9 +49,15 @@ import java.util.List;
  */
 public class CrossValidation {
     double minErrT;
+    private final Random random;
 
     public CrossValidation(double minErrT) {
+        this(minErrT, new Random());
+    }
+
+    public CrossValidation(double minErrT, Random random) {
         this.minErrT = minErrT;
+        this.random = random;
     }
 
     /**
@@ -67,15 +75,15 @@ public class CrossValidation {
         List<Double> errV = new ArrayList<>();
         double[] crossValResult;
         //for size = 1 to ∞ do
-        for (int size = 0; ; size++) {
+        for (int size = 1; ; size++) {
             //errT[size], errV[size] ← CROSS-VALIDATION(Learner, size, k, examples)
             crossValResult = crossValidation(learner, size, k, examples);
             errT.add(crossValResult[0]);
             errV.add(crossValResult[1]);
             // if errT has converged then do
-            if (hasConverged(errT.get(size))) {
+            if (hasConverged(errT.get(size - 1))) {
                 // best_size ← the value of size with minimum errV[size]
-                int best_size = errV.indexOf(Collections.min(errV));
+                int best_size = errV.indexOf(Collections.min(errV)) + 1;
                 //return Learner(best_size, examples)
                 learner.train(best_size, examples);
                 return learner;
@@ -111,10 +119,15 @@ public class CrossValidation {
         //temp vars
         DataSet trainingSet, validationSet;
         DataSet[] temp;
+        // the folds are the k slices of one random permutation of the examples
+        List<Example> shuffled = new ArrayList<>(examples.examples);
+        Collections.shuffle(shuffled, random);
+        DataSet permuted = new DataSet(examples.specification);
+        permuted.examples = shuffled;
         // for fold = 1 to k do
         for (int fold = 0; fold < k; fold++) {
             // training_set, validation_set ← PARTITION(examples, fold, k)
-            temp = partition(examples, fold, k);
+            temp = partition(permuted, fold, k);
             trainingSet = temp[0];
             validationSet = temp[1];
             // h ← Learner(size, training_set)
@@ -137,7 +150,8 @@ public class CrossValidation {
      * @return
      */
     private double errorRate(int[] test) {
-        return Math.abs((double) (test[0] - test[1])) / ((double) 100);
+        // test[0] examples classified correctly, test[1] wrongly
+        return (double) test[1] / (test[0] + test[1]);
     }
 
     /**
@@ -152,24 +166,60 @@ public class CrossValidation {
      */
     private DataSet[] partition(DataSet examples, int fold, int k) {
         List<Example> exampleList = examples.examples;
-        ArrayList<Integer> temp = new ArrayList<>();
+        int n = exampleList.size();
+        // the validation set is the fold-th of k slices of N / k examples
+        int from = fold * n / k, to = (fold + 1) * n / k;
         List<Example> trainingExamples = new ArrayList<>();
         List<Example> validationExamples = new ArrayList<>();
-        for (int i = 0; i < exampleList.size(); i++) {
-            temp.add(i);
-        }
-        Collections.shuffle(temp);
-        for (int i = 0; i < temp.size(); i++) {
-            if (i < k)
-                validationExamples.add(exampleList.get(temp.get(i)));
+        for (int i = 0; i < n; i++) {
+            if (i >= from && i < to)
+                validationExamples.add(exampleList.get(i));
             else
-                trainingExamples.add(exampleList.get(temp.get(i)));
+                trainingExamples.add(exampleList.get(i));
         }
-        DataSet trainingSet = new DataSet(new DataSetSpecification());
-        DataSet validationSet = new DataSet(new DataSetSpecification());
+        DataSet trainingSet = new DataSet(examples.specification);
+        DataSet validationSet = new DataSet(examples.specification);
         trainingSet.examples = trainingExamples;
         validationSet.examples = validationExamples;
-        DataSet[] result = {trainingSet, validationSet};
+        return new DataSet[] { trainingSet, validationSet };
+    }
+
+    /**
+     * Artificial Intelligence A Modern Approach (4th Edition): Section 19.3.3,
+     * Figure 19.7.<br>
+     * <br>
+     * The learning curve of a learner: for each size of the training set, the
+     * mean proportion of the other examples (the test set) classified
+     * correctly by a hypothesis trained on a random training set of that
+     * size, over the given number of trials.
+     *
+     * @param learner  creates a new learner for each trial.
+     * @param examples the examples.
+     * @param sizes    the sizes of the training set, each less than the number
+     *                 of examples.
+     * @param trials   the number of random splits for each size.
+     * @param random   the source of the random splits.
+     * @return for each size, the mean proportion correct on the test set.
+     */
+    public static double[] learningCurve(Supplier<? extends Learner> learner, DataSet examples, int[] sizes,
+                                         int trials, Random random) {
+        double[] result = new double[sizes.length];
+        for (int s = 0; s < sizes.length; s++) {
+            double sum = 0;
+            for (int trial = 0; trial < trials; trial++) {
+                List<Example> shuffled = new ArrayList<>(examples.examples);
+                Collections.shuffle(shuffled, random);
+                DataSet trainingSet = new DataSet(examples.specification);
+                DataSet testSet = new DataSet(examples.specification);
+                trainingSet.examples = new ArrayList<>(shuffled.subList(0, sizes[s]));
+                testSet.examples = new ArrayList<>(shuffled.subList(sizes[s], shuffled.size()));
+                Learner h = learner.get();
+                h.train(trainingSet);
+                int[] test = h.test(testSet);
+                sum += (double) test[0] / (test[0] + test[1]);
+            }
+            result[s] = sum / trials;
+        }
         return result;
     }
 }
