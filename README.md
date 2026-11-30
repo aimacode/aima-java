@@ -215,6 +215,8 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveADPAgent.java)|
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveTDAgent.java)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/QLearningAgent.java)|
+|21||Passive-DUE-Agent|[PassiveDUEAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveDUEAgent.java)|
+|21||SARSA-Agent|[SARSAAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/SARSAAgent.java)|
 |22.1|871|HITS|[HITS](/aima-core/src/main/java/aima/core/nlp/ranking/HITS.java)|
 |23.5|894|CYK-Parse|[CYK](/aima-core/src/main/java/aima/core/nlp/parsing/CYK.java)|
 |25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-core/src/main/java/aima/core/robotics/MonteCarloLocalization.java)|
