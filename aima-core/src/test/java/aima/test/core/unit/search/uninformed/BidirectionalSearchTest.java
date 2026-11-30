@@ -1,10 +1,16 @@
 package aima.test.core.unit.search.uninformed;
 
 import aima.core.agent.*;
+import aima.core.environment.eightpuzzle.BidirectionalEightPuzzleProblem;
+import aima.core.environment.eightpuzzle.EightPuzzleBoard;
+import aima.core.environment.eightpuzzle.EightPuzzleFunctions;
 import aima.core.environment.map.MoveToAction;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+
+import java.util.List;
+import java.util.Optional;
 
 import aima.core.environment.map.ExtendableMap;
 import aima.core.environment.map.MapEnvironment;
@@ -29,6 +35,22 @@ public class BidirectionalSearchTest {
 
 		BidirectionalSearch<String, MoveToAction> bidirectionalSearch = new BidirectionalSearch<>();
 		search = new BreadthFirstSearch<>(bidirectionalSearch);
+	}
+
+	// In the eight puzzle the reverse problem has other actions than the
+	// original one (the gap moves up in one where it moves down in the other),
+	// so the actions found backwards must be reversed, not just appended.
+	@Test
+	public void testEightPuzzleActionsLeadToTheGoal() {
+		BidirectionalEightPuzzleProblem problem = new BidirectionalEightPuzzleProblem(
+				new EightPuzzleBoard(new int[] { 1, 4, 2, 7, 5, 8, 3, 0, 6 }));
+		Optional<List<Action>> actions = new BreadthFirstSearch<EightPuzzleBoard, Action>(
+				new BidirectionalSearch<>()).findActions(problem);
+		Assert.assertEquals(9, actions.get().size());
+		EightPuzzleBoard state = problem.getInitialState();
+		for (Action a : actions.get())
+			state = problem.getResult(state, a);
+		Assert.assertEquals(EightPuzzleFunctions.GOAL_STATE, state);
 	}
 
 	//
