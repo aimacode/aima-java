@@ -1,5 +1,8 @@
 package aima.test.core.unit.environment;
 
+import aima.test.core.unit.environment.grid.GridProblemTest;
+import aima.test.core.unit.environment.pour.PourProblemTest;
+import aima.test.core.unit.environment.tsp.TravelingSalesmanProblemTest;
 import org.junit.runner.RunWith;
 import org.junit.runners.Suite;
 
@@ -38,7 +41,8 @@ import aima.test.core.unit.environment.xyenv.XYEnvironmentTest;
 		SimpleReflexVacuumAgentTest.class, TableDrivenVacuumAgentTest.class,
 		VacuumEnvironmentTest.class, HybridWumpusAgentTest.class, 
 		WumpusFunctionsTest.class,
-		WumpusKnowledgeBaseTest.class, XYEnvironmentTest.class })
+		WumpusKnowledgeBaseTest.class, XYEnvironmentTest.class,
+		GridProblemTest.class, PourProblemTest.class, TravelingSalesmanProblemTest.class })
 public class EnvironmentTestSuite {
 
 }

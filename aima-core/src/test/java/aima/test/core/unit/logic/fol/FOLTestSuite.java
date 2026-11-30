@@ -1,5 +1,6 @@
 package aima.test.core.unit.logic.fol;
 
+import aima.test.core.unit.logic.fol.inference.compiled.AppendTest;
 import org.junit.runner.RunWith;
 import org.junit.runners.Suite;
 
@@ -24,7 +25,7 @@ import aima.test.core.unit.logic.fol.parsing.FOLParserTest;
 		FOLKnowledgeBaseTest.class, FOLLexerTest.class, FOLParserTest.class,
 		CNFConverterTest.class, PredicateCollectorTest.class,
 		SubstVisitorTest.class, SubsumptionEliminationTest.class,
-		UnifierTest.class, VariableCollectorTest.class })
+		UnifierTest.class, VariableCollectorTest.class, MartelliMontanariUnifierTest.class, AppendTest.class })
 public class FOLTestSuite {
 
 }

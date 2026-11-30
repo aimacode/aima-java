@@ -1,5 +1,6 @@
 package aima.test.core.unit.logic.propositional;
 
+import aima.test.core.unit.logic.propositional.inference.SatSolverTest;
 import org.junit.runner.RunWith;
 import org.junit.runners.Suite;
 
@@ -27,7 +28,7 @@ import aima.test.core.unit.logic.propositional.visitors.SymbolCollectorTest;
 		PLParserTest.class, PropositionSymbolTest.class,
 		ConvertToCNFTest.class, ClauseTest.class,
 		ConvertToConjunctionOfClausesTest.class, LiteralTest.class,
-		SymbolCollectorTest.class })
+		SymbolCollectorTest.class, SatSolverTest.class })
 public class PropositionalTestSuite {
 
 }
