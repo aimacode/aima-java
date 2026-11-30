@@ -10,6 +10,7 @@ import aima.core.util.datastructure.Pair;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -68,6 +69,18 @@ public class ACSolver<VAR extends Variable, VAL> extends CspSolver<VAR, VAL> {
     @Override
     public Optional<Assignment<VAR, VAL>> solve(CSP<VAR, VAL> csp) {
         return Optional.ofNullable(domainSplitting(csp, null, null));
+    }
+
+    /**
+     * Solves the CSP by GAC and domain splitting, with the variables of the start assignment fixed to
+     * their values (the domains of the given CSP are not changed).
+     */
+    @Override
+    public Optional<Assignment<VAR, VAL>> solve(CSP<VAR, VAL> csp, Assignment<VAR, VAL> startAssignment) {
+        CSP<VAR, VAL> fixed = csp.copyDomains();
+        for (VAR var : startAssignment.getVariables())
+            fixed.setDomain(var, new Domain<>(Collections.singletonList(startAssignment.getValue(var))));
+        return solve(fixed);
     }
 
     /** Returns the map from the variables of the CSP to their current domains. */
