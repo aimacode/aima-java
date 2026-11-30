@@ -208,6 +208,10 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |20||EM (Mixture of Gaussians)|[GaussianMixtureEM](/aima-core/src/main/java/aima/core/learning/unsupervised/GaussianMixtureEM.java)|
 |20||EM (Bayes net hidden variable)|[NaiveBayesEM](/aima-core/src/main/java/aima/core/learning/unsupervised/NaiveBayesEM.java)|
 |20||Baum-Welch|[BaumWelch](/aima-core/src/main/java/aima/core/probability/hmm/learning/BaumWelch.java)|
+|21.1 (4e)||Dense-Network (back-propagation)|[DenseNetwork](/aima-core/src/main/java/aima/core/learning/deep/DenseNetwork.java)|
+|21 (4e)||Stochastic-Gradient-Descent|[StochasticGradientDescent](/aima-core/src/main/java/aima/core/learning/deep/StochasticGradientDescent.java)|
+|21 (4e)||Adam|[Adam](/aima-core/src/main/java/aima/core/learning/deep/Adam.java)|
+|21.3 (4e)||Convolution, Pooling, Batch-Normalization|[ConvLayer1D](/aima-core/src/main/java/aima/core/learning/deep/ConvLayer1D.java)|
 |21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveADPAgent.java)|
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveTDAgent.java)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/QLearningAgent.java)|
