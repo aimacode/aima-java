@@ -6,6 +6,7 @@ import aima.core.environment.map.ExtendableMap;
 import aima.core.environment.map.MapEnvironment;
 import aima.core.environment.map.MapFunctions;
 import aima.core.environment.map.MoveToAction;
+import aima.core.environment.map.OneDimensionalStateSpace;
 import aima.core.search.framework.problem.GeneralProblem;
 import aima.core.search.framework.problem.OnlineSearchProblem;
 import aima.core.search.online.LRTAStarAgent;
@@ -66,6 +67,33 @@ public class LRTAStarAgentTest {
 		Assert.assertEquals(
 				"Action[name=moveTo, location=B]:Action[name=moveTo, location=A]:Action[name=moveTo, location=B]:Action[name=moveTo, location=C]:Action[name=moveTo, location=B]:Action[name=moveTo, location=C]:Action[name=moveTo, location=D]:Action[name=moveTo, location=C]:Action[name=moveTo, location=D]:Action[name=moveTo, location=E]:Action[name=moveTo, location=D]:Action[name=moveTo, location=E]:Action[name=moveTo, location=F]:",
 				envChanges.toString());
+	}
+
+	/**
+	 * LRTA* on the one-dimensional state space of Figure 4.23, from State_3 to
+	 * State_5, starting from the estimated costs of the figure: ties go to the
+	 * left neighbor, and the agent goes back and forth while it raises the
+	 * estimates of the states it leaves (H[State_2] from 9 to 3 on the way
+	 * back, H[State_3] from 2 to 3).
+	 */
+	@Test
+	public void testOneDimensionalStateSpace() {
+		OneDimensionalStateSpace map = new OneDimensionalStateSpace();
+		MapEnvironment me = new MapEnvironment(map);
+		OnlineSearchProblem<String, MoveToAction> problem = new GeneralProblem<>(null,
+				MapFunctions.createActionsFunction(map), null, Predicate.isEqual(OneDimensionalStateSpace.STATE_5),
+				MapFunctions.createDistanceStepCostFunction(map));
+		LRTAStarAgent<DynamicPercept, String, MoveToAction> agent = new LRTAStarAgent<>
+				(problem, MapFunctions.createPerceptToStateFunction(), OneDimensionalStateSpace::leastCost);
+
+		me.addAgent(agent, OneDimensionalStateSpace.STATE_3);
+		me.addEnvironmentListener(new TestEnvironmentView());
+		me.stepUntilDone();
+
+		Assert.assertEquals(
+				"Action[name=moveTo, location=State_2]:Action[name=moveTo, location=State_1]:Action[name=moveTo, location=State_2]:Action[name=moveTo, location=State_3]:Action[name=moveTo, location=State_4]:Action[name=moveTo, location=State_3]:Action[name=moveTo, location=State_4]:Action[name=moveTo, location=State_5]:",
+				envChanges.toString());
+		Assert.assertEquals(OneDimensionalStateSpace.STATE_5, me.getAgentLocation(agent));
 	}
 
 	@Test

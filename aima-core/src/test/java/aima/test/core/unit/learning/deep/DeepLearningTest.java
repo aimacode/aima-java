@@ -1,5 +1,6 @@
 package aima.test.core.unit.learning.deep;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -9,12 +10,14 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import aima.core.learning.deep.Adam;
+import aima.core.learning.deep.Autoencoder;
 import aima.core.learning.deep.BatchNormalizationLayer;
 import aima.core.learning.deep.ConvLayer1D;
 import aima.core.learning.deep.DenseLayer;
 import aima.core.learning.deep.DenseNetwork;
 import aima.core.learning.deep.DenseNetworkLearner;
 import aima.core.learning.deep.MaxPoolingLayer1D;
+import aima.core.learning.deep.RecurrentNeuralNetwork;
 import aima.core.learning.deep.SoftMax;
 import aima.core.learning.deep.StochasticGradientDescent;
 import aima.core.learning.neural.LogSigActivationFunction;
@@ -122,5 +125,65 @@ public class DeepLearningTest {
 				new BatchNormalizationLayer(1, 0, 0).forward(new double[] { 1, 2, 3 }), 1e-9);
 		Assert.assertArrayEquals(new double[] { 3, 5, 7 },
 				new BatchNormalizationLayer(2, 5, 0).forward(new double[] { 1, 2, 3 }), 1e-9);
+	}
+
+	private static int argmax(double[] v) {
+		int best = 0;
+		for (int i = 1; i < v.length; i++)
+			if (v[i] > v[best])
+				best = i;
+		return best;
+	}
+
+	@Test
+	public void testRecurrentNeuralNetworkRemembersTheFirstElement() {
+		// all the 32 binary sequences of length 5, labeled by their first bit:
+		// the label must be carried through 4 time steps
+		List<List<double[]>> sequences = new ArrayList<>();
+		List<double[]> targets = new ArrayList<>();
+		for (int n = 0; n < 32; n++) {
+			List<double[]> sequence = new ArrayList<>();
+			for (int t = 4; t >= 0; t--)
+				sequence.add(new double[] { (n >> t) & 1 });
+			sequences.add(sequence);
+			targets.add(new double[] { (n >> 4) & 1 });
+		}
+		RecurrentNeuralNetwork rnn = new RecurrentNeuralNetwork(1, 4, 1, 0.1, new Random(0));
+		List<Double> losses = rnn.train(sequences, targets, 300, new Random(1));
+		Assert.assertTrue(losses.get(losses.size() - 1) < losses.get(0) / 10);
+		for (int n = 0; n < 32; n++)
+			Assert.assertEquals(targets.get(n)[0], Math.round(rnn.forward(sequences.get(n))[0]), 0);
+	}
+
+	@Test
+	public void testRecurrentNeuralNetworkGradient() {
+		// a small step against the gradient computed by back-propagation
+		// through time lowers the loss
+		RecurrentNeuralNetwork rnn = new RecurrentNeuralNetwork(2, 3, 1, 1e-3, new Random(3));
+		List<double[]> sequence = Arrays.asList(new double[] { 1, 0 }, new double[] { 0, 1 }, new double[] { 1, 1 });
+		double[] target = { 1 };
+		double before = rnn.trainStep(sequence, target);
+		double after = rnn.trainStep(sequence, target);
+		Assert.assertTrue(after < before);
+	}
+
+	@Test
+	public void testAutoencoderOfOneHotVectors() {
+		// the 8-3-8 encoder: 8 one-hot vectors through 3 hidden units
+		List<double[]> inputs = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			double[] x = new double[8];
+			x[i] = 1;
+			inputs.add(x);
+		}
+		Autoencoder autoencoder = new Autoencoder(8, 3, new Random(0));
+		List<Double> losses = autoencoder.train(inputs, new Adam(0.05, 2000, 8, new Random(1)));
+		Assert.assertTrue(losses.get(losses.size() - 1) < losses.get(0) / 10);
+		for (int i = 0; i < 8; i++) {
+			double[] x = inputs.get(i);
+			Assert.assertEquals(3, autoencoder.encode(x).length);
+			Assert.assertEquals(i, argmax(autoencoder.reconstruct(x)));
+			Assert.assertArrayEquals(autoencoder.reconstruct(x), autoencoder.decode(autoencoder.encode(x)), 1e-12);
+		}
 	}
 }
