@@ -6,8 +6,8 @@
 
 	<name>AIMA-Java Core</name>
 	<version>3.0.0</version>
-	<groupId>com.googlecode.aima-java</groupId>
-	<artifactId>aima-core</artifactId>
+	<groupId>io.github.aimacode</groupId>
+	<artifactId>aima</artifactId>
 
 	<parent>
 		<groupId>org.sonatype.oss</groupId>
@@ -26,9 +26,9 @@
 		</license>
 	</licenses>
 	<scm>
-		<url>https://github.com/aimacode/aima-java/tree/AIMA3e/aima-core</url>
-		<connection>scm:git:https://github.com/aimacode/aima-java/tree/AIMA3e/aima-core</connection>
-		<developerConnection>scm:git:https://github.com/aimacode/aima-java/tree/AIMA3e/aima-core</developerConnection>
+		<url>https://github.com/aimacode/aima-java/tree/master/aima-core</url>
+		<connection>scm:git:https://github.com/aimacode/aima-java/tree/master/aima-core</connection>
+		<developerConnection>scm:git:https://github.com/aimacode/aima-java/tree/master/aima-core</developerConnection>
 	</scm>
 	<developers>
 		<developer>
