@@ -188,6 +188,16 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |18.11|717|Decision-List-Learning|[DecisionListLearner](/aima-core/src/main/java/aima/core/learning/learners/DecisionListLearner.java)|
 |18.24|734|Back-Prop-Learning|[BackPropLearning](/aima-core/src/main/java/aima/core/learning/neural/BackPropLearning.java)|
 |18.34|751|AdaBoost|[AdaBoostLearner](/aima-core/src/main/java/aima/core/learning/learners/AdaBoostLearner.java)|
+|18||K-Nearest-Neighbors|[KNearestNeighborsLearner](/aima-core/src/main/java/aima/core/learning/numeric/KNearestNeighborsLearner.java)|
+|18||Linear-Regression|[LinearRegression](/aima-core/src/main/java/aima/core/learning/numeric/LinearRegression.java)|
+|18||Logistic-Regression|[LogisticRegression](/aima-core/src/main/java/aima/core/learning/numeric/LogisticRegression.java)|
+|18||Perceptron|[PerceptronLearner](/aima-core/src/main/java/aima/core/learning/neural/PerceptronLearner.java)|
+|18||Neural-Network-Learner (back-propagation)|[NeuralNetworkLearner](/aima-core/src/main/java/aima/core/learning/neural/NeuralNetworkLearner.java)|
+|18||Support-Vector-Machine (SMO)|[SVC](/aima-core/src/main/java/aima/core/learning/numeric/SVC.java)|
+|18||Support-Vector-Regression|[SVR](/aima-core/src/main/java/aima/core/learning/numeric/SVR.java)|
+|18||Ensemble-Learning|[EnsembleLearner](/aima-core/src/main/java/aima/core/learning/learners/EnsembleLearner.java)|
+|18||Random-Forest|[RandomForestLearner](/aima-core/src/main/java/aima/core/learning/learners/RandomForestLearner.java)|
+|18||Weighted-Replicate|[ReplicatedWeightedLearner](/aima-core/src/main/java/aima/core/learning/learners/ReplicatedWeightedLearner.java)|
 |19.2|771|Current-Best-Learning|[CurrentBestLearning](/aima-core/src/main/java/aima/core/learning/knowledge/CurrentBestLearning.java)|
 |19.3|773|Version-Space-Learning|[VersionSpaceLearning](/aima-core/src/main/java/aima/core/learning/knowledge/VersionSpaceLearning.java)|
 |19.8|786|Minimal-Consistent-Det|[MinimalConsistentDet](/aima-core/src/main/java/aima/core/learning/knowledge/MinimalConsistentDet.java)|

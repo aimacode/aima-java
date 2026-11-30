@@ -6,6 +6,7 @@ import java.util.List;
 import aima.core.learning.framework.DataSet;
 import aima.core.learning.framework.Example;
 import aima.core.learning.framework.Learner;
+import aima.core.learning.framework.WeightedLearner;
 import aima.core.util.Util;
 import aima.core.util.datastructure.Table;
 
@@ -35,7 +36,12 @@ public class AdaBoostLearner implements Learner {
 		initializeExampleWeights(ds.examples.size());
 
 		for (Learner learner : learners) {
-			learner.train(ds);
+			if (learner instanceof WeightedLearner) {
+				// a learner that can use the weights of the examples
+				((WeightedLearner) learner).train(ds, exampleWeights.clone());
+			} else {
+				learner.train(ds);
+			}
 
 			double error = calculateError(ds, learner);
 			if (error < 0.0001) {
