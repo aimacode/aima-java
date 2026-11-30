@@ -54,11 +54,8 @@ public class QueueFactory {
 
 		@Override
 		public boolean offer(E e) {
-			if (!elements.contains(e)) {
-				elements.add(e);
-				return super.offer(e);
-			}
-			return false;
+			// LinkedList.offer calls add, which does the check
+			return add(e);
 		}
 
 		@Override
