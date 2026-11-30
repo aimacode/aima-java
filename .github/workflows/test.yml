@@ -2,7 +2,7 @@ name: test
 
 on:
   push:
-    branches: [AIMA3e]
+    branches: [master]
   pull_request:
 
 jobs:

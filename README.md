@@ -1,4 +1,4 @@
-# `aima-java` [![test](https://github.com/aimacode/aima-java/actions/workflows/test.yml/badge.svg)](https://github.com/aimacode/aima-java/actions/workflows/test.yml) [![Binder](https://mybinder.org/badge.svg)](https://mybinder.org/v2/gh/aimacode/aima-java/AIMA3e)
+# `aima-java` [![test](https://github.com/aimacode/aima-java/actions/workflows/test.yml/badge.svg)](https://github.com/aimacode/aima-java/actions/workflows/test.yml) [![Binder](https://mybinder.org/badge.svg)](https://mybinder.org/v2/gh/aimacode/aima-java/master)
 
 Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*, 3rd edition. You can use this in conjunction with a course on AI, or for study on your own. We're looking for [solid contributors](https://github.com/aimacode/aima-java/wiki/AIMAJava-Contributing) to help.
 
@@ -114,7 +114,7 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |19.2|771|Current-Best-Learning|[CurrentBestLearning](/aima-core/src/main/java/aima/core/learning/knowledge/CurrentBestLearning.java)|
 |19.3|773|Version-Space-Learning|[VersionSpaceLearning](/aima-core/src/main/java/aima/core/learning/knowledge/VersionSpaceLearning.java)|
 |19.8|786|Minimal-Consistent-Det|[MinimalConsistentDet](/aima-core/src/main/java/aima/core/learning/knowledge/MinimalConsistentDet.java)|
-|19.12|793|FOIL|[FOIL](https://github.com/aimacode/aima-java/blob/AIMA3e/aima-core/src/main/java/aima/core/learning/knowledge/FOIL.java)|
+|19.12|793|FOIL|[FOIL](https://github.com/aimacode/aima-java/blob/master/aima-core/src/main/java/aima/core/learning/knowledge/FOIL.java)|
 |21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveADPAgent.java)|
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveTDAgent.java)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/QLearningAgent.java)|
@@ -125,11 +125,11 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 ### Index of implemented notebooks
 |Chapter No|Name |Status (in 3<sup>rd</sup> edition)|Status (in 4<sup>th</sup> edition)
 | -------- |:--------:| :-----| :----- |
-|3| [Solving Problems by Searching](https://github.com/aimacode/aima-java/blob/AIMA3e/notebooks/ClassicalSearch.ipynb)| In Progress| Not started|
-|6| [Constraint Satisfaction Problems](https://github.com/aimacode/aima-java/blob/AIMA3e/notebooks/ProbabilisticReasoning.ipynb) |In Progress|---|
-|12| [Knowledge Representation](https://github.com/aimacode/aima-java/blob/AIMA3e/notebooks/KnowledgeRepresentation.ipynb)|Done|---|
-|13| [Quantifying Uncertainty](https://github.com/aimacode/aima-java/blob/AIMA3e/notebooks/QuantifyingUncertainty.ipynb) |Done | --- |
-|14| [Probabilistic Reasoning](https://github.com/aimacode/aima-java/blob/AIMA3e/notebooks/ProbabilisticReasoning.ipynb)|In Progress| ---|
+|3| [Solving Problems by Searching](https://github.com/aimacode/aima-java/blob/master/notebooks/ClassicalSearch.ipynb)| In Progress| Not started|
+|6| [Constraint Satisfaction Problems](https://github.com/aimacode/aima-java/blob/master/notebooks/ProbabilisticReasoning.ipynb) |In Progress|---|
+|12| [Knowledge Representation](https://github.com/aimacode/aima-java/blob/master/notebooks/KnowledgeRepresentation.ipynb)|Done|---|
+|13| [Quantifying Uncertainty](https://github.com/aimacode/aima-java/blob/master/notebooks/QuantifyingUncertainty.ipynb) |Done | --- |
+|14| [Probabilistic Reasoning](https://github.com/aimacode/aima-java/blob/master/notebooks/ProbabilisticReasoning.ipynb)|In Progress| ---|
 
 
 Before starting to work on a new notebook:
