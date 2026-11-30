@@ -1,12 +1,14 @@
 package aima.core.logic.planning;
 
 import aima.core.logic.fol.kb.data.Literal;
+import aima.core.search.framework.Node;
 import aima.core.search.framework.problem.GeneralProblem;
 import aima.core.search.framework.problem.StepCostFunction;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.ToDoubleFunction;
 
 
 /**
@@ -15,7 +17,13 @@ import java.util.List;
  * Forward (progression) search [explores] the space of states, starting in the initial state and using the
  * problem’s actions to search forward for a member of the set of goal states.
  *
+ * <p>
+ * {@link #getHeuristicFunction()} gives the max-level heuristic of the relaxed
+ * planning graph, which ignores the delete lists, for A* search (the ignore
+ * delete lists heuristic of aima-python's ForwardPlan).
+ *
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class ForwardStateSpaceSearchProblem extends GeneralProblem<List<Literal>, ActionSchema> {
     protected PlanningProblem pProblem;
@@ -74,5 +82,15 @@ public class ForwardStateSpaceSearchProblem extends GeneralProblem<List<Literal>
                     : state.contains(literal.getComplementaryLiteral()))
                 return false;
         return true;
+    }
+
+    /**
+     * @return the max-level heuristic of the relaxed planning graph from the
+     * state of a node to the goal.
+     */
+    public ToDoubleFunction<Node<List<Literal>, ActionSchema>> getHeuristicFunction() {
+        return node -> MaxLevelHeuristic.maxLevel(MaxLevelHeuristic.literalLevels(
+                pProblem.getClosedWorldLiterals(new State(new ArrayList<>(node.getState()))),
+                pProblem.getReachableActions()), pProblem.getGoal());
     }
 }

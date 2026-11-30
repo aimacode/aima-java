@@ -20,6 +20,7 @@ import java.util.List;
  *
  * @author samagra
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class ActionSchema {
 
@@ -76,6 +77,13 @@ public class ActionSchema {
         }
         result.append(")");
         return result.toString() ;
+    }
+
+    /**
+     * @return true for the persistence actions of the planning graph.
+     */
+    public boolean isNoOp() {
+        return NO_OP.equals(name);
     }
 
     public List<Term> getVariables() {

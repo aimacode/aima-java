@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
  *
  * @author samagra
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class GraphPlanAlgorithm {
 
@@ -120,6 +121,9 @@ public class GraphPlanAlgorithm {
         }
         List<List<ActionSchema>> allPossibleSubSets = generateCombinations(setOfPossibleActions);
         for (List<ActionSchema> possibleSet : allPossibleSubSets) {
+            // an action achieving several goals is selected once (it would be
+            // mutex with itself if its effects negate its preconditions)
+            possibleSet = new ArrayList<>(new LinkedHashSet<>(possibleSet));
             boolean validSet = true;
             for (int i = 0; i < possibleSet.size() && validSet; i++) {
                 ActionSchema firstAction = possibleSet.get(i);
