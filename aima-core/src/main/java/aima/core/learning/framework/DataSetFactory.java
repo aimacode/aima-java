@@ -26,7 +26,7 @@ public class DataSetFactory {
 			String line;
 
 			while ((line = reader.readLine()) != null) {
-				ds.add(exampleFromString(line, spec, separator));
+				ds.add(exampleFromString(line.trim(), spec, separator));
 			}
 
 		}
@@ -60,7 +60,7 @@ public class DataSetFactory {
 
 	public static DataSet getRestaurantDataSet() throws Exception {
 		DataSetSpecification spec = createRestaurantDataSetSpec();
-		return new DataSetFactory().fromFile("restaurant", spec, "\\s+");
+		return new DataSetFactory().fromFile("restaurant", spec, "\\s*,\\s*");
 	}
 
 	public static DataSetSpecification createRestaurantDataSetSpec() {
