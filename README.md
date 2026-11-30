@@ -218,7 +218,19 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |21||Passive-DUE-Agent|[PassiveDUEAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveDUEAgent.java)|
 |21||SARSA-Agent|[SARSAAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/SARSAAgent.java)|
 |22.1|871|HITS|[HITS](/aima-core/src/main/java/aima/core/nlp/ranking/HITS.java)|
+|22.1|871|HITS (aima-python)|[ConvergentHITS](/aima-core/src/main/java/aima/core/nlp/ranking/ConvergentHITS.java)|
+|22||N-Gram-Word-Model|[NgramWordModel](/aima-core/src/main/java/aima/core/nlp/text/NgramWordModel.java)|
+|22||N-Gram-Char-Model|[NgramCharModel](/aima-core/src/main/java/aima/core/nlp/text/NgramCharModel.java)|
+|22||Viterbi-Segmentation|[ViterbiSegmentation](/aima-core/src/main/java/aima/core/nlp/text/ViterbiSegmentation.java)|
+|22||IR-System|[IRSystem](/aima-core/src/main/java/aima/core/nlp/text/IRSystem.java)|
+|22||Shift-Decoder|[ShiftDecoder](/aima-core/src/main/java/aima/core/nlp/text/ShiftDecoder.java)|
+|22||Permutation-Decoder|[PermutationDecoder](/aima-core/src/main/java/aima/core/nlp/text/PermutationDecoder.java)|
+|22||Grammar|[Grammar](/aima-core/src/main/java/aima/core/nlp/parsing/Grammar.java)|
+|23||Probabilistic-Grammar|[ProbGrammar](/aima-core/src/main/java/aima/core/nlp/parsing/ProbGrammar.java)|
+|22||Chart-Parse|[Chart](/aima-core/src/main/java/aima/core/nlp/parsing/Chart.java)|
+|23||Parsing-As-Search (A*, beam)|[TextParsing](/aima-core/src/main/java/aima/core/nlp/parsing/TextParsing.java)|
 |23.5|894|CYK-Parse|[CYK](/aima-core/src/main/java/aima/core/nlp/parsing/CYK.java)|
+|23.6|895|Sentence-Tree|[Treebank](/aima-core/src/main/java/aima/core/nlp/parsing/Treebank.java)|
 |25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-core/src/main/java/aima/core/robotics/MonteCarloLocalization.java)|
 |29.1|1062|Powers-Of-2|[PowersOf2](/aima-core/src/main/java/aima/core/util/PowersOf2.java)|
 
@@ -246,6 +258,14 @@ Here is a table of the data structures yet to be implemented.
 |Fig|Page|Name (in book)|Code|
 | -------- |:--------:| :-----| :----- |
 |23.6|895|SENTENCE-TREE|---|
+|9.8|341|Append|---|
+|10.1|369|AIR-CARGO-TRANSPORT-PROBLEM|---|
+|10.2|370|SPARE-TIRE-PROBLEM|---|
+|10.3|371|BLOCKS-WORLD |---|
+|10.7|380|HAVE-CAKE-AND-EAT-CAKE-TOO-PROBLEM|---|
+|11.1|402|JOB-SHOP-SCHEDULING-PROBLEM|---|
+|11.4|407|REFINEMENT-HIGH-LEVEL-ACTIONS|---|
+|29.1|1062|POWERS-OF-2|---|
 
 ## Other aimacode projects
 
