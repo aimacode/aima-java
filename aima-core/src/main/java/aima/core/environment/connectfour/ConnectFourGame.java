@@ -37,6 +37,8 @@ public class ConnectFourGame implements Game<ConnectFourState, Integer, String> 
 	 * Returns the player corresponding to the specified player number. For
 	 * efficiency reasons, <code>ConnectFourState</code>s use numbers
 	 * instead of strings to identify players.
+	 *
+	 * @throws IllegalArgumentException if the number is neither 1 nor 2.
 	 */
 	public String getPlayer(int playerNum) {
 		switch (playerNum) {
@@ -45,7 +47,7 @@ public class ConnectFourGame implements Game<ConnectFourState, Integer, String> 
 		case 2:
 			return players[1];
 		}
-		return null;
+		throw new IllegalArgumentException("Wrong player number: " + playerNum);
 	}
 	
 	/**
@@ -57,7 +59,7 @@ public class ConnectFourGame implements Game<ConnectFourState, Integer, String> 
 		for (int i = 0; i < players.length; i++)
 			if (Objects.equals(players[i], player))
 				return i+1;
-		throw new IllegalArgumentException("Wrong player number.");
+		throw new IllegalArgumentException("Wrong player: " + player);
 	}
 
 	@Override
