@@ -1,8 +1,8 @@
 package aima.test.core.unit.logic.planning;
 
 import aima.core.logic.planning.ActionSchema;
-import aima.core.logic.planning.MultiagentPlanningProblemFactory;
 import aima.core.logic.planning.PlanningProblem;
+import aima.core.logic.planning.PlanningProblemFactory;
 import aima.core.logic.planning.State;
 import aima.core.logic.planning.Utils;
 import aima.core.logic.planning.hierarchicalsearch.HierarchicalSearchAlgorithm;
@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 /**
  * @author Donato Meoli
  */
-public class MultiagentPlanningProblemFactoryTest {
+public class DoublesTennisProblemTest {
 
     private static ActionSchema ground(PlanningProblem problem, String fullName) {
         List<ActionSchema> matches = problem.getPropositionalisedActions().stream()
@@ -31,7 +31,7 @@ public class MultiagentPlanningProblemFactoryTest {
 
     @Test
     public void testDoublesTennisProblem() {
-        PlanningProblem problem = MultiagentPlanningProblemFactory.doublesTennisProblem();
+        PlanningProblem problem = PlanningProblemFactory.doublesTennisProblem();
         State initialState = problem.getInitialState();
         Assert.assertEquals(3, problem.getActionSchemas().size());
         Assert.assertFalse(satisfiesGoal(initialState, problem));

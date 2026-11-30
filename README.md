@@ -139,8 +139,6 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |11.5|409|Hierarchical-Search|[HierarchicalSearchAlgorithm](/aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.java)|
 |11.8|414|Angelic-Search|[AngelicSearchAlgorithm](/aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.java)|
 |11.10|427|Doubles-Tennis-Problem|[PlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java)|
-|11.8|414|Angelic-Search|---|
-|11.10||Doubles-Tennis-Problem|[MultiagentPlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/MultiagentPlanningProblemFactory.java)|
 |13.1|484|DT-Agent|[DT-Agent](/aima-core/src/main/java/aima/core/agent/DTAgent.java)|
 |13|484|Probability-Model|[ProbabilityModel](/aima-core/src/main/java/aima/core/probability/ProbabilityModel.java)|
 |13|487|Probability-Distribution|[ProbabilityDistribution](/aima-core/src/main/java/aima/core/probability/ProbabilityDistribution.java)|
@@ -263,7 +261,6 @@ Here is a table of the data structures yet to be implemented.
 |Fig|Page|Name (in book)|Code|
 | -------- |:--------:| :-----| :----- |
 |23.6|895|SENTENCE-TREE|---|
-|9.8|341|Append|---|
 |10.1|369|AIR-CARGO-TRANSPORT-PROBLEM|---|
 |10.2|370|SPARE-TIRE-PROBLEM|---|
 |10.3|371|BLOCKS-WORLD |---|
