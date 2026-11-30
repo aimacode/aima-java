@@ -15,6 +15,7 @@ import aima.core.probability.CategoricalDistribution;
 import aima.core.probability.RandomVariable;
 import aima.core.probability.bayes.BayesInference;
 import aima.core.probability.bayes.BayesianNetwork;
+import aima.core.probability.bayes.DynamicBayesianNetwork;
 import aima.core.probability.bayes.exact.DBNUnrolling;
 import aima.core.probability.bayes.exact.EliminationAsk;
 import aima.core.probability.bayes.exact.EnumerationAsk;
@@ -141,5 +142,22 @@ public class TemporalModelsTest {
 			assertEquals(f.getValues()[0], belief, 1e-9);
 			assertEquals(0.8673, belief, 1e-4);
 		}
+	}
+
+	@Test
+	public void testDynamicBayesianNetwork() {
+		DynamicBayesianNetwork dbn = DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork();
+		assertEquals(Collections.singleton(ExampleRV.RAIN_tm1_RV), dbn.getX_0());
+		assertEquals(Collections.singleton(ExampleRV.RAIN_t_RV), dbn.getX_1());
+		assertEquals(Collections.singleton(ExampleRV.UMBREALLA_t_RV), dbn.getE_1());
+		assertEquals(ExampleRV.RAIN_t_RV, dbn.getX_0_to_X_1().get(ExampleRV.RAIN_tm1_RV));
+		assertEquals(ExampleRV.RAIN_tm1_RV, dbn.getX_1_to_X_0().get(ExampleRV.RAIN_t_RV));
+		assertEquals(Collections.singletonList(ExampleRV.RAIN_tm1_RV),
+				dbn.getPriorNetwork().getVariablesInTopologicalOrder());
+		// one time slice is a Bayesian network: P(Rain_t | umbrella_t) =
+		// 0.45 / (0.45 + 0.1), the filtered estimate of day 1 in section 14.2
+		CategoricalDistribution d = new EnumerationAsk().ask(new RandomVariable[] { ExampleRV.RAIN_t_RV },
+				new AssignmentProposition[] { new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true) }, dbn);
+		assertEquals(0.45 / 0.55, d.getValues()[0], 1e-9);
 	}
 }

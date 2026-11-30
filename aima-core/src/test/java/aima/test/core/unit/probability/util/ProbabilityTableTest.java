@@ -7,8 +7,10 @@ import java.util.Map;
 import org.junit.Assert;
 import org.junit.Test;
 
+import aima.core.probability.ProbabilityDistribution;
 import aima.core.probability.ProbabilityModel;
 import aima.core.probability.RandomVariable;
+import aima.core.probability.domain.ArbitraryTokenDomain;
 import aima.core.probability.domain.BooleanDomain;
 import aima.core.probability.proposition.AssignmentProposition;
 import aima.core.probability.util.ProbabilityTable;
@@ -211,5 +213,19 @@ public class ProbabilityTableTest {
 			sum += d;
 		}
 		return sum;
+	}
+
+	@Test
+	public void test_ProbabilityDistribution() {
+		// P(Flip) of a biased coin, as the ProbDist of aima-python:
+		// P(heads) = 0.25, P(tails) = 0.75, from the frequencies 1 and 3
+		RandomVariable flip = new RandVar("Flip", new ArbitraryTokenDomain("heads", "tails"));
+		ProbabilityDistribution d = new ProbabilityTable(new double[] { 1, 3 }, flip).normalize();
+		Assert.assertEquals(1, d.getFor().size());
+		Assert.assertTrue(d.contains(flip));
+		Assert.assertFalse(d.contains(new RandVar("Other", new BooleanDomain())));
+		double heads = d.getValue("heads");
+		Assert.assertEquals(0.25, heads, DELTA_THRESHOLD);
+		Assert.assertEquals(0.75, d.getValue(new AssignmentProposition(flip, "tails")), DELTA_THRESHOLD);
 	}
 }
