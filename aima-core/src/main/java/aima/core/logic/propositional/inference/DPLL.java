@@ -18,7 +18,6 @@ import aima.core.logic.propositional.parsing.ast.Sentence;
 import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClauses;
 import aima.core.logic.propositional.transformations.SymbolCollector;
 import aima.core.util.Tasks;
-import aima.core.util.Util;
 import aima.core.util.datastructure.Pair;
 
 /**
@@ -56,12 +55,41 @@ import aima.core.util.datastructure.Pair;
  * value to assign to that symbol. Like TT-ENTAILS?, DPLL operates over partial
  * models.
  * 
+ * <br>
+ * The symbol P on which DPLL branches, and the value tried first, are chosen
+ * by a {@link BranchingHeuristic}; the default one is the rule of the book
+ * (FIRST(symbols), tried true), the others are in {@link BranchingHeuristics}.
+ * As a {@link SATSolver}, DPLL returns a (possibly partial) satisfying model.
+ * 
  * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
-public class DPLL implements SatisfiabilityChecker, EntailmentChecker {
+public class DPLL implements SatisfiabilityChecker, EntailmentChecker, SATSolver {
+
+	// The rule choosing the symbol P to branch on and the value tried first.
+	protected final BranchingHeuristic branchingHeuristic;
+
+	// The model under which the last successful call of dpll found every
+	// clause true (used by solve).
+	protected Model satisfyingModel = null;
+
+	/** DPLL as in the book: it branches on the first symbol, tried true. */
+	public DPLL() {
+		this(BranchingHeuristics.NO_BRANCHING);
+	}
+
+	/**
+	 * DPLL branching with the given heuristic (see
+	 * {@link BranchingHeuristics}), which picks the symbol P and the value tried
+	 * first among the unassigned symbols, given the clauses whose value is still
+	 * unknown.
+	 */
+	public DPLL(BranchingHeuristic branchingHeuristic) {
+		this.branchingHeuristic = branchingHeuristic;
+	}
 
 	/**
 	 * DPLL-SATISFIABLE?(s)<br>
@@ -108,6 +136,25 @@ public class DPLL implements SatisfiabilityChecker, EntailmentChecker {
 	}
 
 	/**
+	 * Solve a given problem in CNF format.
+	 * 
+	 * @param cnf
+	 *            a CNF representation of the problem to be solved.
+	 * @return a satisfying (possibly partial) model, or null if the clauses
+	 *         cannot be satisfied.
+	 */
+	@Override
+	public Model solve(Set<Clause> cnf) {
+		Set<PropositionSymbol> symbols = new LinkedHashSet<>();
+		for (Clause c : cnf)
+			for (PropositionSymbol p : c.getSymbols())
+				if (!p.isAlwaysTrue() && !p.isAlwaysFalse())
+					symbols.add(p);
+		satisfyingModel = null;
+		return dpll(cnf, new ArrayList<>(symbols), new Model()) ? satisfyingModel : null;
+	}
+
+	/**
 	 * DPLL(clauses, symbols, model)<br>
 	 * 
 	 * @param clauses
@@ -122,8 +169,10 @@ public class DPLL implements SatisfiabilityChecker, EntailmentChecker {
 	public boolean dpll(Set<Clause> clauses, List<PropositionSymbol> symbols,
 			Model model) {
 		// if every clause in clauses is true in model then return true
-		if (everyClauseTrue(clauses, model))
+		if (everyClauseTrue(clauses, model)) {
+			satisfyingModel = copyOf(model);
 			return true;
+		}
 
 		// if some clause in clauses is false in model then return false
 		if (someClauseFalse(clauses, model) || Tasks.currIsCancelled())
@@ -148,17 +197,41 @@ public class DPLL implements SatisfiabilityChecker, EntailmentChecker {
 		}
 
 		// P <- FIRST(symbols); rest <- REST(symbols)
-		PropositionSymbol p = Util.first(symbols);
-		List<PropositionSymbol> rest = Util.rest(symbols);
+		// (here P, and the value tried first, come from the branching
+		// heuristic, whose default is FIRST and true)
+		pAndValue = branch(symbols, clauses, model);
+		PropositionSymbol p = pAndValue.getFirst();
+		boolean value = pAndValue.getSecond();
+		List<PropositionSymbol> rest = minus(symbols, p);
 		// return DPLL(clauses, rest, model U {P = true}) or
 		// ...... DPLL(clauses, rest, model U {P = false})
-		return dpll(clauses, rest, model.union(p, true))
-				|| dpll(clauses, rest, model.union(p, false));
+		return dpll(clauses, rest, model.union(p, value))
+				|| dpll(clauses, rest, model.union(p, !value));
 	}
 
 	//
 	// PROTECTED:
 	//
+
+	// The symbol to branch on, and the value to try first, chosen by the
+	// branching heuristic among the clauses whose value is still unknown.
+	protected Pair<PropositionSymbol, Boolean> branch(List<PropositionSymbol> symbols,
+			Set<Clause> clauses, Model model) {
+		// the rule of the book does not look at the clauses
+		if (branchingHeuristic == BranchingHeuristics.NO_BRANCHING)
+			return branchingHeuristic.choose(symbols, clauses);
+		List<Clause> unknownClauses = clauses.stream().filter(c -> model.determineValue(c) == null)
+				.collect(Collectors.toList());
+		return branchingHeuristic.choose(symbols, unknownClauses);
+	}
+
+	// A copy of the model, which dpll may later change in place.
+	protected static Model copyOf(Model model) {
+		Model copy = new Model();
+		for (PropositionSymbol p : model.getAssignedSymbols())
+			copy.unionInPlace(p, model.getValue(p));
+		return copy;
+	}
 
 	// Note: Override this method if you wish to change the initial variable
 	// ordering when dpllSatisfiable is called.
@@ -329,4 +402,4 @@ public class DPLL implements SatisfiabilityChecker, EntailmentChecker {
 			PropositionSymbol p) {
 		return symbols.stream().filter(sym -> !p.equals(sym)).collect(Collectors.toList());
 	}
-}
+}

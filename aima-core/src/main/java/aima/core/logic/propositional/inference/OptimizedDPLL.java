@@ -10,10 +10,26 @@ import aima.core.logic.propositional.kb.data.Literal;
 import aima.core.logic.propositional.kb.data.Model;
 import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
 import aima.core.util.Tasks;
-import aima.core.util.Util;
 import aima.core.util.datastructure.Pair;
 
+/**
+ * A version of DPLL (Figure 7.17) that drops the clauses already true in the
+ * model on each call and updates the model in place.
+ * 
+ * @author Ruediger Lunde
+ * @author Donato Meoli
+ */
 public class OptimizedDPLL extends DPLL {
+
+	/** DPLL as in the book: it branches on the first symbol, tried true. */
+	public OptimizedDPLL() {
+		super();
+	}
+
+	/** DPLL branching with the given heuristic (see {@link BranchingHeuristics}). */
+	public OptimizedDPLL(BranchingHeuristic branchingHeuristic) {
+		super(branchingHeuristic);
+	}
 
 	/**
 	 * DPLL(clauses, symbols, model)<br>
@@ -46,6 +62,7 @@ public class OptimizedDPLL extends DPLL {
 			}
 		}
 		if (allTrue) {
+			satisfyingModel = copyOf(model);
 			return true;
 		} else if (Tasks.currIsCancelled())
 			return false;
@@ -76,12 +93,16 @@ public class OptimizedDPLL extends DPLL {
 		}
 
 		// P <- FIRST(symbols); rest <- REST(symbols)
-		PropositionSymbol p = Util.first(symbols);
-		List<PropositionSymbol> rest = Util.rest(symbols);
+		// (P and the value tried first come from the branching heuristic;
+		// the clauses left here are all unknown)
+		pAndValue = branchingHeuristic.choose(symbols, clauses);
+		PropositionSymbol p = pAndValue.getFirst();
+		boolean value = pAndValue.getSecond();
+		List<PropositionSymbol> rest = minus(symbols, p);
 		// return DPLL(clauses, rest, model U {P = true}) or
 		// ...... DPLL(clauses, rest, model U {P = false})
-		return callDPLL(clauses, rest, model, p, true)
-				|| callDPLL(clauses, rest, model, p, false);
+		return callDPLL(clauses, rest, model, p, value)
+				|| callDPLL(clauses, rest, model, p, !value);
 	}
 
 	
