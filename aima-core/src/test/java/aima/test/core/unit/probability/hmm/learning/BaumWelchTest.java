@@ -1,0 +1,58 @@
+package aima.test.core.unit.probability.hmm.learning;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+import aima.core.probability.example.ExampleRV;
+import aima.core.probability.example.HMMExampleFactory;
+import aima.core.probability.hmm.HiddenMarkovModel;
+import aima.core.probability.hmm.learning.BaumWelch;
+import aima.core.probability.proposition.AssignmentProposition;
+import aima.core.util.math.Matrix;
+
+/**
+ * @author Donato Meoli
+ */
+public class BaumWelchTest {
+
+	@Test
+	public void testBaumWelchNeverDecreasesTheLikelihood() {
+		// as test_baum_welch of aima-python
+		HiddenMarkovModel umbrella = HMMExampleFactory.getUmbrellaWorldModel();
+		boolean[] values = { true, true, false, true, true, false, false, false, true, false, true, true };
+		List<List<AssignmentProposition>> ev = new ArrayList<>();
+		for (boolean v : values) {
+			ev.add(Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, v)));
+		}
+		int[] iterations = { 1, 2, 5, 10, 20 };
+		double[] ll = new double[iterations.length];
+		for (int i = 0; i < iterations.length; i++) {
+			ll[i] = BaumWelch.logLikelihood(BaumWelch.learn(umbrella, ev, iterations[i]), ev);
+		}
+		for (int i = 1; i < ll.length; i++) {
+			Assert.assertTrue(ll[i] >= ll[i - 1] - 1e-9);
+		}
+		Assert.assertTrue(ll[ll.length - 1] >= BaumWelch.logLikelihood(umbrella, ev) - 1e-9);
+
+		// the learned parameters are still probability distributions
+		HiddenMarkovModel learned = BaumWelch.learn(umbrella, ev, 20);
+		Matrix T = learned.getTransitionModel();
+		for (int i = 0; i < 2; i++) {
+			Assert.assertEquals(1, T.get(i, 0) + T.get(i, 1), 1e-9);
+			Assert.assertEquals(1, learned.getSensorModel().get(Boolean.TRUE).get(i, i)
+					+ learned.getSensorModel().get(Boolean.FALSE).get(i, i), 1e-9);
+		}
+		Assert.assertEquals(1, learned.getPrior().get(0, 0) + learned.getPrior().get(1, 0), 1e-9);
+		Assert.assertEquals(umbrella.getStateVariable(), learned.getStateVariable());
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testBaumWelchNeedsTwoObservations() {
+		BaumWelch.learn(HMMExampleFactory.getUmbrellaWorldModel(), Collections.singletonList(
+				Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true))), 1);
+	}
+}

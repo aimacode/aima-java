@@ -202,6 +202,12 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |19.3|773|Version-Space-Learning|[VersionSpaceLearning](/aima-core/src/main/java/aima/core/learning/knowledge/VersionSpaceLearning.java)|
 |19.8|786|Minimal-Consistent-Det|[MinimalConsistentDet](/aima-core/src/main/java/aima/core/learning/knowledge/MinimalConsistentDet.java)|
 |19.12|793|FOIL|[FOIL](https://github.com/aimacode/aima-java/blob/master/aima-core/src/main/java/aima/core/learning/knowledge/FOIL.java)|
+|20||Naive-Bayes|[NaiveBayesLearner](/aima-core/src/main/java/aima/core/learning/learners/NaiveBayesLearner.java)|
+|20||Gaussian-Naive-Bayes|[GaussianNaiveBayesLearner](/aima-core/src/main/java/aima/core/learning/numeric/GaussianNaiveBayesLearner.java)|
+|20||Counting-Probability-Distribution|[CountingProbDist](/aima-core/src/main/java/aima/core/probability/util/CountingProbDist.java)|
+|20||EM (Mixture of Gaussians)|[GaussianMixtureEM](/aima-core/src/main/java/aima/core/learning/unsupervised/GaussianMixtureEM.java)|
+|20||EM (Bayes net hidden variable)|[NaiveBayesEM](/aima-core/src/main/java/aima/core/learning/unsupervised/NaiveBayesEM.java)|
+|20||Baum-Welch|[BaumWelch](/aima-core/src/main/java/aima/core/probability/hmm/learning/BaumWelch.java)|
 |21.2|834|Passive-ADP-Agent|[PassiveADPAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveADPAgent.java)|
 |21.4|837|Passive-TD-Agent|[PassiveTDAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveTDAgent.java)|
 |21.8|844|Q-Learning-Agent|[QLearningAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/QLearningAgent.java)|
