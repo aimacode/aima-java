@@ -139,6 +139,8 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |11.5|409|Hierarchical-Search|[HierarchicalSearchAlgorithm](/aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.java)|
 |11.8|414|Angelic-Search|[AngelicSearchAlgorithm](/aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.java)|
 |11.10|427|Doubles-Tennis-Problem|[PlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java)|
+|11.8|414|Angelic-Search|---|
+|11.10||Doubles-Tennis-Problem|[MultiagentPlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/MultiagentPlanningProblemFactory.java)|
 |13.1|484|DT-Agent|[DT-Agent](/aima-core/src/main/java/aima/core/agent/DTAgent.java)|
 |13|484|Probability-Model|[ProbabilityModel](/aima-core/src/main/java/aima/core/probability/ProbabilityModel.java)|
 |13|487|Probability-Distribution|[ProbabilityDistribution](/aima-core/src/main/java/aima/core/probability/ProbabilityDistribution.java)|
@@ -172,6 +174,15 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |17.7|657|Policy-Iteration|[PolicyIteration](/aima-core/src/main/java/aima/core/probability/mdp/search/PolicyIteration.java)|
 |17.9|663|POMDP-Value-Iteration|[POMDPValueIteration](/aima-core/src/main/java/aima/core/probability/mdp/search/POMDPValueIteration.java)|
 |17||Dynamic-Decision-Network|[DynamicDecisionNetwork](/aima-core/src/main/java/aima/core/probability/mdp/search/DynamicDecisionNetwork.java)|
+|18.2 (4e)||Iterated-Dominance|[NormalFormGame](/aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java)|
+|18.2 (4e)||Pure-Nash-Equilibria|[NormalFormGame](/aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java)|
+|18.2 (4e)||Zero-Sum-Game (LP)|[NormalFormGame](/aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java)|
+|18.3 (4e)||Shapley-Value|[CooperativeGame](/aima-core/src/main/java/aima/core/gametheory/CooperativeGame.java)|
+|18.3 (4e)||Core|[CooperativeGame](/aima-core/src/main/java/aima/core/gametheory/CooperativeGame.java)|
+|18.4 (4e)||Voting (plurality, Borda, Condorcet)|[SocialChoice](/aima-core/src/main/java/aima/core/gametheory/SocialChoice.java)|
+|18.4 (4e)||Vickrey-Auction|[Mechanisms](/aima-core/src/main/java/aima/core/gametheory/Mechanisms.java)|
+|18.4.1 (4e)||Contract-Net-Protocol|[Mechanisms](/aima-core/src/main/java/aima/core/gametheory/Mechanisms.java)|
+|18.4.4 (4e)||Alternating-Offers-Bargaining|[Mechanisms](/aima-core/src/main/java/aima/core/gametheory/Mechanisms.java)|
 |18.5|702|Decision-Tree-Learning|[DecisionTreeLearner](/aima-core/src/main/java/aima/core/learning/learners/DecisionTreeLearner.java)|
 |18.8|710|Cross-Validation-Wrapper|[CrossValidation](/aima-core/src/main/java/aima/core/learning/inductive/CrossValidation.java)|
 |18.11|717|Decision-List-Learning|[DecisionListLearner](/aima-core/src/main/java/aima/core/learning/learners/DecisionListLearner.java)|

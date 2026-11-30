@@ -1,0 +1,203 @@
+package aima.test.core.unit.gametheory;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+import aima.core.gametheory.CooperativeGame;
+import aima.core.gametheory.Mechanisms;
+import aima.core.gametheory.NormalFormGame;
+import aima.core.gametheory.SocialChoice;
+import aima.core.util.datastructure.Pair;
+
+/**
+ * @author Donato Meoli
+ */
+public class GameTheoryTest {
+
+	private static final double DELTA = 1e-9;
+
+	// the prisoner's dilemma, payoffs as minus the years in prison; 0 =
+	// testify, 1 = refuse, indexed [Ali (row)][Bo (column)]
+	private static final double[][] ALI = { { -5, 0 }, { -10, -1 } };
+	private static final double[][] BO = { { -5, -10 }, { 0, -1 } };
+	private static final double[][] PENNIES1 = { { 1, -1 }, { -1, 1 } };
+	private static final double[][] PENNIES2 = { { -1, 1 }, { 1, -1 } };
+
+	@Test
+	public void testDominance() {
+		Assert.assertTrue(NormalFormGame.dominates(ALI, 0, 1));
+		Assert.assertFalse(NormalFormGame.dominates(ALI, 1, 0));
+		Assert.assertEquals(Integer.valueOf(0), NormalFormGame.dominantStrategy(ALI));
+		// Bo's strategies are the columns of its matrix
+		double[][] boT = { { -5, 0 }, { -10, -1 } };
+		Assert.assertEquals(Integer.valueOf(0), NormalFormGame.dominantStrategy(boT));
+		Assert.assertNull(NormalFormGame.dominantStrategy(PENNIES1));
+		double[][] weak = { { 1, 1 }, { 1, 0 } };
+		Assert.assertTrue(NormalFormGame.dominates(weak, 0, 1, false));
+		Assert.assertFalse(NormalFormGame.dominates(weak, 0, 1, true));
+	}
+
+	@Test
+	public void testIteratedDominance() {
+		Pair<List<Integer>, List<Integer>> survivors = NormalFormGame.iteratedDominance(ALI, BO);
+		Assert.assertEquals(Arrays.asList(0), survivors.getFirst());
+		Assert.assertEquals(Arrays.asList(0), survivors.getSecond());
+		survivors = NormalFormGame.iteratedDominance(PENNIES1, PENNIES2);
+		Assert.assertEquals(Arrays.asList(0, 1), survivors.getFirst());
+		Assert.assertEquals(Arrays.asList(0, 1), survivors.getSecond());
+	}
+
+	@Test
+	public void testPureNashEquilibria() {
+		Assert.assertEquals(Arrays.asList(new Pair<>(0, 0)), NormalFormGame.pureNashEquilibria(ALI, BO));
+		Assert.assertTrue(NormalFormGame.pureNashEquilibria(PENNIES1, PENNIES2).isEmpty());
+		double[][] coordination = { { 2, 0 }, { 0, 1 } };
+		List<Pair<Integer, Integer>> two = Arrays.asList(new Pair<>(0, 0), new Pair<>(1, 1));
+		Assert.assertEquals(two, NormalFormGame.pureNashEquilibria(coordination, coordination));
+		// the battle of the sexes and the stag hunt
+		Assert.assertEquals(two, NormalFormGame.pureNashEquilibria(coordination, new double[][] { { 1, 0 }, { 0, 2 } }));
+		Assert.assertEquals(two, NormalFormGame.pureNashEquilibria(new double[][] { { 3, 0 }, { 2, 2 } },
+				new double[][] { { 3, 2 }, { 0, 2 } }));
+	}
+
+	@Test
+	public void testSolveZeroSumGame() {
+		// two-finger Morra: value -1/12, both play [7/12, 5/12]
+		NormalFormGame.ZeroSumSolution morra = NormalFormGame.solveZeroSumGame(new double[][] { { 2, -3 }, { -3, 4 } });
+		Assert.assertEquals(-1.0 / 12, morra.getValue(), DELTA);
+		Assert.assertArrayEquals(new double[] { 7.0 / 12, 5.0 / 12 }, morra.getRowStrategy(), DELTA);
+		Assert.assertArrayEquals(new double[] { 7.0 / 12, 5.0 / 12 }, morra.getColStrategy(), DELTA);
+
+		NormalFormGame.ZeroSumSolution pennies = NormalFormGame.solveZeroSumGame(PENNIES1);
+		Assert.assertEquals(0, pennies.getValue(), DELTA);
+		Assert.assertArrayEquals(new double[] { 0.5, 0.5 }, pennies.getRowStrategy(), DELTA);
+		Assert.assertArrayEquals(new double[] { 0.5, 0.5 }, pennies.getColStrategy(), DELTA);
+
+		// rock, paper, scissors, fire, water: r = p = s = 1/9, f = w = 1/3
+		NormalFormGame.ZeroSumSolution rpsfw = NormalFormGame.solveZeroSumGame(new double[][] {
+				{ 0, -1, 1, -1, 1 }, { 1, 0, -1, -1, 1 }, { -1, 1, 0, -1, 1 }, { 1, 1, 1, 0, -1 },
+				{ -1, -1, -1, 1, 0 } });
+		Assert.assertEquals(0, rpsfw.getValue(), DELTA);
+		double[] expected = { 1.0 / 9, 1.0 / 9, 1.0 / 9, 1.0 / 3, 1.0 / 3 };
+		Assert.assertArrayEquals(expected, rpsfw.getRowStrategy(), DELTA);
+		Assert.assertArrayEquals(expected, rpsfw.getColStrategy(), DELTA);
+
+		// a saddle point: row 0 against column 1
+		NormalFormGame.ZeroSumSolution saddle = NormalFormGame.solveZeroSumGame(new double[][] { { 4, 3 }, { 2, 1 } });
+		Assert.assertEquals(3, saddle.getValue(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1, 0 }, saddle.getRowStrategy(), DELTA);
+		Assert.assertArrayEquals(new double[] { 0, 1 }, saddle.getColStrategy(), DELTA);
+	}
+
+	// the glove market: players 1 and 2 hold a left glove, player 3 a right
+	// one, and a coalition is worth the pairs it can make
+	private static double gloves(Set<Integer> coalition) {
+		int lefts = (coalition.contains(1) ? 1 : 0) + (coalition.contains(2) ? 1 : 0);
+		int rights = coalition.contains(3) ? 1 : 0;
+		return Math.min(lefts, rights);
+	}
+
+	@Test
+	public void testShapleyValue() {
+		CooperativeGame<Integer> game = new CooperativeGame<>(Arrays.asList(1, 2, 3), GameTheoryTest::gloves);
+		Map<Integer, Double> phi = game.shapleyValue();
+		Assert.assertEquals(1.0 / 6, phi.get(1), DELTA);
+		Assert.assertEquals(1.0 / 6, phi.get(2), DELTA);
+		Assert.assertEquals(2.0 / 3, phi.get(3), DELTA);
+		double sum = 0;
+		for (double x : phi.values()) {
+			sum += x;
+		}
+		Assert.assertEquals(game.value(Arrays.asList(1, 2, 3)), sum, DELTA);
+	}
+
+	@Test
+	public void testCore() {
+		CooperativeGame<Integer> game = new CooperativeGame<>(Arrays.asList(1, 2, 3), GameTheoryTest::gloves);
+		Assert.assertTrue(game.isInCore(payoff(0, 0, 1)));
+		// the coalition {2, 3} can make a pair on its own
+		Assert.assertFalse(game.isInCore(payoff(0.5, 0, 0.5)));
+		Assert.assertFalse(game.isInCore(payoff(0, 0, 0.5)));
+	}
+
+	private static Map<Integer, Double> payoff(double x1, double x2, double x3) {
+		Map<Integer, Double> payoff = new HashMap<>();
+		payoff.put(1, x1);
+		payoff.put(2, x2);
+		payoff.put(3, x3);
+		return payoff;
+	}
+
+	private static List<List<String>> ballots(Object... groups) {
+		List<List<String>> ballots = new ArrayList<>();
+		for (int g = 0; g < groups.length; g += 2) {
+			for (int i = 0; i < (Integer) groups[g]; i++) {
+				ballots.add(Arrays.asList(((String) groups[g + 1]).split(" ")));
+			}
+		}
+		return ballots;
+	}
+
+	@Test
+	public void testVoting() {
+		// plurality, Borda and Condorcet disagree on this election
+		List<List<String>> election = ballots(4, "a b c", 3, "b c a", 2, "c b a");
+		Assert.assertEquals("a", SocialChoice.pluralityWinner(election));
+		Assert.assertEquals("b", SocialChoice.bordaWinner(election));
+		Assert.assertEquals(Optional.of("b"), SocialChoice.condorcetWinner(election));
+		// Condorcet's paradox: the majority preference is cyclic
+		List<List<String>> paradox = ballots(1, "a b c", 1, "c a b", 1, "b c a");
+		Assert.assertFalse(SocialChoice.condorcetWinner(paradox).isPresent());
+	}
+
+	@Test
+	public void testVickreyAuction() {
+		Pair<String, Double> result = Mechanisms.vickreyAuction(
+				Arrays.asList(new Pair<>("a", 10.0), new Pair<>("b", 8.0), new Pair<>("c", 5.0)));
+		Assert.assertEquals("a", result.getFirst());
+		Assert.assertEquals(8, result.getSecond(), DELTA);
+		Assert.assertEquals(7, Mechanisms.vickreyAuction(Arrays.asList(new Pair<>("a", 7.0))).getSecond(), DELTA);
+	}
+
+	@Test
+	public void testContractNet() {
+		Map<String, Double> costs = new HashMap<>();
+		costs.put("painter/paint", 10.0);
+		costs.put("cheap_painter/paint", 7.0);
+		costs.put("electrician/wire", 5.0);
+		Map<String, Pair<String, Double>> allocation = Mechanisms.contractNet(Arrays.asList("paint", "wire"),
+				Arrays.asList("painter", "cheap_painter", "electrician"),
+				(agent, task) -> costs.get(agent + "/" + task));
+		Assert.assertEquals(new Pair<>("cheap_painter", 7.0), allocation.get("paint"));
+		Assert.assertEquals(new Pair<>("electrician", 5.0), allocation.get("wire"));
+		Map<String, Pair<String, Double>> nobody = Mechanisms.contractNet(Arrays.asList("fly"),
+				Arrays.asList("painter"), (agent, task) -> null);
+		Assert.assertTrue(nobody.containsKey("fly"));
+		Assert.assertNull(nobody.get("fly"));
+		// with values instead of costs, the highest bid wins
+		Map<String, Pair<String, Double>> values = Mechanisms.contractNet(Arrays.asList("paint"),
+				Arrays.asList("painter", "cheap_painter"), (agent, task) -> costs.get(agent + "/" + task), false);
+		Assert.assertEquals(new Pair<>("painter", 10.0), values.get("paint"));
+	}
+
+	@Test
+	public void testAlternatingOffersBargaining() {
+		double[] equal = Mechanisms.alternatingOffersBargaining(0.5, 0.5);
+		Assert.assertEquals(1 / 1.5, equal[0], DELTA);
+		Assert.assertEquals(0.5 / 1.5, equal[1], DELTA);
+		double[] ultimatum = Mechanisms.alternatingOffersBargaining(0, 0);
+		Assert.assertEquals(1, ultimatum[0], DELTA);
+		Assert.assertEquals(0, ultimatum[1], DELTA);
+		double[] patient = Mechanisms.alternatingOffersBargaining(0.9, 0.5);
+		Assert.assertTrue(patient[0] > patient[1]);
+		Assert.assertEquals(1, patient[0] + patient[1], DELTA);
+	}
+}
