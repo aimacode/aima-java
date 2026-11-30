@@ -4,6 +4,7 @@ import aima.core.agent.Action;
 import aima.core.search.framework.Node;
 import aima.core.util.datastructure.XYLocation;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -55,6 +56,28 @@ public class EightPuzzleFunctions {
 		for (int val = 1; val <= 8; val++)
 			if (!(currState.getLocationOf(val).equals(GOAL_STATE.getLocationOf(val))))
 				result++;
+		return result;
+	}
+
+	/**
+	 * Tells whether the goal state can be reached from the specified state. On
+	 * a 3x3 board a move of the gap never changes the parity of the number of
+	 * inversions among the tiles 1 to 8 (read row by row), so exactly the
+	 * states with as many inversions, mod 2, as the goal state can reach it:
+	 * from any of the other 9!/2 states a search expands every state it can
+	 * reach and fails.
+	 */
+	public static boolean isSolvable(EightPuzzleBoard state) {
+		return countInversions(state) % 2 == countInversions(GOAL_STATE) % 2;
+	}
+
+	private static int countInversions(EightPuzzleBoard state) {
+		int[] tiles = Arrays.stream(state.getState()).filter(v -> v != 0).toArray();
+		int result = 0;
+		for (int i = 0; i < tiles.length; i++)
+			for (int j = i + 1; j < tiles.length; j++)
+				if (tiles[i] > tiles[j])
+					result++;
 		return result;
 	}
 }

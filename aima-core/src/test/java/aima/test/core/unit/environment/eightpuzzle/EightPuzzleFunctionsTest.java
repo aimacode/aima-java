@@ -66,4 +66,17 @@ public class EightPuzzleFunctionsTest {
 		Assert.assertEquals(expectedFourth, actualFourth);
 		Assert.assertEquals(EightPuzzleBoard.RIGHT, actions.get(3));
 	}
+
+	@Test
+	public void testSolvability() {
+		Assert.assertTrue(EightPuzzleFunctions.isSolvable(EightPuzzleFunctions.GOAL_STATE));
+		Assert.assertTrue(EightPuzzleFunctions.isSolvable(board));
+		// a state from which every search exhausts the 9!/2
+		// reachable states: it has an odd number of inversions
+		Assert.assertFalse(EightPuzzleFunctions.isSolvable(
+				new EightPuzzleBoard(new int[] { 1, 8, 7, 4, 3, 2, 6, 5, 0 })));
+		// swapping two tiles always changes the parity
+		Assert.assertFalse(EightPuzzleFunctions.isSolvable(
+				new EightPuzzleBoard(new int[] { 0, 2, 1, 3, 4, 5, 6, 7, 8 })));
+	}
 }
