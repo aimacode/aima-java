@@ -7,7 +7,7 @@ Java code for the book *[Artificial Intelligence: A Modern Approach](https://aim
 The library lives in `aima-core` and is built with Maven on JDK 17:
 
 ```
-git clone https://github.com/aimacode/aima-java.git
+git clone --recurse-submodules https://github.com/aimacode/aima-java.git
 cd aima-java
 mvn -B -f aima-core/pom.xml -Dtarget.jdk.version=17 install
 ```

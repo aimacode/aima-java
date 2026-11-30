@@ -66,6 +66,25 @@
 	</dependencies>
 
 	<build>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+			</resource>
+			<!-- the datasets of the aima-data submodule, at the repository root -->
+			<resource>
+				<directory>${project.basedir}/../aima-data</directory>
+				<targetPath>aima/core/learning/data</targetPath>
+				<includes>
+					<include>ascii-robotdata1.txt</include>
+					<include>iris.csv</include>
+					<include>iris.txt</include>
+					<include>orings.csv</include>
+					<include>orings.txt</include>
+					<include>zoo.csv</include>
+					<include>zoo.txt</include>
+				</includes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
