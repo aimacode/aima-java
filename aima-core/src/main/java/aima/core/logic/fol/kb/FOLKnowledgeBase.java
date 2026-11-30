@@ -271,7 +271,16 @@ public class FOLKnowledgeBase {
 		String alName = parser.getFOLDomain().addAnswerLiteral();
 		List<Term> terms = new ArrayList<Term>();
 
+		// Only the variables that are still variables in the clausal form of
+		// the query can be bound by a proof: the ones that skolemization turns
+		// into constants (e.g., the universally quantified variables of a
+		// negated query) would only add unbound arguments to the answer
+		// literal, and with them a copy of it to every resolvent.
 		Set<Variable> vars = variableCollector.collectAllVariables(forQuery);
+		Set<Variable> clauseVars = new LinkedHashSet<Variable>();
+		for (Clause c : convertToClauses(forQuery))
+			clauseVars.addAll(variableCollector.collectAllVariables(c));
+		vars.retainAll(clauseVars);
 		for (Variable v : vars) {
 			// Ensure copies of the variables are used.
 			terms.add(v.copy());

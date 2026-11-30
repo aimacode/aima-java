@@ -12,6 +12,8 @@ import aima.core.logic.fol.domain.DomainFactory;
 import aima.core.logic.fol.kb.FOLKnowledgeBase;
 import aima.core.logic.fol.kb.data.Clause;
 import aima.core.logic.fol.kb.data.Literal;
+import aima.core.logic.fol.parsing.FOLParser;
+import aima.core.logic.fol.parsing.ast.NotSentence;
 import aima.core.logic.fol.parsing.ast.Predicate;
 import aima.core.logic.fol.parsing.ast.Term;
 import aima.core.logic.fol.parsing.ast.Variable;
@@ -84,5 +86,21 @@ public class FOLKnowledgeBaseTest {
 
 		Assert.assertEquals(1, kingsKB.getNumberRules());
 		Assert.assertEquals(3, kingsKB.getNumberFacts());
+	}
+
+	@Test
+	public void testAnswerLiteralKeepsOnlyTheVariablesAProofCanBind() {
+		FOLParser parser = new FOLParser(DomainFactory.kingsDomain());
+		// the universal variable of a negated query is skolemized away
+		Literal closed = kingsKB.createAnswerLiteral(new NotSentence(
+				parser.parse("FORALL x (King(x) => Evil(x))")));
+		Assert.assertEquals(0, closed.getAtomicSentence().getArgs().size());
+		// existential and free variables stay variables in the clauses
+		Literal exists = kingsKB.createAnswerLiteral(new NotSentence(
+				parser.parse("EXISTS x Evil(x)")));
+		Assert.assertEquals(1, exists.getAtomicSentence().getArgs().size());
+		Literal free = kingsKB.createAnswerLiteral(new NotSentence(
+				parser.parse("Evil(x)")));
+		Assert.assertEquals(1, free.getAtomicSentence().getArgs().size());
 	}
 }
