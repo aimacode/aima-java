@@ -86,9 +86,12 @@ public class SudokuCSP extends CSP<Variable, Integer> {
             notEqualConstraints.addAll(allDiffConstraint.getNotEqualConstraints());
         }
 
-        // Adding not-equal constraints
+        // Adding not-equal constraints, once for each pair of cells (a pair can share a row or a
+        // column and a square)
+        Set<List<Variable>> pairs = new HashSet<>();
         for (NotEqualConstraint<Variable, Integer> notEqualConstraint : notEqualConstraints) {
-            addConstraint(notEqualConstraint);
+            if (pairs.add(notEqualConstraint.getScope()))
+                addConstraint(notEqualConstraint);
         }
     }
 
@@ -269,5 +272,55 @@ public class SudokuCSP extends CSP<Variable, Integer> {
                 setDomain(var, new Domain<>(assignment.getValue(var)));
             }
         }
+    }
+
+    /** The easy grid of aima-python, with '.' for the empty cells. */
+    public static final String EASY1 =
+            "..3.2.6..9..3.5..1..18.64....81.29..7.......8..67.82....26.95..8..2.3..9..5.1.3..";
+    /** A harder grid of aima-python, with '.' for the empty cells. */
+    public static final String HARDER1 =
+            "4173698.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......";
+
+    /**
+     * Constructs the Sudoku of the given grid (Sudoku in aima-python): the digits 1-9 are the filled
+     * cells, '.' or '0' the empty ones, and the other characters are ignored.
+     */
+    public SudokuCSP(String grid) {
+        this();
+        List<Character> squares = new ArrayList<>();
+        for (char ch : grid.toCharArray())
+            if (Character.isDigit(ch) || ch == '.')
+                squares.add(ch);
+        if (squares.size() != 81)
+            throw new IllegalArgumentException("Not a Sudoku grid: " + grid);
+        for (int row = 0; row < 9; row++) {
+            for (int col = 0; col < 9; col++) {
+                char ch = squares.get(9 * row + col);
+                if (ch >= '1' && ch <= '9')
+                    setDomain(cell(row, col), new Domain<>(ch - '0'));
+            }
+        }
+    }
+
+    /** Returns the variable of the cell in the given row and column, both from 0 to 8. */
+    public static Variable cell(int row, int col) {
+        return new Variable(String.valueOf(row + 1) + (col + 1));
+    }
+
+    /** Returns the grid of the assignment, with '.' for the unassigned cells. */
+    public String display(Assignment<Variable, Integer> assignment) {
+        StringBuilder result = new StringBuilder();
+        for (int row = 0; row < 9; row++) {
+            if (row > 0 && row % 3 == 0)
+                result.append("------+-------+------\n");
+            for (int col = 0; col < 9; col++) {
+                if (col > 0)
+                    result.append(col % 3 == 0 ? " | " : " ");
+                Integer value = assignment.getValue(cell(row, col));
+                result.append(value != null ? value.toString() : ".");
+            }
+            result.append('\n');
+        }
+        return result.toString();
     }
 }

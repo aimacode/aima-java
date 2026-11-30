@@ -1,11 +1,11 @@
 package aima.core.search.csp.solver.inference;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Queue;
+import java.util.Set;
 
 import aima.core.search.csp.*;
-import aima.core.search.framework.QueueFactory;
 
 /**
  * 
@@ -39,11 +39,44 @@ import aima.core.search.framework.QueueFactory;
  * every arc is arc-consistent, or some variable has an empty domain, indicating
  * that the CSP cannot be solved. The name "AC-3" was used by the algorithm's
  * inventor (Mackworth, 1977) because it's the third version developed in the
- * paper.
+ * paper.<br>
+ * <br>
+ * In the 4th edition the algorithm is Figure 6.3 too. Used as inference of
+ * {@link aima.core.search.csp.solver.FlexibleBacktrackingSolver}, the strategy
+ * is MAC (maintaining arc consistency, 4th edition Section 6.3.2, mac in
+ * aima-python): after each assignment Xi = x the domain of Xi is reduced to
+ * {x} and AC-3 is run starting from the arcs (Xj, Xi), see
+ * {@link #apply(CSP, Assignment, Variable)}.<br>
+ * <br>
+ * The queue holds variables instead of arcs: when a variable Xj is taken from
+ * the queue, all the arcs (Xi, Xj) are revised. An {@link ArcHeuristic}
+ * chooses the variable to pop among the queued ones (by default in FIFO order,
+ * dom_j_up as in aima-python is also available), and {@link #getChecks()}
+ * counts the consistency checks, as aima-python does to compare AC-3 with
+ * AC-3b and AC-4.
  * 
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class AC3Strategy<VAR extends Variable, VAL> implements InferenceStrategy<VAR, VAL> {
+
+	private final ArcHeuristic<VAR, VAL> heuristic;
+	private int checks;
+
+	/** Creates an AC-3 strategy which pops the variables in FIFO order. */
+	public AC3Strategy() {
+		this(ArcHeuristic.noArcHeuristic());
+	}
+
+	/** Creates an AC-3 strategy which pops the variables as the heuristic says. */
+	public AC3Strategy(ArcHeuristic<VAR, VAL> heuristic) {
+		this.heuristic = heuristic;
+	}
+
+	/** Returns the number of consistency checks performed since the creation of this strategy. */
+	public int getChecks() {
+		return checks;
+	}
 
 	/**
 	 * Makes a CSP consisting of binary constraints arc-consistent.
@@ -52,8 +85,8 @@ public class AC3Strategy<VAR extends Variable, VAL> implements InferenceStrategy
 	 *         undo the operation.
 	 */
 	public InferenceLog<VAR, VAL> apply(CSP<VAR, VAL> csp) {
-		Queue<VAR> queue = QueueFactory.createFifoQueueNoDuplicates();
-		queue.addAll(csp.getVariables());
+		VariableQueue queue = new VariableQueue();
+		csp.getVariables().forEach(queue::add);
 		DomainLog<VAR, VAL> log = new DomainLog<>();
 		reduceDomains(queue, csp, log);
 		return log.compactify();
@@ -73,7 +106,7 @@ public class AC3Strategy<VAR extends Variable, VAL> implements InferenceStrategy
 		assert domain.contains(value);
 		DomainLog<VAR, VAL> log = new DomainLog<>();
 		if (domain.size() > 1) {
-			Queue<VAR> queue = QueueFactory.createFifoQueue();
+			VariableQueue queue = new VariableQueue();
 			queue.add(var);
 			log.storeDomainFor(var, domain);
 			csp.setDomain(var, new Domain<>(value));
@@ -86,9 +119,9 @@ public class AC3Strategy<VAR extends Variable, VAL> implements InferenceStrategy
 	 * For efficiency reasons the queue manages updated variables vj whereas the original AC3
 	 * manages neighbor arcs (vi, vj). Constraints which are not binary are ignored.
 	 */
-	private void reduceDomains(Queue<VAR> queue, CSP<VAR, VAL> csp, DomainLog<VAR, VAL> log) {
+	private void reduceDomains(VariableQueue queue, CSP<VAR, VAL> csp, DomainLog<VAR, VAL> log) {
 		while (!queue.isEmpty()) {
-			VAR var = queue.remove();
+			VAR var = queue.remove(csp);
 			for (Constraint<VAR, VAL> constraint : csp.getConstraints(var)) {
 				VAR neighbor = csp.getNeighbor(var, constraint);
 				if (neighbor != null && revise(neighbor, var, constraint, csp, log)) {
@@ -117,6 +150,7 @@ public class AC3Strategy<VAR extends Variable, VAL> implements InferenceStrategy
 			assignment.add(xi, vi);
 			for (VAL vj : csp.getDomain(xj)) {
 				assignment.add(xj, vj);
+				checks++;
 				if (constraint.isSatisfiedWith(assignment)) {
 					newValues.add(vi);
 					break;
@@ -129,5 +163,26 @@ public class AC3Strategy<VAR extends Variable, VAL> implements InferenceStrategy
 			return true;
 		}
 		return false;
+	}
+
+	/** A queue of variables without duplicates, popped as the heuristic says. */
+	private class VariableQueue {
+		private final List<VAR> queue = new ArrayList<>();
+		private final Set<VAR> elements = new HashSet<>();
+
+		void add(VAR var) {
+			if (elements.add(var))
+				queue.add(var);
+		}
+
+		VAR remove(CSP<VAR, VAL> csp) {
+			VAR result = queue.remove(heuristic.select(csp, queue));
+			elements.remove(result);
+			return result;
+		}
+
+		boolean isEmpty() {
+			return queue.isEmpty();
+		}
 	}
 }
