@@ -1,14 +1,15 @@
 package aima.core.learning.learners;
 
+import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Map;
 
 import aima.core.learning.framework.DataSet;
 import aima.core.learning.framework.Example;
 import aima.core.learning.framework.Learner;
 import aima.core.learning.framework.WeightedLearner;
 import aima.core.util.Util;
-import aima.core.util.datastructure.Table;
 
 /**
  * @author Ravi Mohan
@@ -78,55 +79,38 @@ public class AdaBoostLearner implements Learner {
 	//
 
 	private String weightedMajority(Example e) {
-		List<String> targetValues = dataSet.getPossibleAttributeValues(dataSet
-				.getTargetAttributeName());
-
-		Table<String, Learner, Double> table = createTargetValueLearnerTable(
-				targetValues, e);
-		return getTargetValueWithTheMaximumVotes(targetValues, table);
+		return weightedMajority(learners, learnerWeights,
+				dataSet.getPossibleAttributeValues(dataSet.getTargetAttributeName()), e);
 	}
 
-	private Table<String, Learner, Double> createTargetValueLearnerTable(
+	/**
+	 * Artificial Intelligence A Modern Approach (4th Edition): Section 19.8.<br>
+	 * <br>
+	 * The weighted-majority vote of an ensemble: each learner votes for the
+	 * value it predicts with its weight, and the value with the most votes
+	 * wins (the first one of targetValues in case of ties).
+	 *
+	 * @param learners     the hypotheses of the ensemble.
+	 * @param weights      the weight of each hypothesis.
+	 * @param targetValues the possible values of the target attribute.
+	 * @param e            the example to classify.
+	 * @return the target value with the maximum weighted vote.
+	 */
+	public static String weightedMajority(List<Learner> learners, Map<Learner, Double> weights,
 			List<String> targetValues, Example e) {
-		// create a table with target-attribute values as rows and learners as
-		// columns and cells containing the weighted votes of each Learner for a
-		// target value
-		// Learner1 Learner2 Laerner3 .......
-		// Yes 0.83 0.5 0
-		// No 0 0 0.6
-
-		Table<String, Learner, Double> table = new Table<String, Learner, Double>(
-				targetValues, learners);
-		// initialize table
-		for (Learner l : learners) {
-			for (String s : targetValues) {
-				table.set(s, l, 0.0);
-			}
-		}
-		for (Learner learner : learners) {
-			String predictedValue = learner.predict(e);
-			for (String v : targetValues) {
-				if (predictedValue.equals(v)) {
-					table.set(v, learner, table.get(v, learner)
-							+ learnerWeights.get(learner) * 1);
-				}
-			}
-		}
-		return table;
-	}
-
-	private String getTargetValueWithTheMaximumVotes(List<String> targetValues,
-			Table<String, Learner, Double> table) {
-		String targetValueWithMaxScore = targetValues.get(0);
-		double score = scoreOfValue(targetValueWithMaxScore, table, learners);
+		Map<String, Double> votes = new HashMap<>();
+		for (Learner learner : learners)
+			votes.merge(learner.predict(e), weights.get(learner), Double::sum);
+		String result = targetValues.get(0);
+		double score = votes.getOrDefault(result, 0.0);
 		for (String value : targetValues) {
-			double scoreOfValue = scoreOfValue(value, table, learners);
+			double scoreOfValue = votes.getOrDefault(value, 0.0);
 			if (scoreOfValue > score) {
-				targetValueWithMaxScore = value;
+				result = value;
 				score = scoreOfValue;
 			}
 		}
-		return targetValueWithMaxScore;
+		return result;
 	}
 
 	private void initializeExampleWeights(int size) {
@@ -173,14 +157,5 @@ public class AdaBoostLearner implements Learner {
 			}
 		}
 		exampleWeights = Util.normalize(exampleWeights);
-	}
-
-	private double scoreOfValue(String targetValue,
-			Table<String, Learner, Double> table, List<Learner> learners) {
-		double score = 0.0;
-		for (Learner l : learners) {
-			score += table.get(targetValue, l);
-		}
-		return score;
 	}
 }
