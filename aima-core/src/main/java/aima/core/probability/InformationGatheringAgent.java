@@ -1,10 +1,6 @@
 package aima.core.probability;
 
-import aima.core.agent.Action;
-import aima.core.agent.Agent;
-import aima.core.agent.Percept;
-import aima.core.probability.bayes.BayesInference;
-import aima.core.probability.domain.FiniteDomain;
+import aima.core.agent.impl.SimpleAgent;
 import aima.core.probability.proposition.AssignmentProposition;
 
 import java.util.ArrayList;
@@ -13,8 +9,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Artificial Intelligence A Modern Approach (3rd Edition): Figure 16.9, page 632.<br>
- * </br>
+ * Artificial Intelligence A Modern Approach (4th Edition): Figure 16.9 (3rd
+ * Edition: Figure 16.9, page 632).<br>
+ * <br>
  * <pre>
  *
  * function INFORMATION-GATHERING-AGENT(percept) returns an action
@@ -28,136 +25,81 @@ import java.util.Optional;
  *
  *     </pre>
  * <p>
- * Figure ?? Design of a simple information-gathering agent.
+ * Figure 16.9 Design of a simple information-gathering agent.
  * The agent works by repeatedly selecting the observation with
  * the highest information value, until the cost of the next
  * observation is greater than its expected benefit.
  *
+ * The observable variables E<sub>j</sub> are given to the constructor; the
+ * percepts become evidence through {@link #integratePercept}.
+ *
+ * @param <P> Type which is used to represent percepts
+ * @param <A> Type which is used to represent actions
  * @author samagra
+ * @author Donato Meoli
  */
-public abstract class InformationGatheringAgent implements Agent<Percept, Action> {
+public abstract class InformationGatheringAgent<P, A> extends SimpleAgent<P, A> {
 
-    // To carry out conditional probability calculations
-    private BayesInference inferenceMethod;
     // persistent: D, a decision network
-    private DecisionNetwork decisionNetwork;
-    // To store the information collected till now
+    private final DecisionNetwork decisionNetwork;
+    // the evidence collected till now
     private List<AssignmentProposition> observedEvidence;
-    // To store the scope of information that can be collected
-    private List<RandomVariable> randomVars;
+    // the variables E_j whose value can be requested
+    private final List<RandomVariable> observableVars;
 
-    /**
-     * Constructor for the agent.
-     *
-     * @param decisionNetwork The decision network which represents the problem
-     *                        for which the information is to be collected
-     * @param inferenceMethod To carry out various conditional probability calculations
-     * @param initialEvidence The information which is available beforehand to the agent.
-     */
-    public InformationGatheringAgent(DecisionNetwork decisionNetwork,
-                                     BayesInference inferenceMethod,
+    public InformationGatheringAgent(DecisionNetwork decisionNetwork, List<RandomVariable> observableVars,
                                      List<AssignmentProposition> initialEvidence) {
         this.decisionNetwork = decisionNetwork;
-        this.inferenceMethod = inferenceMethod;
-        this.observedEvidence = initialEvidence;
-        this.randomVars = this.decisionNetwork.getNetwork().getVariablesInTopologicalOrder();
+        this.observableVars = new ArrayList<>(observableVars);
+        this.observedEvidence = new ArrayList<>(initialEvidence);
     }
 
-    public InformationGatheringAgent(DecisionNetwork decisionNetwork,
-                                     BayesInference inferenceMethod) {
-        this(decisionNetwork, inferenceMethod, new ArrayList<>());
+    public InformationGatheringAgent(DecisionNetwork decisionNetwork, List<RandomVariable> observableVars) {
+        this(decisionNetwork, observableVars, new ArrayList<>());
     }
 
-    /**
-     * function INFORMATION-GATHERING-AGENT(percept) returns an action
-     *
-     * @param percept The current percept of a sequence perceived by the Agent.
-     * @return action to be executed by the agent
-     */
     @Override
-    public Optional<Action> act(Percept percept) {
+    public Optional<A> act(P percept) {
         // integrate percept into D
         observedEvidence = integratePercept(observedEvidence, percept);
 
-        // j ← the value that maximizes VPI(Ej) / Cost(Ej)
-        List<Double> vpiPerUnitCosts = this.vpiPerUnitCost(this.randomVars);
-        int j = vpiPerUnitCosts.indexOf(Collections.max(vpiPerUnitCosts));
-        RandomVariable randomVar = this.randomVars.get(j);
-
-        // if VPI(Ej) > Cost(Ej)
-        if (getVpi(randomVar) > getCost(randomVar)) {
-            // return REQUEST(Ej)
-            return Optional.ofNullable(request(randomVar));
+        // j <- the value that maximizes VPI(Ej) / Cost(Ej)
+        RandomVariable best = null;
+        double bestRatio = Double.NEGATIVE_INFINITY;
+        for (RandomVariable var : observableVars) {
+            double ratio = getVpi(var) / getCost(var);
+            if (ratio > bestRatio) {
+                best = var;
+                bestRatio = ratio;
+            }
         }
+        // if VPI(Ej) > Cost(Ej) then return REQUEST(Ej)
+        if (best != null && getVpi(best) > getCost(best))
+            return Optional.ofNullable(request(best));
         // else return the best action from D
-        return Optional.ofNullable((Action) decisionNetwork.getBestAction());
+        return Optional.ofNullable(toAction(decisionNetwork.getBestAction(observedEvidence)));
     }
 
-    /**
-     * We assume that the result of
-     * the action Request (Ej ) is that the next percept provides the value of Ej .
-     *
-     * @param randomVar The random variable for which the information is needed.
-     * @return The action which leads to the agent to the value of Ej.
-     */
-    protected abstract Action request(RandomVariable randomVar);
-
-    /**
-     * Calculates the vpi (value of perfect information) per unit cost
-     * for all the random variables.
-     *
-     * @param variablesInTopologicalOrder The variables for which information is required.
-     * @return A list of vpi values.
-     */
-    private List<Double> vpiPerUnitCost(List<RandomVariable> variablesInTopologicalOrder) {
-        List<Double> vpiPerUnitCost = new ArrayList<>();
-        for (RandomVariable var :
-                variablesInTopologicalOrder) {
-            vpiPerUnitCost.add(getVpi(var) / getCost(var));
-        }
-        return vpiPerUnitCost;
+    /** VPI(E_j) given the evidence collected till now. */
+    public double getVpi(RandomVariable var) {
+        return decisionNetwork.getValueOfPerfectInformation(var, observedEvidence);
     }
 
-    /**
-     * Calculates the cost of obtaining information for
-     * a particular variable.
-     *
-     * @param var
-     * @return
-     */
-     abstract double getCost(RandomVariable var);
-
-    /**
-     * Calculates VPI for a particular random variable.
-     *
-     * @param var
-     * @return
-     */
-     double getVpi(RandomVariable var) {
-        double vpi = 0;
-        CategoricalDistribution distribution = inferenceMethod.ask((new RandomVariable[]{var}),
-                ((AssignmentProposition[]) observedEvidence.toArray()), decisionNetwork.getNetwork());
-        for (Object value :
-                ((FiniteDomain) var.getDomain()).getPossibleValues()) {
-            double posterierProb = distribution.getValue(value);
-            List<AssignmentProposition> modifiedEvidence = new ArrayList<>(observedEvidence);
-            modifiedEvidence.add(new AssignmentProposition(var, value));
-            double expectedUtilityForParticularValue = decisionNetwork.getExpectedUtility(var,
-                    modifiedEvidence);
-            vpi += posterierProb * expectedUtilityForParticularValue;
-        }
-        vpi -= decisionNetwork.getExpectedUtility(var, observedEvidence);
-        return vpi;
+    /** The evidence collected till now. */
+    public List<AssignmentProposition> getObservedEvidence() {
+        return Collections.unmodifiableList(observedEvidence);
     }
 
-    /**
-     * Extracts the information from the percepts and adds ot to our observed evidence.
-     *
-     * @param observedEvidence
-     * @param percept
-     * @return
-     */
-    abstract List<AssignmentProposition> integratePercept(List<AssignmentProposition> observedEvidence, Percept percept);
+    /** REQUEST(E_j): the action that asks for the value of the variable. */
+    protected abstract A request(RandomVariable var);
 
+    /** The cost of obtaining the value of the variable. */
+    protected abstract double getCost(RandomVariable var);
 
+    /** Returns the evidence extended with what the percept says. */
+    protected abstract List<AssignmentProposition> integratePercept(List<AssignmentProposition> observedEvidence,
+                                                                    P percept);
+
+    /** Maps a value of the decision node to an action of the agent. */
+    protected abstract A toAction(Object decision);
 }
