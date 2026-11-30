@@ -146,6 +146,21 @@ public class CSP<VAR extends Variable, VAL> implements Cloneable {
     }
 
     /**
+     * Returns the assignment of the variables whose domain holds a single value
+     * to that value (infer_assignment in aima-python); after arc consistency,
+     * it can be a complete solution.
+     */
+    public Assignment<VAR, VAL> inferAssignment() {
+        Assignment<VAR, VAL> result = new Assignment<>();
+        for (VAR var : variables) {
+            Domain<VAL> domain = getDomain(var);
+            if (domain.size() == 1)
+                result.add(var, domain.get(0));
+        }
+        return result;
+    }
+
+    /**
      * Returns a copy which contains a copy of the domains list and is in all
      * other aspects a flat copy of this.
      */
@@ -160,4 +175,4 @@ public class CSP<VAR extends Variable, VAL> implements Cloneable {
         }
         return result;
     }
-}
+}

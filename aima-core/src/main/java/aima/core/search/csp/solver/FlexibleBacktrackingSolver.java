@@ -13,6 +13,10 @@ import aima.core.search.csp.solver.inference.*;
  * This backtracking search implementation can be configured with arbitrary strategies for variable selection,
  * value ordering, and inference. These strategies are represented by objects implementing standard interfaces.
  * The design supports experiments with user-defined strategies of all kinds.
+ * With an arc-consistency strategy as inference ({@link AC3Strategy}, {@link AC3bStrategy} or
+ * {@link AC4Strategy}), the search maintains arc consistency after each assignment, i.e., it is MAC
+ * (Artificial Intelligence A Modern Approach (4th Edition): Section 6.3.2), as {@link #setAll()} does with AC-3;
+ * with {@link ForwardCheckingStrategy} it does forward checking.
  *
  * @param <VAR> Type which is used to represent variables
  * @param <VAL> Type which is used to represent the values in the domains
