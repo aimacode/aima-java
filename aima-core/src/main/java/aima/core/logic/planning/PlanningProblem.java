@@ -22,6 +22,7 @@ import java.util.*;
  *
  * @author samagra
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class PlanningProblem {
     private final State initialState;
@@ -100,4 +101,87 @@ public class PlanningProblem {
         }
         return propositionalisedActionSchemas;
     }
+
+    /**
+     * Returns the ground actions that are reachable in the relaxed problem
+     * that ignores the delete lists and the negative preconditions, i.e. those
+     * whose positive preconditions can all become true from the initial state.
+     * The others can never be applied, so the planners need to consider only
+     * these, as aima-python's expand_actions does with the domain of the
+     * actions.
+     *
+     * @return the reachable ground actions, in the order of
+     * {@link #getPropositionalisedActions()}.
+     */
+    public List<ActionSchema> getReachableActions() {
+        if (reachableActions == null) {
+            Set<Literal> reached = new HashSet<>();
+            for (Literal literal : initialState.getFluents())
+                if (literal.isPositiveLiteral())
+                    reached.add(literal);
+            List<ActionSchema> candidates = getPropositionalisedActions();
+            boolean[] added = new boolean[candidates.size()];
+            boolean changed = true;
+            while (changed) {
+                changed = false;
+                for (int i = 0; i < candidates.size(); i++) {
+                    if (!added[i] && candidates.get(i).getPrecondition().stream()
+                            .filter(Literal::isPositiveLiteral).allMatch(reached::contains)) {
+                        added[i] = true;
+                        changed = true;
+                        reached.addAll(candidates.get(i).getEffectsPositiveLiterals());
+                    }
+                }
+            }
+            reachableActions = new ArrayList<>();
+            for (int i = 0; i < candidates.size(); i++)
+                if (added[i])
+                    reachableActions.add(candidates.get(i));
+        }
+        return reachableActions;
+    }
+
+    /**
+     * Returns the ground atoms (as positive literals) of the problem: those of
+     * the initial state, of the goal and of the preconditions and effects of
+     * the reachable ground actions.
+     *
+     * @return the atoms, sorted by their names.
+     */
+    public List<Literal> getAtoms() {
+        if (atoms == null) {
+            Set<Literal> result = new HashSet<>();
+            List<Literal> literals = new ArrayList<>(initialState.getFluents());
+            literals.addAll(goal);
+            for (ActionSchema action : getReachableActions()) {
+                literals.addAll(action.getPrecondition());
+                literals.addAll(action.getEffect());
+            }
+            for (Literal literal : literals)
+                result.add(literal.isPositiveLiteral() ? literal : literal.getComplementaryLiteral());
+            atoms = new ArrayList<>(result);
+            atoms.sort(Comparator.comparing(Literal::toString));
+        }
+        return atoms;
+    }
+
+    /**
+     * Returns the literals that hold in a state under the closed-world
+     * assumption: its fluents, and the negation of every atom of the problem
+     * that is not one of them.
+     *
+     * @param state a state of the problem.
+     * @return the positive and negative literals true in the state.
+     */
+    public List<Literal> getClosedWorldLiterals(State state) {
+        Set<Literal> fluents = new HashSet<>(state.getFluents());
+        List<Literal> result = new ArrayList<>(state.getFluents());
+        for (Literal atom : getAtoms())
+            if (!fluents.contains(atom))
+                result.add(atom.getComplementaryLiteral());
+        return result;
+    }
+
+    private List<ActionSchema> reachableActions;
+    private List<Literal> atoms;
 }

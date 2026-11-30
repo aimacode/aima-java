@@ -1,11 +1,15 @@
 package aima.core.logic.planning;
 
 import aima.core.logic.fol.kb.data.Literal;
+import aima.core.search.framework.Node;
 import aima.core.search.framework.problem.GeneralProblem;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Artificial Intelligence A Modern Approach (3rd Edition): page 380.<br>
@@ -14,7 +18,15 @@ import java.util.List;
  * sequence of steps that reaches the initial state. It is called relevant-states search because we
  * only consider actions that are relevant to the goal (or current state).
  *
+ * <p>
+ * {@link #getHeuristicFunction()} gives the max-level heuristic of the relaxed
+ * planning graph from the initial state, for A* search (the ignore delete lists
+ * heuristic of aima-python's BackwardPlan). A search returns the actions from
+ * the goal back to the initial state: {@link #toPlan(List)} reverses them into
+ * the order of execution.
+ *
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class BackwardStateSpaceSearchProblem extends GeneralProblem<List<Literal>, ActionSchema> {
     protected PlanningProblem pProblem;
@@ -78,5 +90,27 @@ public class BackwardStateSpaceSearchProblem extends GeneralProblem<List<Literal
                 return false;
         }
         return true;
+    }
+
+    /**
+     * @return the max-level heuristic of the relaxed planning graph from the
+     * initial state to the description of a node.
+     */
+    public ToDoubleFunction<Node<List<Literal>, ActionSchema>> getHeuristicFunction() {
+        Map<Literal, Integer> levels = MaxLevelHeuristic.literalLevels(
+                pProblem.getClosedWorldLiterals(pProblem.getInitialState()), pProblem.getReachableActions());
+        return node -> MaxLevelHeuristic.maxLevel(levels, node.getState());
+    }
+
+    /**
+     * Returns the plan of a solution found by a search.
+     *
+     * @param actions the actions returned by the search, from the goal back.
+     * @return the ground actions of the plan, in the order of execution.
+     */
+    public static List<ActionSchema> toPlan(List<ActionSchema> actions) {
+        List<ActionSchema> plan = new ArrayList<>(actions);
+        Collections.reverse(plan);
+        return plan;
     }
 }

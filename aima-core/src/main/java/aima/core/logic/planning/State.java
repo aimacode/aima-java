@@ -17,6 +17,7 @@ import java.util.List;
  *
  * @author samagra
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class State {
     List<Literal> fluents;
@@ -80,7 +81,19 @@ public class State {
      * @return a boolean stating if the action is applicable.
      */
     public boolean isApplicable(ActionSchema action) {
-        for (Literal literal : action.getPrecondition()) {
+        return satisfies(action.getPrecondition());
+    }
+
+    /**
+     * Checks if the state satisfies a conjunction of literals, i.e. if it
+     * contains the fluents of the positive literals and not those of the
+     * negative ones.
+     *
+     * @param literals the conjunction of literals, e.g. a goal.
+     * @return a boolean stating if the state satisfies the literals.
+     */
+    public boolean satisfies(List<Literal> literals) {
+        for (Literal literal : literals) {
             if (literal.isPositiveLiteral()
                     ? !fluents.contains(literal)
                     : fluents.contains(literal.getComplementaryLiteral()))
@@ -107,5 +120,10 @@ public class State {
             hashCode = 37 * hashCode + fluent.hashCode();
         }
         return hashCode;
+    }
+
+    @Override
+    public String toString() {
+        return fluents.toString();
     }
 }
