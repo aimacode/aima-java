@@ -1,274 +1,267 @@
-# `aima-java` [![test](https://github.com/aimacode/aima-java/actions/workflows/test.yml/badge.svg)](https://github.com/aimacode/aima-java/actions/workflows/test.yml) [![Binder](https://mybinder.org/badge.svg)](https://mybinder.org/v2/gh/aimacode/aima-java/master)
+# aima-java [![tests](https://github.com/aimacode/aima-java/actions/workflows/tests.yml/badge.svg)](https://github.com/aimacode/aima-java/actions/workflows/tests.yml) [![license](https://img.shields.io/github/license/aimacode/aima-java)](LICENCE.md) [![Binder](https://mybinder.org/badge.svg)](https://mybinder.org/v2/gh/aimacode/aima-java/master)
 
-Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*, 3rd edition. You can use this in conjunction with a course on AI, or for study on your own. We're looking for [solid contributors](https://github.com/aimacode/aima-java/wiki/AIMAJava-Contributing) to help.
+Java code for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*.
 
-### Getting Started Links 
-  * [Overview of Project](https://github.com/aimacode/aima-java/wiki/AIMA3e-Overview)
-  * [Interested in Contributing](https://github.com/aimacode/aima-java/wiki/AIMAJava-Contributing)
-  * [Setting up your own workspace](https://github.com/aimacode/aima-java/wiki/AIMA3e-Workspace-Setup)
-  * [Comments on architecture and design](https://github.com/aimacode/aima-java/wiki/AIMA3e-Architecture-and-Design)
-  * [Demo Applications that can be run from your browser (unfortunately not up to date)](http://aimacode.github.io/aima-java/aima3e/aima3ejavademos.html) 
-  * [Javadoc for the aima-core project (outdated)](http://aimacode.github.io/aima-java/aima3e/javadoc/aima-core/index.html)
-  * [Download the latest official (but outdated) version  = 1.9.1 (Dec 18 2016)](https://github.com/aimacode/aima-java/releases/tag/aima3e-v1.9.1)
-  * Latest Maven Information (for integration as a third party library)<br>
-  
-      ```
-      <dependency>
-          <groupId>com.googlecode.aima-java</groupId>
-          <artifactId>aima-core</artifactId>
-          <version>3.0.0</version>
-      </dependency>
-      ```
+## Installation
 
-### Index of Implemented Algorithms
+The library lives in `aima-core` and is built with Maven on JDK 17:
 
-|Figure|Page|Name (in 3<sup>rd</sup> edition)|Code
-| -------- |:--------:| :-----| :----- |
-|2|34|Environment|[Environment](/aima-core/src/main/java/aima/core/agent/Environment.java)|
-|2|45|Environment simulator|[EnvironmentSimulator](/aima-core/src/main/java/aima/core/agent/impl/EnvironmentSimulator.java)|
-|2.1|35|Agent|[Agent](/aima-core/src/main/java/aima/core/agent/Agent.java)|
-|2.3|36|Table-Driven-Vacuum-Agent|[TableDrivenVacuumAgent](/aima-core/src/main/java/aima/core/environment/vacuum/TableDrivenVacuumAgent.java)|
-|2.7|47|[Table-Driven-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Table-Driven-Agent.md)|[TableDrivenAgentProgram](/aima-core/src/main/java/aima/core/agent/impl/aprog/TableDrivenAgentProgram.java)|
-|2.8|48|[Reflex-Vacuum-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Reflex-Vacuum-Agent.md)|[ReflexVacuumAgent](/aima-core/src/main/java/aima/core/environment/vacuum/ReflexVacuumAgent.java)|
-|2.10|49|[Simple-Reflex-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Simple-Reflex-Agent.md)|[SimpleReflexAgentProgram](/aima-core/src/main/java/aima/core/agent/impl/aprog/SimpleReflexAgentProgram.java)|
-|2.12|51|[Model-Based-Reflex-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Model-Based-Reflex-Agent.md)|[ModelBasedReflexAgentProgram](/aima-core/src/main/java/aima/core/agent/impl/aprog/ModelBasedReflexAgentProgram.java)|
-|3|66|Problem|[Problem](/aima-core/src/main/java/aima/core/search/framework/problem/Problem.java)|
-|3.1|67|[Simple-Problem-Solving-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Simple-Problem-Solving-Agent.md)|[SimpleProblemSolvingAgent](/aima-core/src/main/java/aima/core/search/agent/SimpleProblemSolvingAgent.java)|
-|3.2|68|Romania|[SimplifiedRoadMapOfRomania](/aima-core/src/main/java/aima/core/environment/map/SimplifiedRoadMapOfRomania.java)|
-|3.7|77|[Tree-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Tree-Search-and-Graph-Search.md)|[TreeSearch](/aima-core/src/main/java/aima/core/search/framework/qsearch/TreeSearch.java)|
-|3.7|77|[Graph-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Tree-Search-and-Graph-Search.md)|[GraphSearch](/aima-core/src/main/java/aima/core/search/framework/qsearch/GraphSearch4e.java)|
-|3.10|79|Node|[Node](/aima-core/src/main/java/aima/core/search/framework/Node.java)|
-|3.11|82|[Breadth-First-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Breadth-First-Search.md)|[BreadthFirstSearch](/aima-core/src/main/java/aima/core/search/uninformed/BreadthFirstSearch.java)|
-|3.14|84|[Uniform-Cost-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Uniform-Cost-Search.md)|[UniformCostSearch](/aima-core/src/main/java/aima/core/search/uninformed/UniformCostSearch.java)|
-|3|85|Depth-first Search|[DepthFirstSearch](/aima-core/src/main/java/aima/core/search/uninformed/DepthFirstSearch.java)|
-|3.17|88|[Depth-Limited-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Depth-Limited-Search.md)|[DepthLimitedSearch](/aima-core/src/main/java/aima/core/search/uninformed/DepthLimitedSearch.java)|
-|3.18|89|[Iterative-Deepening-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Iterative-Deepening-Search.md)|[IterativeDeepeningSearch](/aima-core/src/main/java/aima/core/search/uninformed/IterativeDeepeningSearch.java)|
-|3|90|Bidirectional search|[BidirectionalSearch](/aima-core/src/main/java/aima/core/search/framework/qsearch/BidirectionalSearch.java)|
-|3.14 (4e)||[Bidirectional-Best-First-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/BiBF-Search.md)|[BidirectionalBestFirstSearch](/aima-core/src/main/java/aima/core/search/uninformed/BidirectionalBestFirstSearch.java)|
-|3|92|Best-First search|[BestFirstSearch](/aima-core/src/main/java/aima/core/search/informed/BestFirstSearch.java)|
-|3|92|Greedy best-First search|[GreedyBestFirstSearch](/aima-core/src/main/java/aima/core/search/informed/GreedyBestFirstSearch.java)|
-|3|93|A\* Search|[AStarSearch](/aima-core/src/main/java/aima/core/search/informed/AStarSearch.java)|
-|3||Iterative-Deepening-A\*-Search|[IterativeDeepeningAStarSearch](/aima-core/src/main/java/aima/core/search/informed/IterativeDeepeningAStarSearch.java)|
-|3.26|99|[Recursive-Best-First-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Recursive-Best-First-Search.md)|[RecursiveBestFirstSearch](/aima-core/src/main/java/aima/core/search/informed/RecursiveBestFirstSearch.java)|
-|3|101|[SMA\*](https://github.com/aimacode/aima-pseudocode/blob/master/md/SMA-Star.md)|[SMAStarSearch](/aima-core/src/main/java/aima/core/search/informed/SMAStarSearch.java)|
-|3||Grid-Problem|[GridProblem](/aima-core/src/main/java/aima/core/environment/grid/GridProblem.java)|
-|3||Pour-Problem|[PourProblem](/aima-core/src/main/java/aima/core/environment/pour/PourProblem.java)|
-|3||Traveling-Salesman-Problem|[TravelingSalesmanProblem](/aima-core/src/main/java/aima/core/environment/tsp/TravelingSalesmanProblem.java)|
-|4.2|122|[Hill-Climbing](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hill-Climbing.md)|[HillClimbingSearch](/aima-core/src/main/java/aima/core/search/local/HillClimbingSearch.java)|
-|4||Stochastic-Hill-Climbing|[StochasticHillClimbingSearch](/aima-core/src/main/java/aima/core/search/local/StochasticHillClimbingSearch.java)|
-|4||First-Choice-Hill-Climbing|[FirstChoiceHillClimbingSearch](/aima-core/src/main/java/aima/core/search/local/FirstChoiceHillClimbingSearch.java)|
-|4||Random-Restart-Hill-Climbing|[RandomRestartHillClimbingSearch](/aima-core/src/main/java/aima/core/search/local/RandomRestartHillClimbingSearch.java)|
-|4||Peak-Finding-Problem|[PeakFindingProblem](/aima-core/src/main/java/aima/core/environment/grid/PeakFindingProblem.java)|
-|4.5|126|[Simulated-Annealing](https://github.com/aimacode/aima-pseudocode/blob/master/md/Simulated-Annealing.md)|[SimulatedAnnealingSearch](/aima-core/src/main/java/aima/core/search/local/SimulatedAnnealingSearch.java)|
-|4||Local-Beam-Search|[LocalBeamSearch](/aima-core/src/main/java/aima/core/search/local/LocalBeamSearch.java)|
-|4.8|129|[Genetic-Algorithm](https://github.com/aimacode/aima-pseudocode/blob/master/md/Genetic-Algorithm.md)|[GeneticAlgorithm](/aima-core/src/main/java/aima/core/search/local/GeneticAlgorithm.java)|
-|4.11|136|[And-Or-Graph-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/And-Or-Graph-Search.md)|[AndOrSearch](/aima-core/src/main/java/aima/core/search/nondeterministic/AndOrSearch.java)|
-|4|147|Online search problem|[OnlineSearchProblem](/aima-core/src/main/java/aima/core/search/framework/problem/OnlineSearchProblem.java)|
-|4.21|150|[Online-DFS-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Online-DFS-Agent.md)|[OnlineDFSAgent](/aima-core/src/main/java/aima/core/search/online/OnlineDFSAgent.java)|
-|4.24|152|[LRTA\*-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/LRTAStar-Agent.md)|[LRTAStarAgent](/aima-core/src/main/java/aima/core/search/online/LRTAStarAgent.java)|
-|5.3|166|[Minimax-Decision](https://github.com/aimacode/aima-pseudocode/blob/master/md/Minimax-Decision.md)|[MinimaxSearch](/aima-core/src/main/java/aima/core/search/adversarial/MinimaxSearch.java)|
-|5.7|170|[Alpha-Beta-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Alpha-Beta-Search.md)|[AlphaBetaSearch](/aima-core/src/main/java/aima/core/search/adversarial/AlphaBetaSearch.java)|
-|5||Alpha-Beta-Cutoff-Search (H-Minimax)|[AlphaBetaCutoffSearch](/aima-core/src/main/java/aima/core/search/adversarial/AlphaBetaCutoffSearch.java)|
-|5||Iterative-Deepening-Alpha-Beta|[IterativeDeepeningAlphaBetaSearch](/aima-core/src/main/java/aima/core/search/adversarial/IterativeDeepeningAlphaBetaSearch.java)|
-|5||Stochastic-Game|[StochasticGame](/aima-core/src/main/java/aima/core/search/adversarial/StochasticGame.java)|
-|5||Expectiminimax|[ExpectiminimaxSearch](/aima-core/src/main/java/aima/core/search/adversarial/ExpectiminimaxSearch.java)|
-|5.11 (4e)||[Monte-Carlo-Tree-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Monte-Carlo-Tree-Search.md)|[MonteCarloTreeSearch](/aima-core/src/main/java/aima/core/search/adversarial/MonteCarloTreeSearch.java)|
-|5||Random-Player|[RandomPlayer](/aima-core/src/main/java/aima/core/search/adversarial/RandomPlayer.java)|
-|5||Play-Game|[GamePlay](/aima-core/src/main/java/aima/core/search/adversarial/GamePlay.java)|
-|6|202|CSP|[CSP](/aima-core/src/main/java/aima/core/search/csp/CSP.java)|
-|6.1|204|Map CSP|[MapCSP](/aima-core/src/main/java/aima/core/search/csp/examples/MapCSP.java)|
-|6.2||Cryptarithmetic|[NaryCSPExamples](/aima-core/src/main/java/aima/core/search/csp/examples/NaryCSPExamples.java)|
-|6||Map-Coloring-CSP|[MapColoringCSP](/aima-core/src/main/java/aima/core/search/csp/examples/MapColoringCSP.java)|
-|6.3|209|[AC-3](https://github.com/aimacode/aima-pseudocode/blob/master/md/AC-3.md)|[AC3Strategy](/aima-core/src/main/java/aima/core/search/csp/solver/inference/AC3Strategy.java)|
-|6||AC-3b|[AC3bStrategy](/aima-core/src/main/java/aima/core/search/csp/solver/inference/AC3bStrategy.java)|
-|6||AC-4|[AC4Strategy](/aima-core/src/main/java/aima/core/search/csp/solver/inference/AC4Strategy.java)|
-|6||Arc-Heuristics (no_arc_heuristic, dom_j_up)|[ArcHeuristic](/aima-core/src/main/java/aima/core/search/csp/solver/inference/ArcHeuristic.java)|
-|6.5|215|[Backtracking-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Backtracking-Search.md)|[AbstractBacktrackingSolver](/aima-core/src/main/java/aima/core/search/csp/solver/AbstractBacktrackingSolver.java)|
-|6||MAC (Maintaining-Arc-Consistency)|[FlexibleBacktrackingSolver](/aima-core/src/main/java/aima/core/search/csp/solver/FlexibleBacktrackingSolver.java) with [AC3Strategy](/aima-core/src/main/java/aima/core/search/csp/solver/inference/AC3Strategy.java)|
-|6.8|221|[Min-Conflicts](https://github.com/aimacode/aima-pseudocode/blob/master/md/Min-Conflicts.md)|[MinConflictsSolver](/aima-core/src/main/java/aima/core/search/csp/solver/MinConflictsSolver.java)|
-|6.11|224|[Tree-CSP-Solver](https://github.com/aimacode/aima-pseudocode/blob/master/md/Tree-CSP-Solver.md)|[TreeCspSolver](/aima-core/src/main/java/aima/core/search/csp/solver/TreeCspSolver.java)|
-|6||N-ary-CSP|[NaryCSP](/aima-core/src/main/java/aima/core/search/csp/NaryCSP.java)|
-|6||N-ary-Constraint|[NaryConstraint](/aima-core/src/main/java/aima/core/search/csp/NaryConstraint.java)|
-|6||AC-Solver (GAC, domain splitting)|[ACSolver](/aima-core/src/main/java/aima/core/search/csp/solver/ACSolver.java)|
-|6||AC-Search-Solver|[ACSearchSolver](/aima-core/src/main/java/aima/core/search/csp/solver/ACSearchSolver.java)|
-|6||GAC-Heuristics (no_heuristic, sat_up)|[GacHeuristic](/aima-core/src/main/java/aima/core/search/csp/solver/GacHeuristic.java)|
-|6||Sudoku|[SudokuCSP](/aima-core/src/main/java/aima/core/search/csp/examples/SudokuCSP.java)|
-|6||Zebra|[ZebraCSP](/aima-core/src/main/java/aima/core/search/csp/examples/ZebraCSP.java)|
-|6||Crossword|[CrosswordCSP](/aima-core/src/main/java/aima/core/search/csp/examples/CrosswordCSP.java)|
-|6||Kakuro|[KakuroCSP](/aima-core/src/main/java/aima/core/search/csp/examples/KakuroCSP.java)|
-|7|235|Knowledge Base|[KnowledgeBase](/aima-core/src/main/java/aima/core/logic/propositional/kb/KnowledgeBase.java)|
-|7.1|236|[KB-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/KB-Agent.md)|[KBAgent](/aima-core/src/main/java/aima/core/logic/propositional/agent/KBAgent.java)|
-|7.7|244|Propositional-Logic-Sentence|[Sentence](/aima-core/src/main/java/aima/core/logic/propositional/parsing/ast/Sentence.java)|
-|7.10|248|[TT-Entails](https://github.com/aimacode/aima-pseudocode/blob/master/md/TT-Entails.md)|[TTEntails](/aima-core/src/main/java/aima/core/logic/propositional/inference/TTEntails.java)|
-|7|253|Convert-to-CNF|[ConvertToCNF](/aima-core/src/main/java/aima/core/logic/propositional/transformations/ConvertToCNF.java)|
-|7.12|255|[PL-Resolution](https://github.com/aimacode/aima-pseudocode/blob/master/md/PL-Resolution.md)|[PLResolution](/aima-core/src/main/java/aima/core/logic/propositional/inference/PLResolution.java)|
-|7.15|258|[PL-FC-Entails?](https://github.com/aimacode/aima-pseudocode/blob/master/md/PL-FC-Entails.md)|[PLFCEntails](/aima-core/src/main/java/aima/core/logic/propositional/inference/PLFCEntails.java)|
-|7.17|261|[DPLL-Satisfiable?](https://github.com/aimacode/aima-pseudocode/blob/master/md/DPLL-Satisfiable.md)|[DPLL](/aima-core/src/main/java/aima/core/logic/propositional/inference/DPLL.java)|
-|7.17|261|DPLL branching heuristics (MOMS, MOMSF, POSIT, ZM, DLIS, DLCS, JW, JW2)|[BranchingHeuristics](/aima-core/src/main/java/aima/core/logic/propositional/inference/BranchingHeuristics.java)|
-|7|263|CDCL|[CDCL](/aima-core/src/main/java/aima/core/logic/propositional/inference/CDCL.java)|
-|7|263|Two-Watched-Literals|[TwoWLClauseDatabase](/aima-core/src/main/java/aima/core/logic/propositional/inference/TwoWLClauseDatabase.java)|
-|7|263|Restart strategies (Luby, Glucose)|[RestartStrategies](/aima-core/src/main/java/aima/core/logic/propositional/inference/RestartStrategies.java)|
-|7.18|263|[WalkSAT](https://github.com/aimacode/aima-pseudocode/blob/master/md/WalkSAT.md)|[WalkSAT](/aima-core/src/main/java/aima/core/logic/propositional/inference/WalkSAT.java)|
-|7|264|Map-Coloring-SAT|[MapColoringSAT](/aima-core/src/main/java/aima/core/logic/propositional/inference/MapColoringSAT.java)|
-|7.20|270|[Hybrid-Wumpus-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hybrid-Wumpus-Agent.md)|[HybridWumpusAgent](/aima-core/src/main/java/aima/core/environment/wumpusworld/HybridWumpusAgent.java)|
-|7.22|272|[SATPlan](https://github.com/aimacode/aima-pseudocode/blob/master/md/SATPlan.md)|[SATPlan](/aima-core/src/main/java/aima/core/logic/propositional/inference/SATPlan.java)|
-|9|323|Subst|[SubstVisitor](/aima-core/src/main/java/aima/core/logic/fol/SubstVisitor.java)|
-|9.1|328|[Unify](https://github.com/aimacode/aima-pseudocode/blob/master/md/Unify.md)|[Unifier](/aima-core/src/main/java/aima/core/logic/fol/Unifier.java)|
-|9.1|328|Unify (Martelli-Montanari)|[MartelliMontanariUnifier](/aima-core/src/main/java/aima/core/logic/fol/MartelliMontanariUnifier.java)|
-|9.3|332|[FOL-FC-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/FOL-FC-Ask.md)|[FOLFCAsk](/aima-core/src/main/java/aima/core/logic/fol/inference/FOLFCAsk.java)|
-|9.6|338|[FOL-BC-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/FOL-BC-Ask.md)|[FOLBCAsk](/aima-core/src/main/java/aima/core/logic/fol/inference/FOLBCAsk.java)|
-|9.8|341|[Append](https://github.com/aimacode/aima-pseudocode/blob/master/md/Append.md)|[Append](/aima-core/src/main/java/aima/core/logic/fol/inference/compiled/Append.java)|
-|9|345|CNF|[CNFConverter](/aima-core/src/main/java/aima/core/logic/fol/CNFConverter.java)|
-|9|347|Resolution|[FOLTFMResolution](/aima-core/src/main/java/aima/core/logic/fol/inference/FOLTFMResolution.java)|
-|9|354|Demodulation|[Demodulation](/aima-core/src/main/java/aima/core/logic/fol/inference/Demodulation.java)|
-|9|354|Paramodulation|[Paramodulation](/aima-core/src/main/java/aima/core/logic/fol/inference/Paramodulation.java)|
-|9|345|Subsumption|[SubsumptionElimination](/aima-core/src/main/java/aima/core/logic/fol/SubsumptionElimination.java)|
-|10.1|369|[Air-Cargo-Transport-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Air-Cargo-Transport-Problem.md)|[PlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java)|
-|10.2|370|[Spare-Tire-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Spare-Tire-Problem.md)|[PlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java)|
-|10.3|371|[Blocks-World](https://github.com/aimacode/aima-pseudocode/blob/master/md/Blocks-World.md)|[PlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java)|
-|10.7|380|Have-Cake-And-Eat-Cake-Too-Problem|[PlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java)|
-|10|379|Forward-State-Space-Search|[ForwardStateSpaceSearchProblem](/aima-core/src/main/java/aima/core/logic/planning/ForwardStateSpaceSearchProblem.java)|
-|10|380|Backward-State-Space-Search|[BackwardStateSpaceSearchProblem](/aima-core/src/main/java/aima/core/logic/planning/BackwardStateSpaceSearchProblem.java)|
-|10|382|Max-Level-Heuristic|[MaxLevelHeuristic](/aima-core/src/main/java/aima/core/logic/planning/MaxLevelHeuristic.java)|
-|10.9|383|[Graphplan](https://github.com/aimacode/aima-pseudocode/blob/master/md/GraphPlan.md)|[GraphPlan](/aima-core/src/main/java/aima/core/logic/planning/GraphPlanAlgorithm.java)|
-|10|383|Linearize|[Linearize](/aima-core/src/main/java/aima/core/logic/planning/Linearize.java)|
-|10|387|SATPlan (planning problem)|[SATPlanner](/aima-core/src/main/java/aima/core/logic/planning/SATPlanner.java)|
-|10|390|CSPlan|[CSPlan](/aima-core/src/main/java/aima/core/logic/planning/CSPlan.java)|
-|10.13|389|Partial-Order-Planner|[PartialOrderPlanner](/aima-core/src/main/java/aima/core/logic/planning/PartialOrderPlanner.java)|
-|11.1|402|[Job-Shop-Scheduling-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Job-Shop-Scheduling-Problem.md)|[JobShopSchedulingProblem](/aima-core/src/main/java/aima/core/logic/planning/scheduling/JobShopSchedulingProblem.java)|
-|11.4|407|[Refinement-High-Level-Actions](https://github.com/aimacode/aima-pseudocode/blob/master/md/Refinement-High-Level-Actions.md)|[HighLevelAction](/aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/HighLevelAction.java)|
-|11.5|409|[Hierarchical-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hierarchical-Search.md)|[HierarchicalSearchAlgorithm](/aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.java)|
-|11.8|414|[Angelic-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Angelic-Search.md)|[AngelicSearchAlgorithm](/aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.java)|
-|11.10|427|[Doubles-Tennis-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Doubles-Tennis-Problem.md)|[PlanningProblemFactory](/aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java)|
-|13.1|484|[DT-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/DT-Agent.md)|[DT-Agent](/aima-core/src/main/java/aima/core/agent/DTAgent.java)|
-|13|484|Probability-Model|[ProbabilityModel](/aima-core/src/main/java/aima/core/probability/ProbabilityModel.java)|
-|13|487|Probability-Distribution|[ProbabilityDistribution](/aima-core/src/main/java/aima/core/probability/ProbabilityDistribution.java)|
-|13|490|Full-Joint-Distribution|[FullJointDistributionModel](/aima-core/src/main/java/aima/core/probability/full/FullJointDistributionModel.java)|
-|13|490|Enumerate-Joint-Ask|[FullJointDistribution](/aima-core/src/main/java/aima/core/probability/full/FullJointDistribution.java)|
-|14|510|Bayesian Network|[BayesianNetwork](/aima-core/src/main/java/aima/core/probability/bayes/BayesianNetwork.java)|
-|14.9|525|[Enumeration-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/Enumeration-Ask.md)|[EnumerationAsk](/aima-core/src/main/java/aima/core/probability/bayes/exact/EnumerationAsk.java)|
-|14.11|528|[Elimination-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/Elimination-Ask.md)|[EliminationAsk](/aima-core/src/main/java/aima/core/probability/bayes/exact/EliminationAsk.java)|
-|14.13|531|[Prior-Sample](https://github.com/aimacode/aima-pseudocode/blob/master/md/Prior-Sample.md)|[PriorSample](/aima-core/src/main/java/aima/core/probability/bayes/approx/PriorSample.java)|
-|14.14|533|[Rejection-Sampling](https://github.com/aimacode/aima-pseudocode/blob/master/md/Rejection-Sampling.md)|[RejectionSampling](/aima-core/src/main/java/aima/core/probability/bayes/approx/RejectionSampling.java)|
-|14.15|534|[Likelihood-Weighting](https://github.com/aimacode/aima-pseudocode/blob/master/md/Likelihood-Weighting.md)|[LikelihoodWeighting](/aima-core/src/main/java/aima/core/probability/bayes/approx/LikelihoodWeighting.java)|
-|14.16|537|[GIBBS-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/Gibbs-Ask.md)|[GibbsAsk](/aima-core/src/main/java/aima/core/probability/bayes/approx/GibbsAsk.java)|
-|14||Hybrid-Bayesian-Network|[ContinuousBayesNode](/aima-core/src/main/java/aima/core/probability/bayes/hybrid/ContinuousBayesNode.java)|
-|14||Read-BIF|[BIFReader](/aima-core/src/main/java/aima/core/probability/bayes/BIFReader.java)|
-|15.4|576|[Forward-Backward](https://github.com/aimacode/aima-pseudocode/blob/master/md/Forward-Backward.md)|[ForwardBackward](/aima-core/src/main/java/aima/core/probability/temporal/generic/ForwardBackward.java)|
-|15|578|Hidden Markov Model|[HiddenMarkovModel](/aima-core/src/main/java/aima/core/probability/hmm/HiddenMarkovModel.java)|
-|15.6|580|[Fixed-Lag-Smoothing](https://github.com/aimacode/aima-pseudocode/blob/master/md/Fixed-Lag-Smoothing.md)|[FixedLagSmoothing](/aima-core/src/main/java/aima/core/probability/hmm/exact/FixedLagSmoothing.java)|
-|15||Viterbi|[Viterbi](/aima-core/src/main/java/aima/core/probability/hmm/exact/Viterbi.java)|
-|15||Kalman-Filter|[KalmanFilter](/aima-core/src/main/java/aima/core/probability/kalman/KalmanFilter.java)|
-|15||DBN-Unrolling|[DBNUnrolling](/aima-core/src/main/java/aima/core/probability/bayes/exact/DBNUnrolling.java)|
-|15|590|Dynamic Bayesian Network|[DynamicBayesianNetwork](/aima-core/src/main/java/aima/core/probability/bayes/DynamicBayesianNetwork.java)|
-|15.17|598|[Particle-Filtering](https://github.com/aimacode/aima-pseudocode/blob/master/md/Particle-Filtering.md)|[ParticleFiltering](/aima-core/src/main/java/aima/core/probability/bayes/approx/ParticleFiltering.java)|
-|15.5 (4e)||[OUPM](https://github.com/aimacode/aima-pseudocode/blob/master/md/oupm.md)|[CitationWorld](/aima-core/src/main/java/aima/core/probability/programming/CitationWorld.java)|
-|15.6 (4e)||[Net-Visa](https://github.com/aimacode/aima-pseudocode/blob/master/md/net-visa.md)|[SeismicWorld](/aima-core/src/main/java/aima/core/probability/programming/SeismicWorld.java)|
-|15.9 (4e)||[Radar](https://github.com/aimacode/aima-pseudocode/blob/master/md/radar.md)|[RadarWorld](/aima-core/src/main/java/aima/core/probability/programming/RadarWorld.java)|
-|15.11 (4e)||[Generate-Image](https://github.com/aimacode/aima-pseudocode/blob/master/md/generate-image.md)|[GenerateImage](/aima-core/src/main/java/aima/core/probability/programming/GenerateImage.java)|
-|15.15 (4e)||[Generate-Markov-Letters](https://github.com/aimacode/aima-pseudocode/blob/master/md/generate-markov-letters.md)|[GenerateMarkovLetters](/aima-core/src/main/java/aima/core/probability/programming/GenerateMarkovLetters.java)|
-|16.9|632|[Information-Gathering-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Information-Gathering-Agent.md)|[InformationGatheringAgent](/aima-core/src/main/java/aima/core/probability/InformationGatheringAgent.java)|
-|17|647|Markov Decision Process|[MarkovDecisionProcess](/aima-core/src/main/java/aima/core/probability/mdp/MarkovDecisionProcess.java)|
-|17.4|653|[Value-Iteration](https://github.com/aimacode/aima-pseudocode/blob/master/md/Value-Iteration.md)|[ValueIteration](/aima-core/src/main/java/aima/core/probability/mdp/search/ValueIteration.java)|
-|17.7|657|[Policy-Iteration](https://github.com/aimacode/aima-pseudocode/blob/master/md/Policy-Iteration.md)|[PolicyIteration](/aima-core/src/main/java/aima/core/probability/mdp/search/PolicyIteration.java)|
-|17.9|663|[POMDP-Value-Iteration](https://github.com/aimacode/aima-pseudocode/blob/master/md/POMDP-Value-Iteration.md)|[POMDPValueIteration](/aima-core/src/main/java/aima/core/probability/mdp/search/POMDPValueIteration.java)|
-|17||Dynamic-Decision-Network|[DynamicDecisionNetwork](/aima-core/src/main/java/aima/core/probability/mdp/search/DynamicDecisionNetwork.java)|
-|18.2 (4e)||Iterated-Dominance|[NormalFormGame](/aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java)|
-|18.2 (4e)||Pure-Nash-Equilibria|[NormalFormGame](/aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java)|
-|18.2 (4e)||Zero-Sum-Game (LP)|[NormalFormGame](/aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java)|
-|18.3 (4e)||Shapley-Value|[CooperativeGame](/aima-core/src/main/java/aima/core/gametheory/CooperativeGame.java)|
-|18.3 (4e)||Core|[CooperativeGame](/aima-core/src/main/java/aima/core/gametheory/CooperativeGame.java)|
-|18.4 (4e)||Voting (plurality, Borda, Condorcet)|[SocialChoice](/aima-core/src/main/java/aima/core/gametheory/SocialChoice.java)|
-|18.4 (4e)||Vickrey-Auction|[Mechanisms](/aima-core/src/main/java/aima/core/gametheory/Mechanisms.java)|
-|18.4.1 (4e)||Contract-Net-Protocol|[Mechanisms](/aima-core/src/main/java/aima/core/gametheory/Mechanisms.java)|
-|18.4.4 (4e)||Alternating-Offers-Bargaining|[Mechanisms](/aima-core/src/main/java/aima/core/gametheory/Mechanisms.java)|
-|18.5|702|[Decision-Tree-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Decision-Tree-Learning.md)|[DecisionTreeLearner](/aima-core/src/main/java/aima/core/learning/learners/DecisionTreeLearner.java)|
-|18.8|710|[Cross-Validation-Wrapper](https://github.com/aimacode/aima-pseudocode/blob/master/md/Cross-Validation-Wrapper.md)|[CrossValidation](/aima-core/src/main/java/aima/core/learning/inductive/CrossValidation.java)|
-|18.11|717|[Decision-List-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Decision-List-Learning.md)|[DecisionListLearner](/aima-core/src/main/java/aima/core/learning/learners/DecisionListLearner.java)|
-|18.24|734|[Back-Prop-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Back-Prop-Learning.md)|[BackPropLearning](/aima-core/src/main/java/aima/core/learning/neural/BackPropLearning.java)|
-|18.34|751|[AdaBoost](https://github.com/aimacode/aima-pseudocode/blob/master/md/AdaBoost.md)|[AdaBoostLearner](/aima-core/src/main/java/aima/core/learning/learners/AdaBoostLearner.java)|
-|18||K-Nearest-Neighbors|[KNearestNeighborsLearner](/aima-core/src/main/java/aima/core/learning/numeric/KNearestNeighborsLearner.java)|
-|18||Linear-Regression|[LinearRegression](/aima-core/src/main/java/aima/core/learning/numeric/LinearRegression.java)|
-|18||Logistic-Regression|[LogisticRegression](/aima-core/src/main/java/aima/core/learning/numeric/LogisticRegression.java)|
-|18||Perceptron|[PerceptronLearner](/aima-core/src/main/java/aima/core/learning/neural/PerceptronLearner.java)|
-|18||Neural-Network-Learner (back-propagation)|[NeuralNetworkLearner](/aima-core/src/main/java/aima/core/learning/neural/NeuralNetworkLearner.java)|
-|18||Support-Vector-Machine (SMO)|[SVC](/aima-core/src/main/java/aima/core/learning/numeric/SVC.java)|
-|18||Support-Vector-Regression|[SVR](/aima-core/src/main/java/aima/core/learning/numeric/SVR.java)|
-|18||Ensemble-Learning|[EnsembleLearner](/aima-core/src/main/java/aima/core/learning/learners/EnsembleLearner.java)|
-|18||[Random-Forest](https://github.com/aimacode/aima-pseudocode/blob/master/md/Random-Forest.md)|[RandomForestLearner](/aima-core/src/main/java/aima/core/learning/learners/RandomForestLearner.java)|
-|18||Weighted-Replicate|[ReplicatedWeightedLearner](/aima-core/src/main/java/aima/core/learning/learners/ReplicatedWeightedLearner.java)|
-|19.2|771|[Current-Best-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Current-Best-Learning.md)|[CurrentBestLearning](/aima-core/src/main/java/aima/core/learning/knowledge/CurrentBestLearning.java)|
-|19.3|773|[Version-Space-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Version-Space-Learning.md)|[VersionSpaceLearning](/aima-core/src/main/java/aima/core/learning/knowledge/VersionSpaceLearning.java)|
-|19.8|786|[Minimal-Consistent-Det](https://github.com/aimacode/aima-pseudocode/blob/master/md/Minimal-Consistent-Det.md)|[MinimalConsistentDet](/aima-core/src/main/java/aima/core/learning/knowledge/MinimalConsistentDet.java)|
-|19.12|793|[FOIL](https://github.com/aimacode/aima-pseudocode/blob/master/md/Foil.md)|[FOIL](https://github.com/aimacode/aima-java/blob/master/aima-core/src/main/java/aima/core/learning/knowledge/FOIL.java)|
-|20||Naive-Bayes|[NaiveBayesLearner](/aima-core/src/main/java/aima/core/learning/learners/NaiveBayesLearner.java)|
-|20||Gaussian-Naive-Bayes|[GaussianNaiveBayesLearner](/aima-core/src/main/java/aima/core/learning/numeric/GaussianNaiveBayesLearner.java)|
-|20||Counting-Probability-Distribution|[CountingProbDist](/aima-core/src/main/java/aima/core/probability/util/CountingProbDist.java)|
-|20||EM (Mixture of Gaussians)|[GaussianMixtureEM](/aima-core/src/main/java/aima/core/learning/unsupervised/GaussianMixtureEM.java)|
-|20||EM (Bayes net hidden variable)|[NaiveBayesEM](/aima-core/src/main/java/aima/core/learning/unsupervised/NaiveBayesEM.java)|
-|20||Baum-Welch|[BaumWelch](/aima-core/src/main/java/aima/core/probability/hmm/learning/BaumWelch.java)|
-|21.1 (4e)||Dense-Network (back-propagation)|[DenseNetwork](/aima-core/src/main/java/aima/core/learning/deep/DenseNetwork.java)|
-|21 (4e)||Stochastic-Gradient-Descent|[StochasticGradientDescent](/aima-core/src/main/java/aima/core/learning/deep/StochasticGradientDescent.java)|
-|21 (4e)||[Adam](https://github.com/aimacode/aima-pseudocode/blob/master/md/Adam-Optimizer.md)|[Adam](/aima-core/src/main/java/aima/core/learning/deep/Adam.java)|
-|21.3 (4e)||Convolution, Pooling, Batch-Normalization|[ConvLayer1D](/aima-core/src/main/java/aima/core/learning/deep/ConvLayer1D.java)|
-|21.2|834|[Passive-ADP-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Passive-ADP-Agent.md)|[PassiveADPAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveADPAgent.java)|
-|21.4|837|[Passive-TD-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Passive-TD-Agent.md)|[PassiveTDAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveTDAgent.java)|
-|21.8|844|[Q-Learning-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Q-Learning-Agent.md)|[QLearningAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/QLearningAgent.java)|
-|21||Passive-DUE-Agent|[PassiveDUEAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveDUEAgent.java)|
-|21||SARSA-Agent|[SARSAAgent](/aima-core/src/main/java/aima/core/learning/reinforcement/agent/SARSAAgent.java)|
-|22.1|871|[HITS](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hits.md)|[HITS](/aima-core/src/main/java/aima/core/nlp/ranking/HITS.java)|
-|22.1|871|HITS (aima-python)|[ConvergentHITS](/aima-core/src/main/java/aima/core/nlp/ranking/ConvergentHITS.java)|
-|22||N-Gram-Word-Model|[NgramWordModel](/aima-core/src/main/java/aima/core/nlp/text/NgramWordModel.java)|
-|22||N-Gram-Char-Model|[NgramCharModel](/aima-core/src/main/java/aima/core/nlp/text/NgramCharModel.java)|
-|22||Viterbi-Segmentation|[ViterbiSegmentation](/aima-core/src/main/java/aima/core/nlp/text/ViterbiSegmentation.java)|
-|22||IR-System|[IRSystem](/aima-core/src/main/java/aima/core/nlp/text/IRSystem.java)|
-|22||Shift-Decoder|[ShiftDecoder](/aima-core/src/main/java/aima/core/nlp/text/ShiftDecoder.java)|
-|22||Permutation-Decoder|[PermutationDecoder](/aima-core/src/main/java/aima/core/nlp/text/PermutationDecoder.java)|
-|22||Grammar|[Grammar](/aima-core/src/main/java/aima/core/nlp/parsing/Grammar.java)|
-|23||Probabilistic-Grammar|[ProbGrammar](/aima-core/src/main/java/aima/core/nlp/parsing/ProbGrammar.java)|
-|22||Chart-Parse|[Chart](/aima-core/src/main/java/aima/core/nlp/parsing/Chart.java)|
-|23||Parsing-As-Search (A*, beam)|[TextParsing](/aima-core/src/main/java/aima/core/nlp/parsing/TextParsing.java)|
-|23.5|894|[CYK-Parse](https://github.com/aimacode/aima-pseudocode/blob/master/md/CYK-Parse.md)|[CYK](/aima-core/src/main/java/aima/core/nlp/parsing/CYK.java)|
-|23.6|895|[Sentence-Tree](https://github.com/aimacode/aima-pseudocode/blob/master/md/Sentence-Tree.md)|[Treebank](/aima-core/src/main/java/aima/core/nlp/parsing/Treebank.java)|
-|24||Edge-Detection|[ImageProcessing](/aima-core/src/main/java/aima/core/perception/ImageProcessing.java)|
-|24||Histogram-Of-Oriented-Gradients|[ImageProcessing](/aima-core/src/main/java/aima/core/perception/ImageProcessing.java)|
-|24||Optical-Flow (sum of squared differences)|[ImageProcessing](/aima-core/src/main/java/aima/core/perception/ImageProcessing.java)|
-|24||Segmentation (contours, k-means, minimum cut)|[Segmentation](/aima-core/src/main/java/aima/core/perception/Segmentation.java)|
-|24||ROI-Pooling|[Segmentation](/aima-core/src/main/java/aima/core/perception/Segmentation.java)|
-|25.9|982|[Monte-Carlo-Localization](https://github.com/aimacode/aima-pseudocode/blob/master/md/Monte-Carlo-Localization.md)|[MonteCarloLocalization](/aima-core/src/main/java/aima/core/robotics/MonteCarloLocalization.java)|
-|29.1|1062|[Powers-Of-2](https://github.com/aimacode/aima-pseudocode/blob/master/md/Powers-Of-2.md)|[PowersOf2](/aima-core/src/main/java/aima/core/util/PowersOf2.java)|
+```
+git clone https://github.com/aimacode/aima-java.git
+cd aima-java
+mvn -B -f aima-core/pom.xml -Dtarget.jdk.version=17 install
+```
 
-### Index of implemented notebooks
-|Chapter No|Name |Status (in 3<sup>rd</sup> edition)|Status (in 4<sup>th</sup> edition)
-| -------- |:--------:| :-----| :----- |
-|3| [Solving Problems by Searching](https://github.com/aimacode/aima-java/blob/master/notebooks/ClassicalSearch.ipynb)| In Progress| Not started|
-|6| [Constraint Satisfaction Problems](https://github.com/aimacode/aima-java/blob/master/notebooks/ProbabilisticReasoning.ipynb) |In Progress|---|
-|12| [Knowledge Representation](https://github.com/aimacode/aima-java/blob/master/notebooks/KnowledgeRepresentation.ipynb)|Done|---|
-|13| [Quantifying Uncertainty](https://github.com/aimacode/aima-java/blob/master/notebooks/QuantifyingUncertainty.ipynb) |Done | --- |
-|14| [Probabilistic Reasoning](https://github.com/aimacode/aima-java/blob/master/notebooks/ProbabilisticReasoning.ipynb)|In Progress| ---|
+This runs the tests and installs the package `aima` in the local Maven repository, so that another project can use it with
 
+```xml
+<dependency>
+    <groupId>io.github.aimacode</groupId>
+    <artifactId>aima</artifactId>
+    <version>3.0.0</version>
+</dependency>
+```
 
-Before starting to work on a new notebook:
-1. Open a new issue with the following heading: **Notebook: Chapter Name - Version **. Check that the issue is not assigned to anyone.
-2. Mention a topics list of what you will be implementing in the notebook for that particular chapter. You can iteratively refine the list once you start working.
-3. Start a discussion on what can go in that particular notebook.
+The tests alone run with `mvn -B -f aima-core/pom.xml -Dtarget.jdk.version=17 test`.
+The demos with a graphical interface are in `aima-gui`, built with Ant.
 
+### Notebooks
 
-###  "---" indicates algorithms yet to be implemented.
+The [notebooks](notebooks) (which can be run online on Binder) cover
+[classical search](notebooks/ClassicalSearch.ipynb),
+[non-classical search](notebooks/NonClassicalSearch.ipynb),
+[adversarial search](notebooks/AdversarialSearch.ipynb),
+[constraint satisfaction problems](notebooks/ConstraintSatisfactionProblems.ipynb),
+[logical agents](notebooks/LogicalAgents.ipynb),
+[knowledge representation](notebooks/KnowledgeRepresentation.ipynb),
+[quantifying uncertainty](notebooks/QuantifyingUncertainty.ipynb),
+[probabilistic reasoning](notebooks/ProbabilisticReasoning.ipynb),
+[reinforcement learning](notebooks/ReinforcementLearning.ipynb) and
+[deep learning](notebooks/DeepLearning.ipynb).
 
-### Index of data structures
-Here is a table of the data structures yet to be implemented.
+## Index of algorithms
 
-|Fig|Page|Name (in book)|Code|
-| -------- |:--------:| :-----| :----- |
-|23.6|895|SENTENCE-TREE|---|
-|10.1|369|AIR-CARGO-TRANSPORT-PROBLEM|---|
-|10.2|370|SPARE-TIRE-PROBLEM|---|
-|10.3|371|BLOCKS-WORLD |---|
-|10.7|380|HAVE-CAKE-AND-EAT-CAKE-TOO-PROBLEM|---|
-|11.1|402|JOB-SHOP-SCHEDULING-PROBLEM|---|
-|11.4|407|REFINEMENT-HIGH-LEVEL-ACTIONS|---|
-|29.1|1062|POWERS-OF-2|---|
+Figures and chapters refer to the 4th edition; `(3e)` marks the figures that exist only in the 3rd edition, and a bare chapter number an algorithm described in the text of that chapter.
+
+| Figure | Name (in 4th edition) | Code | Tests |
+|:-------|:----------------------|:-----|:------|
+| 2 | Environment | [Environment](aima-core/src/main/java/aima/core/agent/Environment.java) | [MapAgentTest](aima-core/src/test/java/aima/test/core/unit/environment/map/MapAgentTest.java) |
+| 2 | Environment simulator | [EnvironmentSimulator](aima-core/src/main/java/aima/core/agent/impl/EnvironmentSimulator.java) | [EnvironmentSimulatorTest](aima-core/src/test/java/aima/test/core/unit/agent/impl/EnvironmentSimulatorTest.java) |
+| 2.1 | Agent | [Agent](aima-core/src/main/java/aima/core/agent/Agent.java) | [MapAgentTest](aima-core/src/test/java/aima/test/core/unit/environment/map/MapAgentTest.java) |
+| 2.3 | Table-Driven-Vacuum-Agent | [TableDrivenVacuumAgent](aima-core/src/main/java/aima/core/environment/vacuum/TableDrivenVacuumAgent.java) | [TableDrivenVacuumAgentTest](aima-core/src/test/java/aima/test/core/unit/environment/vacuum/TableDrivenVacuumAgentTest.java) |
+| 2.7 | [Table-Driven-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Table-Driven-Agent.md) | [TableDrivenAgentProgram](aima-core/src/main/java/aima/core/agent/impl/aprog/TableDrivenAgentProgram.java) | [TableDrivenAgentProgramTest](aima-core/src/test/java/aima/test/core/unit/agent/impl/aprog/TableDrivenAgentProgramTest.java) |
+| 2.8 | [Reflex-Vacuum-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Reflex-Vacuum-Agent.md) | [ReflexVacuumAgent](aima-core/src/main/java/aima/core/environment/vacuum/ReflexVacuumAgent.java) | [ReflexVacuumAgentTest](aima-core/src/test/java/aima/test/core/unit/environment/vacuum/ReflexVacuumAgentTest.java) |
+| 2.10 | [Simple-Reflex-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Simple-Reflex-Agent.md) | [SimpleReflexAgentProgram](aima-core/src/main/java/aima/core/agent/impl/aprog/SimpleReflexAgentProgram.java) | — |
+| 2.12 | [Model-Based-Reflex-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Model-Based-Reflex-Agent.md) | [ModelBasedReflexAgentProgram](aima-core/src/main/java/aima/core/agent/impl/aprog/ModelBasedReflexAgentProgram.java) | — |
+| 3 | Problem | [Problem](aima-core/src/main/java/aima/core/search/framework/problem/Problem.java) | [AStarSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/AStarSearchTest.java) |
+| 3.1 (3e) | [Simple-Problem-Solving-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Simple-Problem-Solving-Agent.md) | [SimpleProblemSolvingAgent](aima-core/src/main/java/aima/core/search/agent/SimpleProblemSolvingAgent.java) | — |
+| 3 | Romania | [SimplifiedRoadMapOfRomania](aima-core/src/main/java/aima/core/environment/map/SimplifiedRoadMapOfRomania.java) | [AStarSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/AStarSearchTest.java) |
+| 3.7 | [Tree-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Tree-Search-and-Graph-Search.md) | [TreeSearch](aima-core/src/main/java/aima/core/search/framework/qsearch/TreeSearch.java) | [BreadthFirstSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/BreadthFirstSearchTest.java) |
+| 3.7 | [Graph-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Tree-Search-and-Graph-Search.md) | [GraphSearch](aima-core/src/main/java/aima/core/search/framework/qsearch/GraphSearch4e.java) | [AStarSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/AStarSearchTest.java) |
+| 3 | Node | [Node](aima-core/src/main/java/aima/core/search/framework/Node.java) | [NodeTest](aima-core/src/test/java/aima/test/core/unit/search/framework/NodeTest.java) |
+| 3.9 | [Breadth-First-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Breadth-First-Search.md) | [BreadthFirstSearch](aima-core/src/main/java/aima/core/search/uninformed/BreadthFirstSearch.java) | [BreadthFirstSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/BreadthFirstSearchTest.java) |
+| 3.9 | [Uniform-Cost-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Uniform-Cost-Search.md) | [UniformCostSearch](aima-core/src/main/java/aima/core/search/uninformed/UniformCostSearch.java) | [UniformCostSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/UniformCostSearchTest.java) |
+| 3 | Depth-first Search | [DepthFirstSearch](aima-core/src/main/java/aima/core/search/uninformed/DepthFirstSearch.java) | [DepthFirstSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/DepthFirstSearchTest.java) |
+| 3.12 | [Depth-Limited-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Depth-Limited-Search.md) | [DepthLimitedSearch](aima-core/src/main/java/aima/core/search/uninformed/DepthLimitedSearch.java) | [DepthLimitedSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/DepthLimitedSearchTest.java) |
+| 3.12 | [Iterative-Deepening-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Iterative-Deepening-Search.md) | [IterativeDeepeningSearch](aima-core/src/main/java/aima/core/search/uninformed/IterativeDeepeningSearch.java) | [IterativeDeepeningSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/IterativeDeepeningSearchTest.java) |
+| 3 | Bidirectional search | [BidirectionalSearch](aima-core/src/main/java/aima/core/search/framework/qsearch/BidirectionalSearch.java) | [BidirectionalSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/BidirectionalSearchTest.java) |
+| 3.14 | [Bidirectional-Best-First-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/BiBF-Search.md) | [BidirectionalBestFirstSearch](aima-core/src/main/java/aima/core/search/uninformed/BidirectionalBestFirstSearch.java) | [BidirectionalBestFirstSearchTest](aima-core/src/test/java/aima/test/core/unit/search/uninformed/BidirectionalBestFirstSearchTest.java) |
+| 3 | Best-First search | [BestFirstSearch](aima-core/src/main/java/aima/core/search/informed/BestFirstSearch.java) | — |
+| 3 | Greedy best-First search | [GreedyBestFirstSearch](aima-core/src/main/java/aima/core/search/informed/GreedyBestFirstSearch.java) | [GreedyBestFirstSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/GreedyBestFirstSearchTest.java) |
+| 3 | A\* Search | [AStarSearch](aima-core/src/main/java/aima/core/search/informed/AStarSearch.java) | [AStarSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/AStarSearchTest.java) |
+| 3 | Iterative-Deepening-A\*-Search | [IterativeDeepeningAStarSearch](aima-core/src/main/java/aima/core/search/informed/IterativeDeepeningAStarSearch.java) | [IterativeDeepeningAStarSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/IterativeDeepeningAStarSearchTest.java) |
+| 3.22 | [Recursive-Best-First-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Recursive-Best-First-Search.md) | [RecursiveBestFirstSearch](aima-core/src/main/java/aima/core/search/informed/RecursiveBestFirstSearch.java) | [RecursiveBestFirstSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/RecursiveBestFirstSearchTest.java) |
+| §3.5.5 | [SMA\*](https://github.com/aimacode/aima-pseudocode/blob/master/md/SMA-Star.md) | [SMAStarSearch](aima-core/src/main/java/aima/core/search/informed/SMAStarSearch.java) | [SMAStarSearchTest](aima-core/src/test/java/aima/test/core/unit/search/informed/SMAStarSearchTest.java) |
+| 3 | Grid-Problem | [GridProblem](aima-core/src/main/java/aima/core/environment/grid/GridProblem.java) | [GridProblemTest](aima-core/src/test/java/aima/test/core/unit/environment/grid/GridProblemTest.java) |
+| 3 | Pour-Problem | [PourProblem](aima-core/src/main/java/aima/core/environment/pour/PourProblem.java) | [PourProblemTest](aima-core/src/test/java/aima/test/core/unit/environment/pour/PourProblemTest.java) |
+| 3 | Traveling-Salesman-Problem | [TravelingSalesmanProblem](aima-core/src/main/java/aima/core/environment/tsp/TravelingSalesmanProblem.java) | [TravelingSalesmanProblemTest](aima-core/src/test/java/aima/test/core/unit/environment/tsp/TravelingSalesmanProblemTest.java) |
+| 4.2 | [Hill-Climbing](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hill-Climbing.md) | [HillClimbingSearch](aima-core/src/main/java/aima/core/search/local/HillClimbingSearch.java) | [LocalSearchVariantsTest](aima-core/src/test/java/aima/test/core/unit/search/local/LocalSearchVariantsTest.java) |
+| 4 | Stochastic-Hill-Climbing | [StochasticHillClimbingSearch](aima-core/src/main/java/aima/core/search/local/StochasticHillClimbingSearch.java) | [LocalSearchVariantsTest](aima-core/src/test/java/aima/test/core/unit/search/local/LocalSearchVariantsTest.java) |
+| 4 | First-Choice-Hill-Climbing | [FirstChoiceHillClimbingSearch](aima-core/src/main/java/aima/core/search/local/FirstChoiceHillClimbingSearch.java) | [LocalSearchVariantsTest](aima-core/src/test/java/aima/test/core/unit/search/local/LocalSearchVariantsTest.java) |
+| 4 | Random-Restart-Hill-Climbing | [RandomRestartHillClimbingSearch](aima-core/src/main/java/aima/core/search/local/RandomRestartHillClimbingSearch.java) | [LocalSearchVariantsTest](aima-core/src/test/java/aima/test/core/unit/search/local/LocalSearchVariantsTest.java) |
+| 4 | Peak-Finding-Problem | [PeakFindingProblem](aima-core/src/main/java/aima/core/environment/grid/PeakFindingProblem.java) | [LocalSearchVariantsTest](aima-core/src/test/java/aima/test/core/unit/search/local/LocalSearchVariantsTest.java) |
+| 4.4 | [Simulated-Annealing](https://github.com/aimacode/aima-pseudocode/blob/master/md/Simulated-Annealing.md) | [SimulatedAnnealingSearch](aima-core/src/main/java/aima/core/search/local/SimulatedAnnealingSearch.java) | — |
+| 4 | Local-Beam-Search | [LocalBeamSearch](aima-core/src/main/java/aima/core/search/local/LocalBeamSearch.java) | [LocalSearchVariantsTest](aima-core/src/test/java/aima/test/core/unit/search/local/LocalSearchVariantsTest.java) |
+| 4.7 | [Genetic-Algorithm](https://github.com/aimacode/aima-pseudocode/blob/master/md/Genetic-Algorithm.md) | [GeneticAlgorithm](aima-core/src/main/java/aima/core/search/local/GeneticAlgorithm.java) | — |
+| 4.10 | [And-Or-Graph-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/And-Or-Graph-Search.md) | [AndOrSearch](aima-core/src/main/java/aima/core/search/nondeterministic/AndOrSearch.java) | [AndOrSearchTest](aima-core/src/test/java/aima/test/core/unit/search/nondeterministic/AndOrSearchTest.java) |
+| 4 | Online search problem | [OnlineSearchProblem](aima-core/src/main/java/aima/core/search/framework/problem/OnlineSearchProblem.java) | [OnlineDFSAgentTest](aima-core/src/test/java/aima/test/core/unit/search/online/OnlineDFSAgentTest.java) |
+| 4.20 | [Online-DFS-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Online-DFS-Agent.md) | [OnlineDFSAgent](aima-core/src/main/java/aima/core/search/online/OnlineDFSAgent.java) | [OnlineDFSAgentTest](aima-core/src/test/java/aima/test/core/unit/search/online/OnlineDFSAgentTest.java) |
+| 4.23 | [LRTA\*-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/LRTAStar-Agent.md) | [LRTAStarAgent](aima-core/src/main/java/aima/core/search/online/LRTAStarAgent.java) | [LRTAStarAgentTest](aima-core/src/test/java/aima/test/core/unit/search/online/LRTAStarAgentTest.java) |
+| 5.3 | [Minimax-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Minimax-Decision.md) | [MinimaxSearch](aima-core/src/main/java/aima/core/search/adversarial/MinimaxSearch.java) | [MinimaxSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/MinimaxSearchTest.java) |
+| 5.7 | [Alpha-Beta-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Alpha-Beta-Search.md) | [AlphaBetaSearch](aima-core/src/main/java/aima/core/search/adversarial/AlphaBetaSearch.java) | [AlphaBetaSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/AlphaBetaSearchTest.java) |
+| 5 | Alpha-Beta-Cutoff-Search (H-Minimax) | [AlphaBetaCutoffSearch](aima-core/src/main/java/aima/core/search/adversarial/AlphaBetaCutoffSearch.java) | [AlphaBetaCutoffSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/AlphaBetaCutoffSearchTest.java) |
+| 5 | Iterative-Deepening-Alpha-Beta | [IterativeDeepeningAlphaBetaSearch](aima-core/src/main/java/aima/core/search/adversarial/IterativeDeepeningAlphaBetaSearch.java) | [TicTacToeTest](aima-core/src/test/java/aima/test/core/unit/environment/tictactoe/TicTacToeTest.java) |
+| 5 | Stochastic-Game | [StochasticGame](aima-core/src/main/java/aima/core/search/adversarial/StochasticGame.java) | [ExpectiminimaxSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/ExpectiminimaxSearchTest.java) |
+| 5 | Expectiminimax | [ExpectiminimaxSearch](aima-core/src/main/java/aima/core/search/adversarial/ExpectiminimaxSearch.java) | [ExpectiminimaxSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/ExpectiminimaxSearchTest.java) |
+| 5.11 | [Monte-Carlo-Tree-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Monte-Carlo-Tree-Search.md) | [MonteCarloTreeSearch](aima-core/src/main/java/aima/core/search/adversarial/MonteCarloTreeSearch.java) | [MonteCarloTreeSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/MonteCarloTreeSearchTest.java) |
+| 5 | Random-Player | [RandomPlayer](aima-core/src/main/java/aima/core/search/adversarial/RandomPlayer.java) | [AlphaBetaCutoffSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/AlphaBetaCutoffSearchTest.java) |
+| 5 | Play-Game | [GamePlay](aima-core/src/main/java/aima/core/search/adversarial/GamePlay.java) | [AlphaBetaCutoffSearchTest](aima-core/src/test/java/aima/test/core/unit/search/adversarial/AlphaBetaCutoffSearchTest.java) |
+| 6 | CSP | [CSP](aima-core/src/main/java/aima/core/search/csp/CSP.java) | [CSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CSPTest.java) |
+| 6.1 | Map CSP | [MapCSP](aima-core/src/main/java/aima/core/search/csp/examples/MapCSP.java) | [MapCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/MapCSPTest.java) |
+| 6.2 | Cryptarithmetic | [NaryCSPExamples](aima-core/src/main/java/aima/core/search/csp/examples/NaryCSPExamples.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 6 | Map-Coloring-CSP | [MapColoringCSP](aima-core/src/main/java/aima/core/search/csp/examples/MapColoringCSP.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6.3 | [AC-3](https://github.com/aimacode/aima-pseudocode/blob/master/md/AC-3.md) | [AC3Strategy](aima-core/src/main/java/aima/core/search/csp/solver/inference/AC3Strategy.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6 | AC-3b | [AC3bStrategy](aima-core/src/main/java/aima/core/search/csp/solver/inference/AC3bStrategy.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6 | AC-4 | [AC4Strategy](aima-core/src/main/java/aima/core/search/csp/solver/inference/AC4Strategy.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6 | Arc-Heuristics (no_arc_heuristic, dom_j_up) | [ArcHeuristic](aima-core/src/main/java/aima/core/search/csp/solver/inference/ArcHeuristic.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6.5 | [Backtracking-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Backtracking-Search.md) | [AbstractBacktrackingSolver](aima-core/src/main/java/aima/core/search/csp/solver/AbstractBacktrackingSolver.java) | — |
+| 6 | MAC (Maintaining-Arc-Consistency) | [FlexibleBacktrackingSolver](aima-core/src/main/java/aima/core/search/csp/solver/FlexibleBacktrackingSolver.java) with [AC3Strategy](aima-core/src/main/java/aima/core/search/csp/solver/inference/AC3Strategy.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6.9 | [Min-Conflicts](https://github.com/aimacode/aima-pseudocode/blob/master/md/Min-Conflicts.md) | [MinConflictsSolver](aima-core/src/main/java/aima/core/search/csp/solver/MinConflictsSolver.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6.11 | [Tree-CSP-Solver](https://github.com/aimacode/aima-pseudocode/blob/master/md/Tree-CSP-Solver.md) | [TreeCspSolver](aima-core/src/main/java/aima/core/search/csp/solver/TreeCspSolver.java) | [TreeCspSolverTest](aima-core/src/test/java/aima/test/core/unit/search/csp/TreeCspSolverTest.java) |
+| 6 | N-ary-CSP | [NaryCSP](aima-core/src/main/java/aima/core/search/csp/NaryCSP.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 6 | N-ary-Constraint | [NaryConstraint](aima-core/src/main/java/aima/core/search/csp/NaryConstraint.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 6 | AC-Solver (GAC, domain splitting) | [ACSolver](aima-core/src/main/java/aima/core/search/csp/solver/ACSolver.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 6 | AC-Search-Solver | [ACSearchSolver](aima-core/src/main/java/aima/core/search/csp/solver/ACSearchSolver.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 6 | GAC-Heuristics (no_heuristic, sat_up) | [GacHeuristic](aima-core/src/main/java/aima/core/search/csp/solver/GacHeuristic.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 6 | Sudoku | [SudokuCSP](aima-core/src/main/java/aima/core/search/csp/examples/SudokuCSP.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6 | Zebra | [ZebraCSP](aima-core/src/main/java/aima/core/search/csp/examples/ZebraCSP.java) | [CspExtrasTest](aima-core/src/test/java/aima/test/core/unit/search/csp/CspExtrasTest.java) |
+| 6 | Crossword | [CrosswordCSP](aima-core/src/main/java/aima/core/search/csp/examples/CrosswordCSP.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 6 | Kakuro | [KakuroCSP](aima-core/src/main/java/aima/core/search/csp/examples/KakuroCSP.java) | [NaryCSPTest](aima-core/src/test/java/aima/test/core/unit/search/csp/NaryCSPTest.java) |
+| 7 | Knowledge Base | [KnowledgeBase](aima-core/src/main/java/aima/core/logic/propositional/kb/KnowledgeBase.java) | [KnowledgeBaseTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/kb/KnowledgeBaseTest.java) |
+| 7.1 | [KB-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/KB-Agent.md) | [KBAgent](aima-core/src/main/java/aima/core/logic/propositional/agent/KBAgent.java) | — |
+| 7.7 | Propositional-Logic-Sentence | [Sentence](aima-core/src/main/java/aima/core/logic/propositional/parsing/ast/Sentence.java) | [ConvertToCNFTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/visitors/ConvertToCNFTest.java) |
+| 7.10 | [TT-Entails](https://github.com/aimacode/aima-pseudocode/blob/master/md/TT-Entails.md) | [TTEntails](aima-core/src/main/java/aima/core/logic/propositional/inference/TTEntails.java) | [TTEntailsTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/TTEntailsTest.java) |
+| 7 | Convert-to-CNF | [ConvertToCNF](aima-core/src/main/java/aima/core/logic/propositional/transformations/ConvertToCNF.java) | [ConvertToCNFTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/visitors/ConvertToCNFTest.java) |
+| 7.13 | [PL-Resolution](https://github.com/aimacode/aima-pseudocode/blob/master/md/PL-Resolution.md) | [PLResolution](aima-core/src/main/java/aima/core/logic/propositional/inference/PLResolution.java) | [PLResolutionTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/PLResolutionTest.java) |
+| 7.15 | [PL-FC-Entails?](https://github.com/aimacode/aima-pseudocode/blob/master/md/PL-FC-Entails.md) | [PLFCEntails](aima-core/src/main/java/aima/core/logic/propositional/inference/PLFCEntails.java) | [PLFCEntailsTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/PLFCEntailsTest.java) |
+| 7.17 | [DPLL-Satisfiable?](https://github.com/aimacode/aima-pseudocode/blob/master/md/DPLL-Satisfiable.md) | [DPLL](aima-core/src/main/java/aima/core/logic/propositional/inference/DPLL.java) | [DPLLTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/DPLLTest.java) |
+| 7.17 | DPLL branching heuristics (MOMS, MOMSF, POSIT, ZM, DLIS, DLCS, JW, JW2) | [BranchingHeuristics](aima-core/src/main/java/aima/core/logic/propositional/inference/BranchingHeuristics.java) | [SatSolverTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/SatSolverTest.java) |
+| 7 | CDCL | [CDCL](aima-core/src/main/java/aima/core/logic/propositional/inference/CDCL.java) | [SatSolverTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/SatSolverTest.java) |
+| 7 | Two-Watched-Literals | [TwoWLClauseDatabase](aima-core/src/main/java/aima/core/logic/propositional/inference/TwoWLClauseDatabase.java) | [SatSolverTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/SatSolverTest.java) |
+| 7 | Restart strategies (Luby, Glucose) | [RestartStrategies](aima-core/src/main/java/aima/core/logic/propositional/inference/RestartStrategies.java) | [SatSolverTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/SatSolverTest.java) |
+| 7.18 | [WalkSAT](https://github.com/aimacode/aima-pseudocode/blob/master/md/WalkSAT.md) | [WalkSAT](aima-core/src/main/java/aima/core/logic/propositional/inference/WalkSAT.java) | — |
+| 7 | Map-Coloring-SAT | [MapColoringSAT](aima-core/src/main/java/aima/core/logic/propositional/inference/MapColoringSAT.java) | [SatSolverTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/SatSolverTest.java) |
+| 7.20 | [Hybrid-Wumpus-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hybrid-Wumpus-Agent.md) | [HybridWumpusAgent](aima-core/src/main/java/aima/core/environment/wumpusworld/HybridWumpusAgent.java) | [HybridWumpusAgentTest](aima-core/src/test/java/aima/test/core/unit/environment/wumpusworld/HybridWumpusAgentTest.java) |
+| 7.22 | [SATPlan](https://github.com/aimacode/aima-pseudocode/blob/master/md/SATPlan.md) | [SATPlan](aima-core/src/main/java/aima/core/logic/propositional/inference/SATPlan.java) | [SatSolverTest](aima-core/src/test/java/aima/test/core/unit/logic/propositional/inference/SatSolverTest.java) |
+| 9 | Subst | [SubstVisitor](aima-core/src/main/java/aima/core/logic/fol/SubstVisitor.java) | [SubstVisitorTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/SubstVisitorTest.java) |
+| 9.1 | [Unify](https://github.com/aimacode/aima-pseudocode/blob/master/md/Unify.md) | [Unifier](aima-core/src/main/java/aima/core/logic/fol/Unifier.java) | [UnifierTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/UnifierTest.java) |
+| 9.1 | Unify (Martelli-Montanari) | [MartelliMontanariUnifier](aima-core/src/main/java/aima/core/logic/fol/MartelliMontanariUnifier.java) | [MartelliMontanariUnifierTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/MartelliMontanariUnifierTest.java) |
+| 9.3 | [FOL-FC-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/FOL-FC-Ask.md) | [FOLFCAsk](aima-core/src/main/java/aima/core/logic/fol/inference/FOLFCAsk.java) | [FOLFCAskTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/inference/FOLFCAskTest.java) |
+| 9.6 | [FOL-BC-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/FOL-BC-Ask.md) | [FOLBCAsk](aima-core/src/main/java/aima/core/logic/fol/inference/FOLBCAsk.java) | [FOLBCAskTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/inference/FOLBCAskTest.java) |
+| 9.8 | [Append](https://github.com/aimacode/aima-pseudocode/blob/master/md/Append.md) | [Append](aima-core/src/main/java/aima/core/logic/fol/inference/compiled/Append.java) | [AppendTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/inference/compiled/AppendTest.java) |
+| 9 | CNF | [CNFConverter](aima-core/src/main/java/aima/core/logic/fol/CNFConverter.java) | [CNFConverterTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/CNFConverterTest.java) |
+| 9 | Resolution | [FOLTFMResolution](aima-core/src/main/java/aima/core/logic/fol/inference/FOLTFMResolution.java) | [FOLTFMResolutionTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/inference/FOLTFMResolutionTest.java) |
+| 9 | Demodulation | [Demodulation](aima-core/src/main/java/aima/core/logic/fol/inference/Demodulation.java) | [DemodulationTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/inference/DemodulationTest.java) |
+| 9 | Paramodulation | [Paramodulation](aima-core/src/main/java/aima/core/logic/fol/inference/Paramodulation.java) | [ParamodulationTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/inference/ParamodulationTest.java) |
+| 9 | Subsumption | [SubsumptionElimination](aima-core/src/main/java/aima/core/logic/fol/SubsumptionElimination.java) | [SubsumptionEliminationTest](aima-core/src/test/java/aima/test/core/unit/logic/fol/SubsumptionEliminationTest.java) |
+| 11.1 | [Air-Cargo-Transport-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Air-Cargo-Transport-Problem.md) | [PlanningProblemFactory](aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java) | [StateSpacePlanningTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/StateSpacePlanningTest.java) |
+| 11.2 | [Spare-Tire-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Spare-Tire-Problem.md) | [PlanningProblemFactory](aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java) | [StateSpacePlanningTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/StateSpacePlanningTest.java) |
+| 11.4 | [Blocks-World](https://github.com/aimacode/aima-pseudocode/blob/master/md/Blocks-World.md) | [PlanningProblemFactory](aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java) | [StateSpacePlanningTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/StateSpacePlanningTest.java) |
+| 11 | Have-Cake-And-Eat-Cake-Too-Problem | [PlanningProblemFactory](aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java) | [StateSpacePlanningTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/StateSpacePlanningTest.java) |
+| 11 | Forward-State-Space-Search | [ForwardStateSpaceSearchProblem](aima-core/src/main/java/aima/core/logic/planning/ForwardStateSpaceSearchProblem.java) | [StateSpacePlanningTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/StateSpacePlanningTest.java) |
+| 11 | Backward-State-Space-Search | [BackwardStateSpaceSearchProblem](aima-core/src/main/java/aima/core/logic/planning/BackwardStateSpaceSearchProblem.java) | [StateSpacePlanningTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/StateSpacePlanningTest.java) |
+| 11 | Max-Level-Heuristic | [MaxLevelHeuristic](aima-core/src/main/java/aima/core/logic/planning/MaxLevelHeuristic.java) | — |
+| 10.9 (3e) | [Graphplan](https://github.com/aimacode/aima-pseudocode/blob/master/md/GraphPlan.md) | [GraphPlan](aima-core/src/main/java/aima/core/logic/planning/GraphPlanAlgorithm.java) | [GraphPlanAlgorithmTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/GraphPlanAlgorithmTest.java) |
+| 11 | Linearize | [Linearize](aima-core/src/main/java/aima/core/logic/planning/Linearize.java) | [PartialOrderPlannerTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/PartialOrderPlannerTest.java) |
+| 11 | SATPlan (planning problem) | [SATPlanner](aima-core/src/main/java/aima/core/logic/planning/SATPlanner.java) | [SATPlannerTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/SATPlannerTest.java) |
+| 11 | CSPlan | [CSPlan](aima-core/src/main/java/aima/core/logic/planning/CSPlan.java) | [CSPlanTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/CSPlanTest.java) |
+| 11 | Partial-Order-Planner | [PartialOrderPlanner](aima-core/src/main/java/aima/core/logic/planning/PartialOrderPlanner.java) | [PartialOrderPlannerTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/PartialOrderPlannerTest.java) |
+| 11.13 | [Job-Shop-Scheduling-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Job-Shop-Scheduling-Problem.md) | [JobShopSchedulingProblem](aima-core/src/main/java/aima/core/logic/planning/scheduling/JobShopSchedulingProblem.java) | [JobShopSchedulingProblemTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/scheduling/JobShopSchedulingProblemTest.java) |
+| 11.7 | [Refinement-High-Level-Actions](https://github.com/aimacode/aima-pseudocode/blob/master/md/Refinement-High-Level-Actions.md) | [HighLevelAction](aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/HighLevelAction.java) | [AngelicSearchTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/hierarchicalsearch/AngelicSearchTest.java) |
+| 11.8 | [Hierarchical-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hierarchical-Search.md) | [HierarchicalSearchAlgorithm](aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/HierarchicalSearchAlgorithm.java) | [HierarchicalSearchTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/hierarchicalsearch/HierarchicalSearchTest.java) |
+| 11.11 | [Angelic-Search](https://github.com/aimacode/aima-pseudocode/blob/master/md/Angelic-Search.md) | [AngelicSearchAlgorithm](aima-core/src/main/java/aima/core/logic/planning/hierarchicalsearch/AngelicSearchAlgorithm.java) | [AngelicSearchTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/hierarchicalsearch/AngelicSearchTest.java) |
+| 12.1 | [DT-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/DT-Agent.md) | [DT-Agent](aima-core/src/main/java/aima/core/agent/DTAgent.java) | — |
+| 12 | Probability-Model | [ProbabilityModel](aima-core/src/main/java/aima/core/probability/ProbabilityModel.java) | [BayesianInferenceTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/exact/BayesianInferenceTest.java) |
+| 12 | Probability-Distribution | [ProbabilityDistribution](aima-core/src/main/java/aima/core/probability/ProbabilityDistribution.java) | — |
+| 12 | Full-Joint-Distribution | [FullJointDistributionModel](aima-core/src/main/java/aima/core/probability/full/FullJointDistributionModel.java) | — |
+| 12 | Enumerate-Joint-Ask | [FullJointDistribution](aima-core/src/main/java/aima/core/probability/full/FullJointDistribution.java) | [FullJointDistributionTest](aima-core/src/test/java/aima/test/core/unit/probability/full/FullJointDistributionTest.java) |
+| 13 | Bayesian Network | [BayesianNetwork](aima-core/src/main/java/aima/core/probability/bayes/BayesianNetwork.java) | [HybridAndDiscreteBayesNetTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/hybrid/HybridAndDiscreteBayesNetTest.java) |
+| 13.11 | [Enumeration-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/Enumeration-Ask.md) | [EnumerationAsk](aima-core/src/main/java/aima/core/probability/bayes/exact/EnumerationAsk.java) | [EnumerationAskTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/exact/EnumerationAskTest.java) |
+| 13.13 | [Elimination-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/Elimination-Ask.md) | [EliminationAsk](aima-core/src/main/java/aima/core/probability/bayes/exact/EliminationAsk.java) | [EliminationAskTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/exact/EliminationAskTest.java) |
+| 13.16 | [Prior-Sample](https://github.com/aimacode/aima-pseudocode/blob/master/md/Prior-Sample.md) | [PriorSample](aima-core/src/main/java/aima/core/probability/bayes/approx/PriorSample.java) | [PriorSampleTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/approx/PriorSampleTest.java) |
+| 13.17 | [Rejection-Sampling](https://github.com/aimacode/aima-pseudocode/blob/master/md/Rejection-Sampling.md) | [RejectionSampling](aima-core/src/main/java/aima/core/probability/bayes/approx/RejectionSampling.java) | [RejectionSamplingTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/approx/RejectionSamplingTest.java) |
+| 13.18 | [Likelihood-Weighting](https://github.com/aimacode/aima-pseudocode/blob/master/md/Likelihood-Weighting.md) | [LikelihoodWeighting](aima-core/src/main/java/aima/core/probability/bayes/approx/LikelihoodWeighting.java) | [LikelihoodWeightingTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/approx/LikelihoodWeightingTest.java) |
+| 13.20 | [Gibbs-Ask](https://github.com/aimacode/aima-pseudocode/blob/master/md/Gibbs-Ask.md) | [GibbsAsk](aima-core/src/main/java/aima/core/probability/bayes/approx/GibbsAsk.java) | [GibbsAskTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/approx/GibbsAskTest.java) |
+| 13 | Hybrid-Bayesian-Network | [ContinuousBayesNode](aima-core/src/main/java/aima/core/probability/bayes/hybrid/ContinuousBayesNode.java) | [HybridAndDiscreteBayesNetTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/hybrid/HybridAndDiscreteBayesNetTest.java) |
+| 13 | Read-BIF | [BIFReader](aima-core/src/main/java/aima/core/probability/bayes/BIFReader.java) | [HybridAndDiscreteBayesNetTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/hybrid/HybridAndDiscreteBayesNetTest.java) |
+| 14.4 | [Forward-Backward](https://github.com/aimacode/aima-pseudocode/blob/master/md/Forward-Backward.md) | [ForwardBackward](aima-core/src/main/java/aima/core/probability/temporal/generic/ForwardBackward.java) | [ForwardBackwardTest](aima-core/src/test/java/aima/test/core/unit/probability/temporal/generic/ForwardBackwardTest.java) |
+| 14 | Hidden Markov Model | [HiddenMarkovModel](aima-core/src/main/java/aima/core/probability/hmm/HiddenMarkovModel.java) | [BaumWelchTest](aima-core/src/test/java/aima/test/core/unit/probability/hmm/learning/BaumWelchTest.java) |
+| 14.6 | [Fixed-Lag-Smoothing](https://github.com/aimacode/aima-pseudocode/blob/master/md/Fixed-Lag-Smoothing.md) | [FixedLagSmoothing](aima-core/src/main/java/aima/core/probability/hmm/exact/FixedLagSmoothing.java) | [FixedLagSmoothingTest](aima-core/src/test/java/aima/test/core/unit/probability/hmm/exact/FixedLagSmoothingTest.java) |
+| 14 | Viterbi | [Viterbi](aima-core/src/main/java/aima/core/probability/hmm/exact/Viterbi.java) | [TemporalModelsTest](aima-core/src/test/java/aima/test/core/unit/probability/temporal/TemporalModelsTest.java) |
+| 14 | Kalman-Filter | [KalmanFilter](aima-core/src/main/java/aima/core/probability/kalman/KalmanFilter.java) | [TemporalModelsTest](aima-core/src/test/java/aima/test/core/unit/probability/temporal/TemporalModelsTest.java) |
+| 14 | DBN-Unrolling | [DBNUnrolling](aima-core/src/main/java/aima/core/probability/bayes/exact/DBNUnrolling.java) | [TemporalModelsTest](aima-core/src/test/java/aima/test/core/unit/probability/temporal/TemporalModelsTest.java) |
+| 14 | Dynamic Bayesian Network | [DynamicBayesianNetwork](aima-core/src/main/java/aima/core/probability/bayes/DynamicBayesianNetwork.java) | — |
+| 14.17 | [Particle-Filtering](https://github.com/aimacode/aima-pseudocode/blob/master/md/Particle-Filtering.md) | [ParticleFiltering](aima-core/src/main/java/aima/core/probability/bayes/approx/ParticleFiltering.java) | [ParticleFilterTest](aima-core/src/test/java/aima/test/core/unit/probability/bayes/approx/ParticleFilterTest.java) |
+| 15.5 | [OUPM](https://github.com/aimacode/aima-pseudocode/blob/master/md/oupm.md) | [CitationWorld](aima-core/src/main/java/aima/core/probability/programming/CitationWorld.java) | [ProbabilisticProgrammingTest](aima-core/src/test/java/aima/test/core/unit/probability/programming/ProbabilisticProgrammingTest.java) |
+| 15.6 | [Net-Visa](https://github.com/aimacode/aima-pseudocode/blob/master/md/net-visa.md) | [SeismicWorld](aima-core/src/main/java/aima/core/probability/programming/SeismicWorld.java) | [ProbabilisticProgrammingTest](aima-core/src/test/java/aima/test/core/unit/probability/programming/ProbabilisticProgrammingTest.java) |
+| 15.9 | [Radar](https://github.com/aimacode/aima-pseudocode/blob/master/md/radar.md) | [RadarWorld](aima-core/src/main/java/aima/core/probability/programming/RadarWorld.java) | [ProbabilisticProgrammingTest](aima-core/src/test/java/aima/test/core/unit/probability/programming/ProbabilisticProgrammingTest.java) |
+| 15.11 | [Generate-Image](https://github.com/aimacode/aima-pseudocode/blob/master/md/generate-image.md) | [GenerateImage](aima-core/src/main/java/aima/core/probability/programming/GenerateImage.java) | [ProbabilisticProgrammingTest](aima-core/src/test/java/aima/test/core/unit/probability/programming/ProbabilisticProgrammingTest.java) |
+| 15.15 | [Generate-Markov-Letters](https://github.com/aimacode/aima-pseudocode/blob/master/md/generate-markov-letters.md) | [GenerateMarkovLetters](aima-core/src/main/java/aima/core/probability/programming/GenerateMarkovLetters.java) | [ProbabilisticProgrammingTest](aima-core/src/test/java/aima/test/core/unit/probability/programming/ProbabilisticProgrammingTest.java) |
+| 16.9 | [Information-Gathering-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Information-Gathering-Agent.md) | [InformationGatheringAgent](aima-core/src/main/java/aima/core/probability/InformationGatheringAgent.java) | — |
+| 17 | Markov Decision Process | [MarkovDecisionProcess](aima-core/src/main/java/aima/core/probability/mdp/MarkovDecisionProcess.java) | [MarkovDecisionProcessTest](aima-core/src/test/java/aima/test/core/unit/probability/mdp/MarkovDecisionProcessTest.java) |
+| 17.6 | [Value-Iteration](https://github.com/aimacode/aima-pseudocode/blob/master/md/Value-Iteration.md) | [ValueIteration](aima-core/src/main/java/aima/core/probability/mdp/search/ValueIteration.java) | [ValueIterationTest](aima-core/src/test/java/aima/test/core/unit/probability/mdp/ValueIterationTest.java) |
+| 17.9 | [Policy-Iteration](https://github.com/aimacode/aima-pseudocode/blob/master/md/Policy-Iteration.md) | [PolicyIteration](aima-core/src/main/java/aima/core/probability/mdp/search/PolicyIteration.java) | [PolicyIterationTest](aima-core/src/test/java/aima/test/core/unit/probability/mdp/PolicyIterationTest.java) |
+| 17.16 | [POMDP-Value-Iteration](https://github.com/aimacode/aima-pseudocode/blob/master/md/POMDP-Value-Iteration.md) | [POMDPValueIteration](aima-core/src/main/java/aima/core/probability/mdp/search/POMDPValueIteration.java) | [POMDPValueIterationTest](aima-core/src/test/java/aima/test/core/unit/probability/POMDPValueIterationTest.java) |
+| 17 | Dynamic-Decision-Network | [DynamicDecisionNetwork](aima-core/src/main/java/aima/core/probability/mdp/search/DynamicDecisionNetwork.java) | [DynamicDecisionNetworkTest](aima-core/src/test/java/aima/test/core/unit/probability/mdp/DynamicDecisionNetworkTest.java) |
+| 18.1 | [Doubles-Tennis-Problem](https://github.com/aimacode/aima-pseudocode/blob/master/md/Doubles-Tennis-Problem.md) | [PlanningProblemFactory](aima-core/src/main/java/aima/core/logic/planning/PlanningProblemFactory.java) | [StateSpacePlanningTest](aima-core/src/test/java/aima/test/core/unit/logic/planning/StateSpacePlanningTest.java) |
+| 18.2 | Iterated-Dominance | [NormalFormGame](aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.2 | Pure-Nash-Equilibria | [NormalFormGame](aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.2 | Zero-Sum-Game (LP) | [NormalFormGame](aima-core/src/main/java/aima/core/gametheory/NormalFormGame.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.3 | Shapley-Value | [CooperativeGame](aima-core/src/main/java/aima/core/gametheory/CooperativeGame.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.3 | Core | [CooperativeGame](aima-core/src/main/java/aima/core/gametheory/CooperativeGame.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.4 | Voting (plurality, Borda, Condorcet) | [SocialChoice](aima-core/src/main/java/aima/core/gametheory/SocialChoice.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.4 | Vickrey-Auction | [Mechanisms](aima-core/src/main/java/aima/core/gametheory/Mechanisms.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.4.1 | Contract-Net-Protocol | [Mechanisms](aima-core/src/main/java/aima/core/gametheory/Mechanisms.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 18.4.4 | Alternating-Offers-Bargaining | [Mechanisms](aima-core/src/main/java/aima/core/gametheory/Mechanisms.java) | [GameTheoryTest](aima-core/src/test/java/aima/test/core/unit/gametheory/GameTheoryTest.java) |
+| 19.5 | [Learn-Decision-Tree](https://github.com/aimacode/aima-pseudocode/blob/master/md/Decision-Tree-Learning.md) | [DecisionTreeLearner](aima-core/src/main/java/aima/core/learning/learners/DecisionTreeLearner.java) | [DecisionTreeTest](aima-core/src/test/java/aima/test/core/unit/learning/learners/DecisionTreeTest.java) |
+| 19.8 | [Model-Selection](https://github.com/aimacode/aima-pseudocode/blob/master/md/Model-Selection.md) | [CrossValidation](aima-core/src/main/java/aima/core/learning/inductive/CrossValidation.java) | [CrossValidationWrapperTest](aima-core/src/test/java/aima/test/core/unit/learning/inductive/CrossValidationWrapperTest.java) |
+| 19.11 | [Decision-List-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Decision-List-Learning.md) | [DecisionListLearner](aima-core/src/main/java/aima/core/learning/learners/DecisionListLearner.java) | [LearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/learners/LearnerTest.java) |
+| 19.25 | [AdaBoost](https://github.com/aimacode/aima-pseudocode/blob/master/md/AdaBoost.md) | [AdaBoostLearner](aima-core/src/main/java/aima/core/learning/learners/AdaBoostLearner.java) | [EnsembleLearningTest](aima-core/src/test/java/aima/test/core/unit/learning/learners/EnsembleLearningTest.java) |
+| 19 | K-Nearest-Neighbors | [KNearestNeighborsLearner](aima-core/src/main/java/aima/core/learning/numeric/KNearestNeighborsLearner.java) | [NumericLearnersTest](aima-core/src/test/java/aima/test/core/unit/learning/numeric/NumericLearnersTest.java) |
+| 19 | Linear-Regression | [LinearRegression](aima-core/src/main/java/aima/core/learning/numeric/LinearRegression.java) | [NumericLearnersTest](aima-core/src/test/java/aima/test/core/unit/learning/numeric/NumericLearnersTest.java) |
+| 19 | Logistic-Regression | [LogisticRegression](aima-core/src/main/java/aima/core/learning/numeric/LogisticRegression.java) | [NumericLearnersTest](aima-core/src/test/java/aima/test/core/unit/learning/numeric/NumericLearnersTest.java) |
+| 19 | Perceptron | [PerceptronLearner](aima-core/src/main/java/aima/core/learning/neural/PerceptronLearner.java) | [NeuralNetworkLearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/neural/NeuralNetworkLearnerTest.java) |
+| 19 | Support-Vector-Machine (SMO) | [SVC](aima-core/src/main/java/aima/core/learning/numeric/SVC.java) | [NumericLearnersTest](aima-core/src/test/java/aima/test/core/unit/learning/numeric/NumericLearnersTest.java) |
+| 19 | Support-Vector-Regression | [SVR](aima-core/src/main/java/aima/core/learning/numeric/SVR.java) | [NumericLearnersTest](aima-core/src/test/java/aima/test/core/unit/learning/numeric/NumericLearnersTest.java) |
+| 19 | Ensemble-Learning | [EnsembleLearner](aima-core/src/main/java/aima/core/learning/learners/EnsembleLearner.java) | [EnsembleLearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/learners/EnsembleLearnerTest.java) |
+| 19 | [Random-Forest](https://github.com/aimacode/aima-pseudocode/blob/master/md/Random-Forest.md) | [RandomForestLearner](aima-core/src/main/java/aima/core/learning/learners/RandomForestLearner.java) | [EnsembleLearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/learners/EnsembleLearnerTest.java) |
+| 19 | Weighted-Replicate | [ReplicatedWeightedLearner](aima-core/src/main/java/aima/core/learning/learners/ReplicatedWeightedLearner.java) | [EnsembleLearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/learners/EnsembleLearnerTest.java) |
+| 19.2 (3e) | [Current-Best-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Current-Best-Learning.md) | [CurrentBestLearning](aima-core/src/main/java/aima/core/learning/knowledge/CurrentBestLearning.java) | [CurrentBestLearningTest](aima-core/src/test/java/aima/test/core/unit/learning/knowledge/CurrentBestLearningTest.java) |
+| 19.3 (3e) | [Version-Space-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Version-Space-Learning.md) | [VersionSpaceLearning](aima-core/src/main/java/aima/core/learning/knowledge/VersionSpaceLearning.java) | [VersionSpaceLearningTest](aima-core/src/test/java/aima/test/core/unit/learning/knowledge/VersionSpaceLearningTest.java) |
+| 19.8 (3e) | [Minimal-Consistent-Det](https://github.com/aimacode/aima-pseudocode/blob/master/md/Minimal-Consistent-Det.md) | [MinimalConsistentDet](aima-core/src/main/java/aima/core/learning/knowledge/MinimalConsistentDet.java) | [MinimalConsistentDetTest](aima-core/src/test/java/aima/test/core/unit/learning/knowledge/MinimalConsistentDetTest.java) |
+| 19.12 (3e) | [FOIL](https://github.com/aimacode/aima-pseudocode/blob/master/md/Foil.md) | [FOIL](aima-core/src/main/java/aima/core/learning/knowledge/FOIL.java) | [FOILTest](aima-core/src/test/java/aima/test/core/unit/learning/knowledge/FOILTest.java) |
+| 20 | Naive-Bayes | [NaiveBayesLearner](aima-core/src/main/java/aima/core/learning/learners/NaiveBayesLearner.java) | [NaiveBayesLearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/learners/NaiveBayesLearnerTest.java) |
+| 20 | Gaussian-Naive-Bayes | [GaussianNaiveBayesLearner](aima-core/src/main/java/aima/core/learning/numeric/GaussianNaiveBayesLearner.java) | [GaussianNaiveBayesLearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/numeric/GaussianNaiveBayesLearnerTest.java) |
+| 20 | Counting-Probability-Distribution | [CountingProbDist](aima-core/src/main/java/aima/core/probability/util/CountingProbDist.java) | [CountingProbDistTest](aima-core/src/test/java/aima/test/core/unit/probability/util/CountingProbDistTest.java) |
+| 20 | EM (Mixture of Gaussians) | [GaussianMixtureEM](aima-core/src/main/java/aima/core/learning/unsupervised/GaussianMixtureEM.java) | [ExpectationMaximizationTest](aima-core/src/test/java/aima/test/core/unit/learning/unsupervised/ExpectationMaximizationTest.java) |
+| 20 | EM (Bayes net hidden variable) | [NaiveBayesEM](aima-core/src/main/java/aima/core/learning/unsupervised/NaiveBayesEM.java) | [ExpectationMaximizationTest](aima-core/src/test/java/aima/test/core/unit/learning/unsupervised/ExpectationMaximizationTest.java) |
+| 20 | Baum-Welch | [BaumWelch](aima-core/src/main/java/aima/core/probability/hmm/learning/BaumWelch.java) | [BaumWelchTest](aima-core/src/test/java/aima/test/core/unit/probability/hmm/learning/BaumWelchTest.java) |
+| 21 | [Back-Prop-Learning](https://github.com/aimacode/aima-pseudocode/blob/master/md/Back-Prop-Learning.md) | [BackPropLearning](aima-core/src/main/java/aima/core/learning/neural/BackPropLearning.java) | [LayerTest](aima-core/src/test/java/aima/test/core/unit/learning/neural/LayerTest.java) |
+| 21 | Neural-Network-Learner (back-propagation) | [NeuralNetworkLearner](aima-core/src/main/java/aima/core/learning/neural/NeuralNetworkLearner.java) | [NeuralNetworkLearnerTest](aima-core/src/test/java/aima/test/core/unit/learning/neural/NeuralNetworkLearnerTest.java) |
+| 21.1 | Dense-Network (back-propagation) | [DenseNetwork](aima-core/src/main/java/aima/core/learning/deep/DenseNetwork.java) | [DeepLearningTest](aima-core/src/test/java/aima/test/core/unit/learning/deep/DeepLearningTest.java) |
+| 21 | Stochastic-Gradient-Descent | [StochasticGradientDescent](aima-core/src/main/java/aima/core/learning/deep/StochasticGradientDescent.java) | [DeepLearningTest](aima-core/src/test/java/aima/test/core/unit/learning/deep/DeepLearningTest.java) |
+| 21 | [Adam](https://github.com/aimacode/aima-pseudocode/blob/master/md/Adam-Optimizer.md) | [Adam](aima-core/src/main/java/aima/core/learning/deep/Adam.java) | [DeepLearningTest](aima-core/src/test/java/aima/test/core/unit/learning/deep/DeepLearningTest.java) |
+| 21.3 | Convolution, Pooling, Batch-Normalization | [ConvLayer1D](aima-core/src/main/java/aima/core/learning/deep/ConvLayer1D.java) | [DeepLearningTest](aima-core/src/test/java/aima/test/core/unit/learning/deep/DeepLearningTest.java) |
+| 22.2 | [Passive-ADP-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Passive-ADP-Agent.md) | [PassiveADPAgent](aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveADPAgent.java) | [PassiveADPAgentTest](aima-core/src/test/java/aima/test/core/unit/learning/reinforcement/agent/PassiveADPAgentTest.java) |
+| 22.4 | [Passive-TD-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Passive-TD-Agent.md) | [PassiveTDAgent](aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveTDAgent.java) | [PassiveTDAgentTest](aima-core/src/test/java/aima/test/core/unit/learning/reinforcement/agent/PassiveTDAgentTest.java) |
+| 22.8 | [Q-Learning-Agent](https://github.com/aimacode/aima-pseudocode/blob/master/md/Q-Learning-Agent.md) | [QLearningAgent](aima-core/src/main/java/aima/core/learning/reinforcement/agent/QLearningAgent.java) | [QLearningAgentTest](aima-core/src/test/java/aima/test/core/unit/learning/reinforcement/agent/QLearningAgentTest.java) |
+| 22 | Passive-DUE-Agent | [PassiveDUEAgent](aima-core/src/main/java/aima/core/learning/reinforcement/agent/PassiveDUEAgent.java) | [PassiveDUEAgentTest](aima-core/src/test/java/aima/test/core/unit/learning/reinforcement/agent/PassiveDUEAgentTest.java) |
+| 22 | SARSA-Agent | [SARSAAgent](aima-core/src/main/java/aima/core/learning/reinforcement/agent/SARSAAgent.java) | [SARSAAgentTest](aima-core/src/test/java/aima/test/core/unit/learning/reinforcement/agent/SARSAAgentTest.java) |
+| 22.1 (3e) | [HITS](https://github.com/aimacode/aima-pseudocode/blob/master/md/Hits.md) | [HITS](aima-core/src/main/java/aima/core/nlp/ranking/HITS.java) | [HITSTest](aima-core/src/test/java/aima/test/core/unit/nlp/rank/HITSTest.java) |
+| 22.1 (3e) | HITS (aima-python) | [ConvergentHITS](aima-core/src/main/java/aima/core/nlp/ranking/ConvergentHITS.java) | [ConvergentHITSTest](aima-core/src/test/java/aima/test/core/unit/nlp/rank/ConvergentHITSTest.java) |
+| 23 | N-Gram-Word-Model | [NgramWordModel](aima-core/src/main/java/aima/core/nlp/text/NgramWordModel.java) | [TextModelsTest](aima-core/src/test/java/aima/test/core/unit/nlp/text/TextModelsTest.java) |
+| 23 | N-Gram-Char-Model | [NgramCharModel](aima-core/src/main/java/aima/core/nlp/text/NgramCharModel.java) | [TextModelsTest](aima-core/src/test/java/aima/test/core/unit/nlp/text/TextModelsTest.java) |
+| 23 | Viterbi-Segmentation | [ViterbiSegmentation](aima-core/src/main/java/aima/core/nlp/text/ViterbiSegmentation.java) | [TextModelsTest](aima-core/src/test/java/aima/test/core/unit/nlp/text/TextModelsTest.java) |
+| 23 | IR-System | [IRSystem](aima-core/src/main/java/aima/core/nlp/text/IRSystem.java) | [IRSystemTest](aima-core/src/test/java/aima/test/core/unit/nlp/text/IRSystemTest.java) |
+| 23 | Shift-Decoder | [ShiftDecoder](aima-core/src/main/java/aima/core/nlp/text/ShiftDecoder.java) | [CiphersTest](aima-core/src/test/java/aima/test/core/unit/nlp/text/CiphersTest.java) |
+| 23 | Permutation-Decoder | [PermutationDecoder](aima-core/src/main/java/aima/core/nlp/text/PermutationDecoder.java) | [CiphersTest](aima-core/src/test/java/aima/test/core/unit/nlp/text/CiphersTest.java) |
+| 23 | Grammar | [Grammar](aima-core/src/main/java/aima/core/nlp/parsing/Grammar.java) | [GrammarTest](aima-core/src/test/java/aima/test/core/unit/nlp/parse/GrammarTest.java) |
+| 23 | Probabilistic-Grammar | [ProbGrammar](aima-core/src/main/java/aima/core/nlp/parsing/ProbGrammar.java) | [ContextFreeGrammarTest](aima-core/src/test/java/aima/test/core/unit/nlp/parse/ContextFreeGrammarTest.java) |
+| 23 | Chart-Parse | [Chart](aima-core/src/main/java/aima/core/nlp/parsing/Chart.java) | [ChartParserTest](aima-core/src/test/java/aima/test/core/unit/nlp/parse/ChartParserTest.java) |
+| 23 | Parsing-As-Search (A*, beam) | [TextParsing](aima-core/src/main/java/aima/core/nlp/parsing/TextParsing.java) | [TextParsingTest](aima-core/src/test/java/aima/test/core/unit/nlp/parse/TextParsingTest.java) |
+| 23.5 | [CYK-Parse](https://github.com/aimacode/aima-pseudocode/blob/master/md/CYK-Parse.md) | [CYK](aima-core/src/main/java/aima/core/nlp/parsing/CYK.java) | [CYKParseTest](aima-core/src/test/java/aima/test/core/unit/nlp/parse/CYKParseTest.java) |
+| 23.8 | [Sentence-Tree](https://github.com/aimacode/aima-pseudocode/blob/master/md/Sentence-Tree.md) | [Treebank](aima-core/src/main/java/aima/core/nlp/parsing/Treebank.java) | [TreebankTest](aima-core/src/test/java/aima/test/core/unit/nlp/parse/TreebankTest.java) |
+| 25 | Edge-Detection | [ImageProcessing](aima-core/src/main/java/aima/core/perception/ImageProcessing.java) | [PerceptionTest](aima-core/src/test/java/aima/test/core/unit/perception/PerceptionTest.java) |
+| 25 | Histogram-Of-Oriented-Gradients | [ImageProcessing](aima-core/src/main/java/aima/core/perception/ImageProcessing.java) | [PerceptionTest](aima-core/src/test/java/aima/test/core/unit/perception/PerceptionTest.java) |
+| 25 | Optical-Flow (sum of squared differences) | [ImageProcessing](aima-core/src/main/java/aima/core/perception/ImageProcessing.java) | [PerceptionTest](aima-core/src/test/java/aima/test/core/unit/perception/PerceptionTest.java) |
+| 25 | Segmentation (contours, k-means, minimum cut) | [Segmentation](aima-core/src/main/java/aima/core/perception/Segmentation.java) | [PerceptionTest](aima-core/src/test/java/aima/test/core/unit/perception/PerceptionTest.java) |
+| 25 | ROI-Pooling | [Segmentation](aima-core/src/main/java/aima/core/perception/Segmentation.java) | [PerceptionTest](aima-core/src/test/java/aima/test/core/unit/perception/PerceptionTest.java) |
+| 26.6 | [Monte-Carlo-Localization](https://github.com/aimacode/aima-pseudocode/blob/master/md/Monte-Carlo-Localization.md) | [MonteCarloLocalization](aima-core/src/main/java/aima/core/robotics/MonteCarloLocalization.java) | — |
+| 29.1 (3e) | [Powers-Of-2](https://github.com/aimacode/aima-pseudocode/blob/master/md/Powers-Of-2.md) | [PowersOf2](aima-core/src/main/java/aima/core/util/PowersOf2.java) | [PowersOf2Test](aima-core/src/test/java/aima/test/core/unit/util/PowersOf2Test.java) |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): every change comes with its tests, the tests must pass, and each pull request holds one change.
 
 ## Other aimacode projects
 
