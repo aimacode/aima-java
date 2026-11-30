@@ -1,0 +1,216 @@
+package aima.test.core.unit.perception;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.TreeSet;
+import java.util.function.UnaryOperator;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+import aima.core.perception.ImageGraph;
+import aima.core.perception.ImageProcessing;
+import aima.core.perception.Segmentation;
+import aima.core.util.datastructure.Pair;
+import aima.core.util.datastructure.XYLocation;
+
+/**
+ * @author Donato Meoli
+ */
+public class PerceptionTest {
+
+	private static final double DELTA = 1e-9;
+
+	// a rows x cols picture, dark on the left and with the given intensity
+	// from column step on
+	private static double[][] step(int rows, int cols, int step, double intensity) {
+		double[][] image = new double[rows][cols];
+		for (int r = 0; r < rows; r++) {
+			for (int c = step; c < cols; c++) {
+				image[r][c] = intensity;
+			}
+		}
+		return image;
+	}
+
+	private static TreeSet<Double> distinct(double[][] image) {
+		TreeSet<Double> values = new TreeSet<>();
+		for (double[] row : image) {
+			for (double v : row) {
+				values.add(v);
+			}
+		}
+		return values;
+	}
+
+	@Test
+	public void testArrayNormalization() {
+		Assert.assertArrayEquals(new double[] { 0, 0.25, 0.5, 0.75, 1 },
+				ImageProcessing.arrayNormalization(new double[] { 1, 2, 3, 4, 5 }, 0, 1), DELTA);
+		Assert.assertArrayEquals(new double[] { 1, 1.25, 1.5, 1.75, 2 },
+				ImageProcessing.arrayNormalization(new double[] { 1, 2, 3, 4, 5 }, 1, 2), DELTA);
+	}
+
+	@Test
+	public void testConvolution() {
+		// the "same" mode of scipy.signal.convolve2d
+		double[][] c = ImageProcessing.convolve2D(new double[][] { { 1, 2, 3 }, { 4, 5, 6 } },
+				new double[][] { { 1, -1 } });
+		Assert.assertArrayEquals(new double[] { 1, 1, 1 }, c[0], DELTA);
+		Assert.assertArrayEquals(new double[] { 4, 1, 1 }, c[1], DELTA);
+		double[][] box = ImageProcessing.convolve2D(new double[][] { { 0, 0, 0 }, { 0, 1, 0 }, { 0, 0, 0 } },
+				new double[][] { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } });
+		Assert.assertArrayEquals(new double[] { 1, 2, 3 }, box[0], DELTA);
+		Assert.assertArrayEquals(new double[] { 7, 8, 9 }, box[2], DELTA);
+		double[][] g = ImageProcessing.gaussianKernel2D();
+		double sum = 0;
+		for (double[] row : g) {
+			for (double v : row) {
+				sum += v;
+			}
+		}
+		Assert.assertEquals(1, sum, 1e-12);
+		Assert.assertTrue(g[1][1] > g[0][1] && g[0][1] > g[0][0]);
+	}
+
+	@Test
+	public void testEdgeDetectors() {
+		// a vertical step: the edges are where the intensity changes
+		double[][] image = step(6, 6, 3, 100);
+		List<UnaryOperator<double[][]>> detectors = new ArrayList<>();
+		detectors.add(ImageProcessing::gradientEdgeDetector);
+		detectors.add(ImageProcessing::gaussianDerivativeEdgeDetector);
+		detectors.add(ImageProcessing::laplacianEdgeDetector);
+		for (UnaryOperator<double[][]> detector : detectors) {
+			double[][] edges = detector.apply(image);
+			TreeSet<Double> values = distinct(edges);
+			Assert.assertEquals(0, values.first(), DELTA);
+			Assert.assertEquals(255, values.last(), DELTA);
+			// the rows inside are the same, and the response at the step
+			// differs from the one in the flat region
+			Assert.assertArrayEquals(edges[2], edges[3], DELTA);
+			Assert.assertNotEquals(edges[2][0], edges[2][3], DELTA);
+		}
+	}
+
+	@Test
+	public void testHistogramOfOrientedGradients() {
+		double[] features = ImageProcessing.hog(step(16, 16, 8, 255), 8, 9, 2);
+		Assert.assertEquals(2 * 2 * 9, features.length);
+		double squares = 0;
+		for (double f : features) {
+			Assert.assertTrue(Double.isFinite(f));
+			squares += f * f;
+		}
+		Assert.assertEquals(1, Math.sqrt(squares), 1e-3);
+		// a vertical edge has horizontal gradients, in the first bin
+		Assert.assertTrue(features[0] > 0);
+		Assert.assertEquals(0, features[4], DELTA);
+	}
+
+	@Test
+	public void testSumSquaredDifference() {
+		// larger than the shifts tried, so that no two shifts are the same
+		double[][] pic1 = new double[64][64];
+		pic1[20][30] = 10;
+		pic1[40][50] = 20;
+		ImageProcessing.FlowEstimate same = ImageProcessing.sumSquaredDifference(pic1, pic1);
+		Assert.assertEquals(0, same.getDx());
+		Assert.assertEquals(0, same.getDy());
+		Assert.assertEquals(0, same.getSsd(), DELTA);
+		// the second frame is the first moved down by 1 and left by 2
+		double[][] pic2 = new double[64][64];
+		pic2[21][28] = 10;
+		pic2[41][48] = 20;
+		ImageProcessing.FlowEstimate moved = ImageProcessing.sumSquaredDifference(pic1, pic2);
+		Assert.assertEquals(-1, moved.getDx());
+		Assert.assertEquals(2, moved.getDy());
+		Assert.assertEquals(0, moved.getSsd(), DELTA);
+		try {
+			ImageProcessing.sumSquaredDifference(pic1, new double[2][2]);
+			Assert.fail();
+		} catch (IllegalArgumentException expected) {
+		}
+	}
+
+	@Test
+	public void testGrayScalePicture() {
+		double[][] image = Segmentation.genGrayScalePicture(3, 3);
+		Assert.assertArrayEquals(new double[] { 0, 125, 250 }, image[0], DELTA);
+		Assert.assertArrayEquals(new double[] { 125, 125, 250 }, image[1], DELTA);
+		Assert.assertArrayEquals(new double[] { 250, 250, 250 }, image[2], DELTA);
+		image = Segmentation.genGrayScalePicture(2, 2);
+		Assert.assertArrayEquals(new double[] { 0, 250 }, image[0], DELTA);
+		Assert.assertArrayEquals(new double[] { 250, 250 }, image[1], DELTA);
+	}
+
+	@Test
+	public void testEdgeWeightsAndGraph() {
+		double[][] gray = Segmentation.genGrayScalePicture(3);
+		Assert.assertEquals(5,
+				Segmentation.generateEdgeWeight(gray, new XYLocation(0, 0), new XYLocation(2, 2)), DELTA);
+		Assert.assertEquals(255,
+				Segmentation.generateEdgeWeight(gray, new XYLocation(1, 0), new XYLocation(0, 1)), DELTA);
+
+		ImageGraph graph = new ImageGraph(gray);
+		Assert.assertFalse(graph.bfs(new XYLocation(1, 1), new XYLocation(0, 0), new ArrayList<>()));
+		List<Pair<XYLocation, XYLocation>> parents = new ArrayList<>();
+		Assert.assertTrue(graph.bfs(new XYLocation(0, 0), new XYLocation(2, 2), parents));
+		Assert.assertEquals(8, parents.size());
+	}
+
+	@Test
+	public void testMinimumCut() {
+		Assert.assertEquals(4, new ImageGraph(Segmentation.genGrayScalePicture(3, 2))
+				.minCut(new XYLocation(0, 0), new XYLocation(2, 2)).size());
+		Assert.assertEquals(10, new ImageGraph(Segmentation.genGrayScalePicture(10, 2))
+				.minCut(new XYLocation(0, 0), new XYLocation(9, 9)).size());
+	}
+
+	@Test
+	public void testDiscsAndContours() {
+		List<List<double[][]>> discs = Segmentation.genDiscs(100, 2);
+		Assert.assertEquals(2, discs.size());
+		Assert.assertEquals(8, discs.get(0).size());
+		Assert.assertEquals(8, discs.get(1).size());
+		Assert.assertEquals(200, discs.get(1).get(0).length);
+
+		// a picture split into a dark left half and a bright right half: the
+		// contour is the band of the centers of the regions across the
+		// boundary, as in aima-python
+		double[][] contours = Segmentation.probabilityContourDetection(step(16, 16, 8, 255),
+				Segmentation.genDiscs(6).get(0), 0);
+		double[] expected = new double[16];
+		expected[7] = expected[8] = expected[9] = 255;
+		Assert.assertArrayEquals(expected, contours[8], DELTA);
+	}
+
+	@Test
+	public void testGroupContours() {
+		double[][] image = Segmentation.genGrayScalePicture(6, 3);
+		double[][] grouped = Segmentation.groupContourDetection(image, 3, new Random(0));
+		Assert.assertEquals(distinct(image), distinct(grouped));
+		double[][] two = Segmentation.groupContourDetection(image, 2, new Random(0));
+		Assert.assertEquals(2, distinct(two).size());
+	}
+
+	@Test
+	public void testRegionOfInterestPooling() {
+		double[][][] featureMap = new double[200][100][1];
+		for (int r = 0; r < 200; r++) {
+			for (int c = 0; c < 100; c++) {
+				featureMap[r][c][0] = 1;
+			}
+		}
+		featureMap[199][97][0] = 50;
+		List<double[][]> pooled = Segmentation.poolRois(featureMap,
+				new double[][] { { 0.5, 0.2, 0.7, 0.4 }, { 0.0, 0.0, 1.0, 1.0 } }, 3, 7);
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 7; j++) {
+				Assert.assertEquals(1, pooled.get(0)[i][j], DELTA);
+				Assert.assertEquals(i == 2 && j == 6 ? 50 : 1, pooled.get(1)[i][j], DELTA);
+			}
+		}
+	}
+}
