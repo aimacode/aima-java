@@ -80,6 +80,7 @@
 					<include>iris.txt</include>
 					<include>orings.csv</include>
 					<include>orings.txt</include>
+					<include>restaurant.csv</include>
 					<include>zoo.csv</include>
 					<include>zoo.txt</include>
 				</includes>
