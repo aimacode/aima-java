@@ -11,6 +11,7 @@ import aima.core.search.framework.SearchForActions;
 import aima.core.search.framework.problem.GeneralProblem;
 import aima.core.search.framework.problem.Problem;
 import aima.core.search.framework.qsearch.GraphSearch;
+import aima.core.search.framework.qsearch.GraphSearch4e;
 import aima.core.search.framework.qsearch.QueueSearch;
 import aima.core.search.framework.qsearch.TreeSearch;
 import aima.core.search.informed.AStarSearch;
@@ -152,5 +153,32 @@ public class AStarSearchTest {
 				actions.toString());
 		Assert.assertEquals("5.5",
 				search.getMetrics().get(QueueSearch.METRIC_PATH_COST));
+	}
+
+	// h is admissible but not consistent: h(A) = 4 > c(A, C) + h(C) = 2, so
+	// C is first reached through B, at cost 3, and only later through A, at
+	// cost 2. A graph search that never reopens an explored state keeps the
+	// first path, while GraphSearch4e puts C back in the frontier.
+	@Test
+	public void testInconsistentHeuristic() {
+		ExtendableMap map = new ExtendableMap();
+		map.addUnidirectionalLink("S", "A", 1.0);
+		map.addUnidirectionalLink("S", "B", 1.0);
+		map.addUnidirectionalLink("A", "C", 1.0);
+		map.addUnidirectionalLink("B", "C", 2.0);
+		map.addUnidirectionalLink("C", "G", 3.0);
+		java.util.Map<String, Double> h = java.util.Map.of("S", 2.0, "A", 4.0, "B", 1.0, "C", 1.0, "G", 0.0);
+		Problem<String, MoveToAction> problem = new GeneralProblem<>("S",
+				MapFunctions.createActionsFunction(map), MapFunctions.createResultFunction(),
+				Predicate.isEqual("G"), MapFunctions.createDistanceStepCostFunction(map));
+
+		AStarSearch<String, MoveToAction> search = new AStarSearch<>(new GraphSearch4e<>(),
+				node -> h.get(node.getState()));
+		search.findActions(problem);
+		Assert.assertEquals("5.0", search.getMetrics().get(QueueSearch.METRIC_PATH_COST));
+
+		search = new AStarSearch<>(new GraphSearch<>(), node -> h.get(node.getState()));
+		search.findActions(problem);
+		Assert.assertEquals("6.0", search.getMetrics().get(QueueSearch.METRIC_PATH_COST));
 	}
 }
