@@ -1,0 +1,126 @@
+package aima.test.core.unit.probability;
+
+import aima.core.probability.DecisionNetwork;
+import aima.core.probability.InformationGatheringAgent;
+import aima.core.probability.RandomVariable;
+import aima.core.probability.bayes.BayesianNetwork;
+import aima.core.probability.bayes.FiniteNode;
+import aima.core.probability.bayes.exact.EnumerationAsk;
+import aima.core.probability.bayes.impl.BayesNet;
+import aima.core.probability.bayes.impl.FullCPTNode;
+import aima.core.probability.domain.BooleanDomain;
+import aima.core.probability.proposition.AssignmentProposition;
+import aima.core.probability.util.RandVar;
+import org.junit.Assert;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Tests the decision network of section 16.5 and INFORMATION-GATHERING-AGENT
+ * (Figure 16.9) on the umbrella decision: P(Rain) = 0.3, a forecast that says
+ * rain with probability 0.7 when it rains and 0.2 when it does not, and the
+ * utilities U(rain, take) = 70, U(rain, leave) = 0, U(sun, take) = 20, U(sun,
+ * leave) = 100.
+ *
+ * @author Donato Meoli
+ */
+public class DecisionNetworkTest {
+
+	private static final RandVar RAIN = new RandVar("Rain", new BooleanDomain());
+	private static final RandVar FORECAST = new RandVar("Forecast", new BooleanDomain());
+	private static final RandVar UMBRELLA = new RandVar("Umbrella", new BooleanDomain());
+	private static final double EPSILON = 1e-9;
+
+	private static DecisionNetwork umbrellaNetwork() {
+		FiniteNode rain = new FullCPTNode(RAIN, new double[] { 0.3, 0.7 });
+		new FullCPTNode(FORECAST, new double[] { 0.7, 0.3, 0.2, 0.8 }, rain);
+		BayesianNetwork network = new BayesNet(rain);
+		return new DecisionNetwork(network, UMBRELLA, Collections.singletonList(RAIN), world -> {
+			boolean raining = (Boolean) world.get(RAIN);
+			boolean take = (Boolean) world.get(UMBRELLA);
+			return raining ? (take ? 70 : 0) : (take ? 20 : 100);
+		}, new EnumerationAsk());
+	}
+
+	private static List<AssignmentProposition> forecast(boolean value) {
+		List<AssignmentProposition> evidence = new ArrayList<>();
+		evidence.add(new AssignmentProposition(FORECAST, value));
+		return evidence;
+	}
+
+	@Test
+	public void testExpectedUtilityAndBestAction() {
+		DecisionNetwork dn = umbrellaNetwork();
+		List<AssignmentProposition> none = new ArrayList<>();
+		// EU(take) = 0.3 * 70 + 0.7 * 20, EU(leave) = 0.7 * 100
+		Assert.assertEquals(35, dn.getExpectedUtility(true, none), EPSILON);
+		Assert.assertEquals(70, dn.getExpectedUtility(false, none), EPSILON);
+		Assert.assertEquals(false, dn.getBestAction(none));
+		// P(Rain | forecast of rain) = 0.21 / 0.35 = 0.6
+		Assert.assertEquals(0.6 * 70 + 0.4 * 20, dn.getExpectedUtility(true, forecast(true)), EPSILON);
+		Assert.assertEquals(0.4 * 100, dn.getExpectedUtility(false, forecast(true)), EPSILON);
+		Assert.assertEquals(true, dn.getBestAction(forecast(true)));
+		Assert.assertEquals(50, dn.getMaximumExpectedUtility(forecast(true)), EPSILON);
+	}
+
+	@Test
+	public void testValueOfPerfectInformation() {
+		DecisionNetwork dn = umbrellaNetwork();
+		// 0.35 * MEU(rainy) + 0.65 * MEU(sunny) - MEU() = 0.35 * 50 + 0.65 *
+		// (0.56 / 0.65) * 100 - 70
+		Assert.assertEquals(3.5, dn.getValueOfPerfectInformation(FORECAST, new ArrayList<>()), 1e-6);
+		// information is never worth less than nothing, and once known it is
+		// worth nothing more
+		Assert.assertTrue(dn.getValueOfPerfectInformation(RAIN, new ArrayList<>()) >= 3.5);
+		Assert.assertEquals(0, dn.getValueOfPerfectInformation(FORECAST, forecast(true)), EPSILON);
+	}
+
+	private static class UmbrellaAgent extends InformationGatheringAgent<Boolean, String> {
+		private final double cost;
+
+		UmbrellaAgent(double cost) {
+			super(umbrellaNetwork(), Collections.singletonList(FORECAST));
+			this.cost = cost;
+		}
+
+		@Override
+		protected String request(RandomVariable var) {
+			return "Request(" + var.getName() + ")";
+		}
+
+		@Override
+		protected double getCost(RandomVariable var) {
+			return cost;
+		}
+
+		@Override
+		protected List<AssignmentProposition> integratePercept(List<AssignmentProposition> evidence,
+				Boolean percept) {
+			// the percept is the forecast, or null when there is none
+			List<AssignmentProposition> result = new ArrayList<>(evidence);
+			if (percept != null)
+				result.add(new AssignmentProposition(FORECAST, percept));
+			return result;
+		}
+
+		@Override
+		protected String toAction(Object decision) {
+			return (Boolean) decision ? "TakeUmbrella" : "LeaveUmbrella";
+		}
+	}
+
+	@Test
+	public void testInformationGatheringAgent() {
+		// the forecast is worth 3.5: it is requested when it costs less
+		UmbrellaAgent cheap = new UmbrellaAgent(1);
+		Assert.assertEquals(Optional.of("Request(Forecast)"), cheap.act(null));
+		Assert.assertEquals(Optional.of("TakeUmbrella"), cheap.act(true));
+		Assert.assertEquals(1, cheap.getObservedEvidence().size());
+		// and the agent acts at once when it costs more
+		Assert.assertEquals(Optional.of("LeaveUmbrella"), new UmbrellaAgent(5).act(null));
+	}
+}
