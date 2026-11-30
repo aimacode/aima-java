@@ -231,6 +231,11 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |23||Parsing-As-Search (A*, beam)|[TextParsing](/aima-core/src/main/java/aima/core/nlp/parsing/TextParsing.java)|
 |23.5|894|CYK-Parse|[CYK](/aima-core/src/main/java/aima/core/nlp/parsing/CYK.java)|
 |23.6|895|Sentence-Tree|[Treebank](/aima-core/src/main/java/aima/core/nlp/parsing/Treebank.java)|
+|24||Edge-Detection|[ImageProcessing](/aima-core/src/main/java/aima/core/perception/ImageProcessing.java)|
+|24||Histogram-Of-Oriented-Gradients|[ImageProcessing](/aima-core/src/main/java/aima/core/perception/ImageProcessing.java)|
+|24||Optical-Flow (sum of squared differences)|[ImageProcessing](/aima-core/src/main/java/aima/core/perception/ImageProcessing.java)|
+|24||Segmentation (contours, k-means, minimum cut)|[Segmentation](/aima-core/src/main/java/aima/core/perception/Segmentation.java)|
+|24||ROI-Pooling|[Segmentation](/aima-core/src/main/java/aima/core/perception/Segmentation.java)|
 |25.9|982|Monte-Carlo-Localization|[MonteCarloLocalization](/aima-core/src/main/java/aima/core/robotics/MonteCarloLocalization.java)|
 |29.1|1062|Powers-Of-2|[PowersOf2](/aima-core/src/main/java/aima/core/util/PowersOf2.java)|
 
