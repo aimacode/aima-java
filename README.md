@@ -161,6 +161,11 @@ Java code (JDK 8+) for the book *[Artificial Intelligence: A Modern Approach](ht
 |15||DBN-Unrolling|[DBNUnrolling](/aima-core/src/main/java/aima/core/probability/bayes/exact/DBNUnrolling.java)|
 |15|590|Dynamic Bayesian Network|[DynamicBayesianNetwork](/aima-core/src/main/java/aima/core/probability/bayes/DynamicBayesianNetwork.java)|
 |15.17|598|Particle-Filtering|[ParticleFiltering](/aima-core/src/main/java/aima/core/probability/bayes/approx/ParticleFiltering.java)|
+|15.5 (4e)||OUPM|[CitationWorld](/aima-core/src/main/java/aima/core/probability/programming/CitationWorld.java)|
+|15.6 (4e)||Net-Visa|[SeismicWorld](/aima-core/src/main/java/aima/core/probability/programming/SeismicWorld.java)|
+|15.9 (4e)||Radar|[RadarWorld](/aima-core/src/main/java/aima/core/probability/programming/RadarWorld.java)|
+|15.11 (4e)||Generate-Image|[GenerateImage](/aima-core/src/main/java/aima/core/probability/programming/GenerateImage.java)|
+|15.15 (4e)||Generate-Markov-Letters|[GenerateMarkovLetters](/aima-core/src/main/java/aima/core/probability/programming/GenerateMarkovLetters.java)|
 |16.9|632|Information-Gathering-Agent|[InformationGatheringAgent](/aima-core/src/main/java/aima/core/probability/InformationGatheringAgent.java)|
 |17|647|Markov Decision Process|[MarkovDecisionProcess](/aima-core/src/main/java/aima/core/probability/mdp/MarkovDecisionProcess.java)|
 |17.4|653|Value-Iteration|[ValueIteration](/aima-core/src/main/java/aima/core/probability/mdp/search/ValueIteration.java)|
