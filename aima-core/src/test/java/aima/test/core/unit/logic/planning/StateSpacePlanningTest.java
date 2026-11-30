@@ -203,4 +203,23 @@ public class StateSpacePlanningTest {
         Assert.assertEquals(2, plan.size());
         Assert.assertTrue(reachesGoal(problem, plan));
     }
+
+    @Test
+    public void maxLevelHeuristic() {
+        // spare tire: Remove(Spare, Trunk) and Remove(Flat, Axle) at level 1,
+        // then PutOn(Spare, Axle) at level 2
+        PlanningProblem tire = PlanningProblemFactory.spareTireProblem();
+        java.util.Map<aima.core.logic.fol.kb.data.Literal, Integer> levels = MaxLevelHeuristic.literalLevels(
+                tire.getClosedWorldLiterals(tire.getInitialState()), tire.getReachableActions());
+        Assert.assertEquals(2.0, MaxLevelHeuristic.maxLevel(levels, tire.getGoal()), 0);
+        // have cake: Eaten(Cake) at level 1, while the true cost is 2 (Eat,
+        // then Bake): the relaxed problem never overestimates
+        PlanningProblem cake = PlanningProblemFactory.haveCakeAndEatCakeTooProblem();
+        Assert.assertEquals(1.0, MaxLevelHeuristic.maxLevel(MaxLevelHeuristic.literalLevels(
+                cake.getClosedWorldLiterals(cake.getInitialState()), cake.getReachableActions()),
+                cake.getGoal()), 0);
+        // without actions, a goal that does not hold now is unreachable
+        Assert.assertEquals(Double.POSITIVE_INFINITY, MaxLevelHeuristic.maxLevel(MaxLevelHeuristic.literalLevels(
+                tire.getClosedWorldLiterals(tire.getInitialState()), new ArrayList<>()), tire.getGoal()), 0);
+    }
 }

@@ -7,13 +7,18 @@ import aima.core.environment.vacuum.VacuumEnvironmentState;
 import aima.core.environment.vacuum.VacuumPercept;
 import aima.core.environment.vacuum.VacuumWorldFunctions;
 import aima.core.search.agent.NondeterministicSearchAgent;
+import aima.core.search.nondeterministic.AndOrSearch;
 import aima.core.search.nondeterministic.NondeterministicProblem;
+import aima.core.search.nondeterministic.Plan;
 import aima.core.search.nondeterministic.Path;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 
 import static aima.core.environment.vacuum.VacuumEnvironment.*;
 
@@ -132,5 +137,33 @@ public class AndOrSearchTest {
         LocationState b = endState.getLocationState(LOCATION_B);
         Assert.assertEquals(LocationState.Clean, a);
         Assert.assertEquals(LocationState.Clean, b);
+    }
+
+    /**
+     * AND-OR search on a small problem: action a leads from 0 to 1 or 2, then b
+     * leads from 1 to the goal 3 and c from 2 to 3; the action loop leads from 0
+     * back to 0 and is discarded because the state is already on the path.
+     */
+    @Test
+    public void testAndOrSearchBuildsAContingencyPlan() {
+        NondeterministicProblem<Integer, String> problem = new NondeterministicProblem<>(0,
+                s -> s == 0 ? Arrays.asList("loop", "a") : s == 1 ? Collections.singletonList("b")
+                        : s == 2 ? Collections.singletonList("c") : Collections.<String>emptyList(),
+                (s, a) -> a.equals("loop") ? Collections.singletonList(0)
+                        : a.equals("a") ? Arrays.asList(1, 2) : Collections.singletonList(3),
+                s -> s == 3);
+        Optional<Plan<Integer, String>> plan = new AndOrSearch<Integer, String>().search(problem);
+        Assert.assertTrue(plan.isPresent());
+        Assert.assertEquals("[a, if 1 then [b], if 2 then [c]]", plan.get().toString());
+        Assert.assertEquals("b", plan.get().getPlan(1, 1).getAction(0));
+        Assert.assertEquals("c", plan.get().getPlan(1, 2).getAction(0));
+    }
+
+    @Test
+    public void testAndOrSearchFailsWithoutAnAcyclicPlan() {
+        // from 0, action a leads to the goal 1 or back to 0: no acyclic plan exists
+        NondeterministicProblem<Integer, String> problem = new NondeterministicProblem<>(0,
+                s -> Collections.singletonList("a"), (s, a) -> Arrays.asList(1, 0), s -> s == 1);
+        Assert.assertFalse(new AndOrSearch<Integer, String>().search(problem).isPresent());
     }
 }
