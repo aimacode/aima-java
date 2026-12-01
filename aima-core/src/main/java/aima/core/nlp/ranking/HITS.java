@@ -247,7 +247,7 @@ public class HITS {
 		for (int i = 0; i < pages.size(); i++) {
 			Page currPage = pages.get(i);
 			currHubVals[i] = currPage.hub;
-			currHubVals[i] = currPage.authority;
+			currAuthVals[i] = currPage.authority;
 		}
 		if (prevHubVals == null || prevAuthVals == null) {
 			prevHubVals = currHubVals;
@@ -377,8 +377,8 @@ public class HITS {
 		System.out.println();
 		// Print Max Authority
 		System.out.println("Page with highest Authority score: " + getMaxAuthority(result).getLocation());
-		// Print Max Authority
-		System.out.println("Page with highest Hub score: " + getMaxAuthority(result).getLocation());
+		// Print Max Hub
+		System.out.println("Page with highest Hub score: " + getMaxHub(result).getLocation());
 	}
 
 }
