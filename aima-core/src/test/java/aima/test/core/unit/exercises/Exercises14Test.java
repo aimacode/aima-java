@@ -48,8 +48,7 @@ public class Exercises14Test {
 		return enumeration.getValues();
 	}
 
-	private static void coins() {
-		double[] heads = { 0.2, 0.6, 0.8 };
+	private static double[] coins(double... heads) {
 		RandVar coin = new RandVar("Coin", new ArbitraryTokenDomain("a", "b", "c"));
 		FiniteNode root = new FullCPTNode(coin, new double[] { 1.0 / 3, 1.0 / 3, 1.0 / 3 });
 		RandVar[] flips = new RandVar[3];
@@ -75,18 +74,23 @@ public class Exercises14Test {
 		}
 		Assert.assertEquals(argmaxLik, argmaxPost);
 		Assert.assertEquals(1, argmaxPost); // coin b
+		return post;
 	}
 
 	// 14-Probabilistic-Reasoning/ex_1
 	@Test
 	public void testCh14Ex01() {
-		coins();
+		double[] post = coins(0.2, 0.6, 0.8);
+		// as in the community answer
+		Assert.assertArrayEquals(new double[] { 0.105, 0.474, 0.421 }, post, 5e-4);
 	}
 
 	// 14-Probabilistic-Reasoning/ex_2
 	@Test
 	public void testCh14Ex02() {
-		coins();
+		double[] post = coins(0.3, 0.6, 0.75);
+		// as in the community answer
+		Assert.assertArrayEquals(new double[] { 0.181, 0.414, 0.405 }, post, 5e-4);
 	}
 
 	// 14-Probabilistic-Reasoning/ex_3
@@ -117,6 +121,15 @@ public class Exercises14Test {
 		double givenBoth = ask(bn, ExampleRV.BURGLARY_RV, is(ExampleRV.ALARM_RV, true),
 				is(ExampleRV.EARTHQUAKE_RV, true))[0];
 		Assert.assertTrue(givenBoth < givenAlarm - 0.01); // explaining away
+		// as in the community answer
+		double quake = ask(bn, ExampleRV.EARTHQUAKE_RV, is(ExampleRV.ALARM_RV, true))[0];
+		Assert.assertEquals(0.3736, givenAlarm, 5e-5);
+		Assert.assertEquals(0.2310, quake, 5e-5);
+		Assert.assertEquals(0.0033, givenBoth, 5e-5);
+		// P(b, e | a), the joint over B and E given the alarm
+		double[] be = new EnumerationAsk().ask(new RandomVariable[] { ExampleRV.BURGLARY_RV, ExampleRV.EARTHQUAKE_RV },
+				new AssignmentProposition[] { is(ExampleRV.ALARM_RV, true) }, bn).getValues();
+		Assert.assertEquals(0.00076, be[0], 5e-6);
 	}
 
 	// 14-Probabilistic-Reasoning/ex_15
@@ -140,6 +153,14 @@ public class Exercises14Test {
 		}
 		for (int i = 0; i < 3; i++)
 			Assert.assertEquals(expected[i] / sum, post[i], DELTA);
+		// as in the community answer: <(e/2)^2, (1 - e)^2, (e/2)^2> normalized, with an error e = 0.1
+		// split between the two directions
+		root = new FullCPTNode(n, new double[] { 1.0 / 3, 1.0 / 3, 1.0 / 3 });
+		new FullCPTNode(m1, telescopeCpt(e / 2, f), root);
+		new FullCPTNode(m2, telescopeCpt(e / 2, f), root);
+		post = ask(new BayesNet(root), n, is(m1, 2), is(m2, 2));
+		Assert.assertEquals(0.81 / (0.81 + 2 * 0.0025), post[1], DELTA);
+		Assert.assertArrayEquals(new double[] { 0.0031, 0.9939, 0.0031 }, post, 5e-5);
 	}
 
 	/**
@@ -166,7 +187,7 @@ public class Exercises14Test {
 				{ 0.9, 0.1, 0, 1 } };
 	}
 
-	private static void politicsNetwork() {
+	private static BayesianNetwork politicsNetwork() {
 		RandVar b = bool("B"), m = bool("M"), i = bool("I"), g = bool("G"), j = bool("J");
 		double[][] cpt = politics();
 		FiniteNode nb = new FullCPTNode(b, cpt[0]);
@@ -184,18 +205,63 @@ public class Exercises14Test {
 		// P(J | b, i, m) agrees between enumeration and elimination
 		double pj = ask(bn, j, is(b, true), is(i, true), is(m, true))[0];
 		Assert.assertEquals(cpt[3][0] * cpt[4][0], pj, DELTA);
+		return bn;
+	}
+
+	private static RandomVariable politicsVar(BayesianNetwork bn, String name) {
+		for (RandomVariable v : bn.getVariablesInTopologicalOrder())
+			if (v.getName().equals(name))
+				return v;
+		throw new IllegalArgumentException(name);
 	}
 
 	// 14-Probabilistic-Reasoning/ex_16
 	@Test
 	public void testCh14Ex16() {
-		politicsNetwork();
+		BayesianNetwork bn = politicsNetwork();
+		RandomVariable b = politicsVar(bn, "B"), m = politicsVar(bn, "M"), i = politicsVar(bn, "I"),
+				g = politicsVar(bn, "G"), j = politicsVar(bn, "J");
+		// as in the community answer
+		Assert.assertEquals(0.2916, joint(bn, b, i, m, g, j)[0b00100], DELTA);
+		Assert.assertEquals(0.81, ask(bn, j, is(b, true), is(i, true), is(m, true))[0], DELTA);
+		// (a)(ii) holds, (a)(i) does not, and G is independent of B and M given not I
+		boolean[][] gi = { { true, true }, { false, true }, { false, false } }; // g with not i has probability 0
+		for (boolean[] row : gi)
+			Assert.assertEquals(ask(bn, j, is(g, row[0]))[0], ask(bn, j, is(g, row[0]), is(i, row[1]))[0], DELTA);
+		double pi = ask(bn, i)[0];
+		Assert.assertNotEquals(0.9 * pi * 0.1, joint(bn, b, i, m)[0], 1e-6);
+		for (boolean bv : new boolean[] { true, false })
+			for (boolean mv : new boolean[] { true, false })
+				Assert.assertEquals(0, ask(bn, g, is(b, bv), is(i, false), is(m, mv))[0], 0);
 	}
 
 	// 14-Probabilistic-Reasoning/ex_17
 	@Test
 	public void testCh14Ex17() {
-		politicsNetwork();
+		BayesianNetwork bn = politicsNetwork();
+		RandomVariable b = politicsVar(bn, "B"), m = politicsVar(bn, "M"), i = politicsVar(bn, "I"),
+				g = politicsVar(bn, "G"), j = politicsVar(bn, "J");
+		// as in the community answer: 0 and 0.81, and G independent of B and M given not I
+		Assert.assertEquals(0, joint(bn, b, i, m, g, j)[0b00010], 0);
+		Assert.assertEquals(0.81, ask(bn, j, is(b, true), is(i, true), is(m, true))[0], DELTA);
+		for (boolean bv : new boolean[] { true, false })
+			for (boolean mv : new boolean[] { true, false })
+				Assert.assertEquals(0, ask(bn, g, is(b, bv), is(i, false), is(m, mv))[0], 0);
+	}
+
+	/** Enumeration that counts its CPT lookups, one per call of P(y | parents(Y)). */
+	private static class CountingEnumeration extends EnumerationAsk {
+		int lookups = 0;
+
+		@Override
+		protected double enumerateAll(List<RandomVariable> vars, ObservedEvidence e) {
+			if (!vars.isEmpty()) {
+				RandomVariable y = vars.get(0);
+				lookups += e.containsValue(y) ? 1
+						: ((aima.core.probability.domain.FiniteDomain) y.getDomain()).getPossibleValues().size();
+			}
+			return super.enumerateAll(vars, e);
+		}
 	}
 
 	// 14-Probabilistic-Reasoning/ex_18
@@ -205,6 +271,26 @@ public class Exercises14Test {
 		double[] p = ask(bn, ExampleRV.BURGLARY_RV, is(ExampleRV.JOHN_CALLS_RV, true),
 				is(ExampleRV.MARY_CALLS_RV, true));
 		Assert.assertEquals(0.284, p[0], 0.001);
+		// as in the community answer: CPT lookups of enumeration, 30 on the burglary network and
+		// 3 2^(n - 1) - 2 on the chain X1 -> ... -> Xn queried for X1 given Xn
+		CountingEnumeration counting = new CountingEnumeration();
+		counting.ask(new RandomVariable[] { ExampleRV.BURGLARY_RV },
+				new AssignmentProposition[] { is(ExampleRV.JOHN_CALLS_RV, true), is(ExampleRV.MARY_CALLS_RV, true) }, bn);
+		Assert.assertEquals(30, counting.lookups);
+		int[] expected = { 22, 46, 94, 190, 382, 766 };
+		for (int n = 4; n < 10; n++) {
+			RandVar[] xs = new RandVar[n];
+			FiniteNode[] nodes = new FiniteNode[n];
+			for (int i = 0; i < n; i++) {
+				xs[i] = bool("X" + (i + 1));
+				nodes[i] = i == 0 ? root(xs[0], 0.4) : node(xs[i], v -> v[0] ? 0.7 : 0.2, nodes[i - 1]);
+			}
+			counting = new CountingEnumeration();
+			counting.ask(new RandomVariable[] { xs[0] }, new AssignmentProposition[] { is(xs[n - 1], true) },
+					new BayesNet(nodes[0]));
+			Assert.assertEquals(3 * (1 << (n - 1)) - 2, counting.lookups);
+			Assert.assertEquals(expected[n - 4], counting.lookups);
+		}
 	}
 
 	// 14-Probabilistic-Reasoning/ex_21
@@ -244,6 +330,13 @@ public class Exercises14Test {
 		}
 		double rain = pi[0] + pi[2];
 		Assert.assertEquals(ask(bn, r, is(s, true), is(w, true))[0], rain, 1e-9);
+		// as in the community answer
+		double[][] expected = { { 0.6296, 0.0926, 0.2778, 0 }, { 0.4074, 0.1164, 0, 0.4762 },
+				{ 0.2222, 0, 0.3856, 0.3922 }, { 0, 0.0238, 0.1078, 0.8683 } };
+		for (int i = 0; i < 4; i++)
+			Assert.assertArrayEquals(expected[i], q[i], 1e-4);
+		Assert.assertArrayEquals(new double[] { 0.1424, 0.0324, 0.1780, 0.6472 }, pi, 1e-4);
+		Assert.assertEquals(0.3204, rain, 5e-5);
 	}
 
 	// ---- partial exercises ----
@@ -276,6 +369,21 @@ public class Exercises14Test {
 		// M1 = 1 and M2 = 3 together are impossible unless N = 2 (a miscount each way)
 		for (int n = 0; n < 3; n++)
 			Assert.assertEquals(n == 1, cpt[n * 5 + 1] * cpt[n * 5 + 3] > 0);
+		// as in the community answer: the table of P(M1 | N), with e/2 for each direction of error
+		double e = 0.1, f = 0.05;
+		double[] table = { f + e / 2 * (1 - f), (1 - e) * (1 - f), e / 2 * (1 - f), 0, 0,
+				f, e / 2 * (1 - f), (1 - e) * (1 - f), e / 2 * (1 - f), 0,
+				f, 0, e / 2 * (1 - f), (1 - e) * (1 - f), e / 2 * (1 - f) };
+		Assert.assertArrayEquals(table, telescopeCpt(e / 2, f), 1e-12);
+		// as in the community answer: the numbers of stars compatible with M1 = 1 and M2 = 3, where
+		// out of focus one sees 0 stars up to 3 of them and at most n - 3 beyond
+		java.util.function.BiPredicate<Integer, Integer> possible = (s, m) -> Math.abs(m - s) <= 1
+				|| (s <= 3 ? m == 0 : m <= s - 3);
+		List<Integer> compatible = new ArrayList<>();
+		for (int s = 0; s < 11; s++)
+			if (possible.test(s, 1) && possible.test(s, 3))
+				compatible.add(s);
+		Assert.assertEquals(Arrays.asList(2, 4, 6, 7, 8, 9, 10), compatible);
 	}
 
 	// ---- parity with the other ports ----
@@ -352,6 +460,9 @@ public class Exercises14Test {
 			Assert.assertArrayEquals(joint(net, u, v, w, x, y), joint(reversed, u, v, w, x, y), 1e-12);
 			// the reversal does not reduce the number of parameters
 			Assert.assertTrue(parameters(reversed) >= parameters(net));
+			// as in the community answer: 15 and 27 parameters, one per row of each boolean CPT
+			Assert.assertEquals(15, parameters(net) / 2);
+			Assert.assertEquals(27, parameters(reversed) / 2);
 		}
 	}
 
@@ -369,6 +480,14 @@ public class Exercises14Test {
 		// the equilibrium of the map
 		double q = 0.5;
 		Assert.assertEquals(0.5, q * q * (1 - m) + 2 * q * (1 - q) * 0.5 + (1 - q) * (1 - q) * m, 1e-12);
+		// as in the community answer
+		double[][] rounded = { { 0.1, 0.14 }, { 0.5, 0.5 }, { 0.8, 0.77 } };
+		for (double[] row : rounded) {
+			RandVar gf = bool("Gf"), gm = bool("Gm"), gc = bool("Gc");
+			FiniteNode f = root(gf, row[0]), mo = root(gm, row[0]);
+			node(gc, b -> 0.5 * (b[0] ? 1 - m : m) + 0.5 * (b[1] ? 1 - m : m), f, mo);
+			Assert.assertEquals(row[1], ask(new BayesNet(f, mo), gc)[0], 0.005);
+		}
 	}
 
 	// 14-Probabilistic-Reasoning/ex_10
@@ -413,6 +532,15 @@ public class Exercises14Test {
 					AssignmentProposition[] evidence = ev.toArray(new AssignmentProposition[0]);
 					Assert.assertEquals(ask(noisy, causes[q], evidence)[0], ask(det, causes[q], evidence)[0], 1e-12);
 				}
+		// as in the community answer: inhibitor roots I_C and deterministic E_C = C and not I_C
+		for (int mask = 0; mask < 8; mask++) {
+			AssignmentProposition[] e = new AssignmentProposition[3];
+			for (int i = 0; i < 3; i++)
+				e[i] = is(causes[i], (mask >> i & 1) == 0);
+			Assert.assertEquals(ask(noisy, fever, e)[0], ask(det, fever, e)[0], 1e-12);
+		}
+		Assert.assertEquals(0.88, ask(det, fever, is(causes[0], true), is(causes[1], true), is(causes[2], false))[0],
+				1e-12);
 	}
 
 	// 14-Probabilistic-Reasoning/ex_11
@@ -429,6 +557,9 @@ public class Exercises14Test {
 		Assert.assertEquals(s1 * s1, cov(xs, xs), 0.15);
 		Assert.assertEquals(a * s1 * s1, cov(xs, ys), 0.1);
 		Assert.assertEquals(a * a * s1 * s1 + s2 * s2, cov(ys, ys), 0.1);
+		// as in the community answer
+		Assert.assertArrayEquals(new double[] { 4, 2, 2, 2 },
+				new double[] { s1 * s1, a * s1 * s1, a * s1 * s1, a * a * s1 * s1 + s2 * s2 }, 0);
 	}
 
 	private static double cov(double[] p, double[] q) {
@@ -442,16 +573,25 @@ public class Exercises14Test {
 	@Test
 	public void testCh14Ex13() {
 		double x = 0.95, y = 0.4;
+		double high = 0.1 * (1 - 0.3) * x, normal = 0.9 * (1 - 0.05) * (1 - x);
+		Assert.assertEquals(high / (high + normal), gauge(0.1, 0.3, 0.05, x, y), 1e-12);
+		// as in the community answer: y does not appear in the posterior
+		high = 0.05 * 0.7 * x;
+		normal = 0.95 * 0.99 * (1 - x);
+		Assert.assertEquals(high / (high + normal), gauge(0.05, 0.3, 0.01, x, y), 1e-12);
+		Assert.assertEquals(high / (high + normal), gauge(0.05, 0.3, 0.01, x, 0.9), 1e-12);
+	}
+
+	/** P(T | alarm, gauge and alarm working) on the nuclear power station network of exercise 14.13. */
+	private static double gauge(double pt, double faultyIfHigh, double faultyIfNormal, double x, double y) {
 		RandVar t = bool("T"), fg = bool("FG"), fa = bool("FA"), g = bool("G"), alarm = bool("A");
-		FiniteNode nt = root(t, 0.1), nfa = root(fa, 0.02);
-		FiniteNode nfg = node(fg, v -> v[0] ? 0.3 : 0.05, nt);
+		FiniteNode nt = root(t, pt), nfa = root(fa, 0.02);
+		FiniteNode nfg = node(fg, v -> v[0] ? faultyIfHigh : faultyIfNormal, nt);
 		// the gauge reads high correctly with probability x, or y when it is faulty
 		FiniteNode ng = node(g, v -> v[0] ? (v[1] ? y : x) : 1 - (v[1] ? y : x), nt, nfg);
 		node(alarm, v -> !v[1] && v[0] ? 1 : 0, ng, nfa);
 		BayesianNetwork net = new BayesNet(nt, nfa);
-		double p = ask(net, t, is(alarm, true), is(fa, false), is(fg, false))[0];
-		double high = 0.1 * (1 - 0.3) * x, normal = 0.9 * (1 - 0.05) * (1 - x);
-		Assert.assertEquals(high / (high + normal), p, 1e-12);
+		return ask(net, t, is(alarm, true), is(fa, false), is(fg, false))[0];
 	}
 
 	// 14-Probabilistic-Reasoning/ex_19
@@ -460,7 +600,17 @@ public class Exercises14Test {
 		String[][][] instances = { { { "A", "B", "~C" }, { "~A", "C", "D" }, { "B", "~D", "C" } },
 				{ { "A", "A", "A" }, { "~A", "~A", "~A" }, { "B", "C", "D" } },
 				{ { "A", "B", "C" }, { "~A", "~B", "C" }, { "A", "~B", "~C" }, { "~A", "B", "~C" } } };
-		for (String[][] clauses : instances) {
+		for (String[][] clauses : instances)
+			satisfiability(clauses);
+		// as in the community answer: (X1 or X2 or not X3) and (not X1 or X2 or X3) has 12 models over
+		// X0..X3, here 6 over the X1..X3 that occur in it
+		Assert.assertEquals(12.0 / 16, satisfiability(new String[][] { { "X1", "X2", "~X3" }, { "~X1", "X2", "X3" } }),
+				1e-12);
+	}
+
+	/** P(all clauses true) of the network with a root per symbol, checked against the count of the models. */
+	private static double satisfiability(String[][] clauses) {
+		{
 			java.util.TreeSet<String> symbolSet = new java.util.TreeSet<>();
 			for (String[] c : clauses)
 				for (String l : c)
@@ -501,6 +651,7 @@ public class Exercises14Test {
 				models += all ? 1 : 0;
 			}
 			Assert.assertEquals(models, ps * Math.pow(2, symbols.size()), 1e-9);
+			return ps;
 		}
 	}
 
@@ -513,26 +664,9 @@ public class Exercises14Test {
 		double[] cdf = new double[n];
 		for (int i = 0; i < n; i++)
 			cdf[i] = (i > 0 ? cdf[i - 1] : 0) + p[i];
-		// the alias table of Vose
 		double[] prob = new double[n];
 		int[] alias = new int[n];
-		java.util.ArrayDeque<Integer> small = new java.util.ArrayDeque<>(), large = new java.util.ArrayDeque<>();
-		double[] scaled = new double[n];
-		for (int i = 0; i < n; i++) {
-			scaled[i] = p[i] * n;
-			(scaled[i] < 1 ? small : large).add(i);
-		}
-		while (!small.isEmpty() && !large.isEmpty()) {
-			int s = small.poll(), l = large.poll();
-			prob[s] = scaled[s];
-			alias[s] = l;
-			scaled[l] -= 1 - scaled[s];
-			(scaled[l] < 1 ? small : large).add(l);
-		}
-		for (int i : large)
-			prob[i] = 1;
-		for (int i : small)
-			prob[i] = 1;
+		aliasTable(p, prob, alias);
 		for (int method = 0; method < 2; method++) {
 			int[] counts = new int[n];
 			for (int t = 0; t < 40000; t++) {
@@ -554,6 +688,35 @@ public class Exercises14Test {
 			for (int i = 0; i < n; i++)
 				Assert.assertEquals(p[i], counts[i] / 40000.0, 0.015);
 		}
+		// as in the community answer
+		prob = new double[4];
+		alias = new int[4];
+		aliasTable(new double[] { 0.1, 0.4, 0.2, 0.3 }, prob, alias);
+		Assert.assertArrayEquals(new double[] { 0.4, 1.0, 0.8, 0.4 }, prob, 1e-12);
+		Assert.assertArrayEquals(new int[] { 3, 1, 3, 1 }, alias);
+	}
+
+	/** The alias table of Vose, with the small and the large columns taken last in, first out. */
+	private static void aliasTable(double[] p, double[] prob, int[] alias) {
+		int n = p.length;
+		java.util.ArrayDeque<Integer> small = new java.util.ArrayDeque<>(), large = new java.util.ArrayDeque<>();
+		double[] scaled = new double[n];
+		for (int i = 0; i < n; i++) {
+			scaled[i] = p[i] * n;
+			alias[i] = i;
+			(scaled[i] < 1 ? small : large).push(i);
+		}
+		while (!small.isEmpty() && !large.isEmpty()) {
+			int s = small.pop(), l = large.pop();
+			prob[s] = scaled[s];
+			alias[s] = l;
+			scaled[l] -= 1 - scaled[s];
+			(scaled[l] < 1 ? small : large).push(l);
+		}
+		for (int i : large)
+			prob[i] = 1;
+		for (int i : small)
+			prob[i] = 1;
 	}
 
 	// 14-Probabilistic-Reasoning/ex_24
@@ -585,5 +748,67 @@ public class Exercises14Test {
 				.getValues();
 		for (int i = 0; i < 3; i++)
 			Assert.assertEquals(exact[i], gibbs[i], 0.03);
+		// as in the community answer: its table of P(win | d), with P(loss | d) = P(win | -d)
+		double[] win = { 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85 }; // d = -3..3
+		for (int x = 0; x < 4; x++)
+			for (int y = 0; y < 4; y++) {
+				table[(x * 4 + y) * 3] = win[x - y + 3];
+				table[(x * 4 + y) * 3 + 1] = 1 - win[x - y + 3] - win[y - x + 3];
+				table[(x * 4 + y) * 3 + 2] = win[y - x + 3];
+			}
+		na = new FullCPTNode(qa, prior);
+		nb = new FullCPTNode(qb, prior);
+		nc = new FullCPTNode(qc, prior);
+		new FullCPTNode(ab, table, na, nb);
+		new FullCPTNode(ac, table, na, nc);
+		new FullCPTNode(bc, table, nb, nc);
+		net = new BayesNet(na, nb, nc);
+		Assert.assertArrayEquals(new double[] { 0.290, 0.251, 0.460 }, ask(net, bc, e), 5e-4);
+		double[] means = new double[3];
+		RandVar[] teams = { qa, qb, qc };
+		for (int t = 0; t < 3; t++) {
+			double[] post = ask(net, teams[t], e);
+			for (int k = 0; k < 4; k++)
+				means[t] += k * post[k];
+		}
+		Assert.assertArrayEquals(new double[] { 1.94, 1.02, 1.61 }, means, 0.005);
+	}
+
+	// 14-Probabilistic-Reasoning/ex_9
+	@Test
+	public void testCh14Ex09() {
+		RandVar icy = bool("IcyWeather"), gas = bool("Gas"), battery = bool("Battery"), motor = bool("StarterMotor"),
+				radio = bool("Radio"), ignition = bool("Ignition"), starts = bool("Starts"), moves = bool("Moves");
+		FiniteNode nIcy = root(icy, 0.05), nGas = root(gas, 0.95);
+		FiniteNode nBattery = node(battery, v -> v[0] ? 0.80 : 0.95, nIcy);
+		FiniteNode nMotor = node(motor, v -> v[0] ? 0.90 : 0.98, nIcy);
+		node(radio, v -> v[0] ? 0.95 : 0, nBattery);
+		FiniteNode nIgnition = node(ignition, v -> v[0] ? 0.97 : 0, nBattery);
+		FiniteNode nStarts = node(starts, v -> v[0] && v[1] ? (v[2] ? 0.99 : 0.10) : 0, nIgnition, nGas, nMotor);
+		node(moves, v -> v[0] ? 0.90 : 0, nStarts);
+		BayesianNetwork net = new BayesNet(nIcy, nGas);
+		List<RandomVariable> vars = net.getVariablesInTopologicalOrder();
+		// as in the community answer
+		Assert.assertEquals(8, vars.size());
+		Assert.assertEquals(255, (1 << vars.size()) - 1);
+		int rows = 0;
+		for (RandomVariable v : vars)
+			rows += 1 << net.getNode(v).getParents().size();
+		// as in the community answer
+		Assert.assertEquals(20, rows);
+		// Starts is a noisy-AND with r = 0.99, q_Ignition = q_Gas = 0 and q_StarterMotor = 0.1 / 0.99
+		double r = 0.99;
+		double[] q = { 0, 0, 0.1 / 0.99 };
+		for (int mask = 0; mask < 8; mask++) {
+			boolean[] vs = new boolean[3];
+			double noisyAnd = r;
+			for (int i = 0; i < 3; i++) {
+				vs[i] = (mask >> i & 1) == 0;
+				if (!vs[i])
+					noisyAnd *= q[i];
+			}
+			Assert.assertEquals(noisyAnd,
+					ask(net, starts, is(ignition, vs[0]), is(gas, vs[1]), is(motor, vs[2]))[0], 1e-12);
+		}
 	}
 }
