@@ -10,6 +10,7 @@ import org.junit.Test;
 import aima.core.agent.Action;
 import aima.core.environment.eightpuzzle.EightPuzzleBoard;
 import aima.core.environment.eightpuzzle.EightPuzzleFunctions;
+import aima.core.search.framework.Node;
 
 /**
  * @author Ciaran O'Reilly
@@ -78,5 +79,23 @@ public class EightPuzzleFunctionsTest {
 		// swapping two tiles always changes the parity
 		Assert.assertFalse(EightPuzzleFunctions.isSolvable(
 				new EightPuzzleBoard(new int[] { 0, 2, 1, 3, 4, 5, 6, 7, 8 })));
+	}
+
+	// edge cases
+
+	@Test
+	public void testGoalState() {
+		EightPuzzleBoard goal = EightPuzzleFunctions.GOAL_STATE;
+		Assert.assertEquals(0.0, EightPuzzleFunctions.getManhattanDistance(new Node<>(goal)), 0.0);
+		Assert.assertEquals(0, EightPuzzleFunctions.getNumberOfMisplacedTiles(new Node<>(goal)));
+		Assert.assertTrue(EightPuzzleFunctions.isSolvable(goal));
+		// the gap in a corner can move in two directions only
+		Assert.assertEquals(2, EightPuzzleFunctions.getActions(goal).size());
+	}
+
+	@Test
+	public void testUnsolvableBoard() {
+		// two tiles swapped: odd number of inversions
+		Assert.assertFalse(EightPuzzleFunctions.isSolvable(new EightPuzzleBoard(new int[] { 0, 2, 1, 3, 4, 5, 6, 7, 8 })));
 	}
 }

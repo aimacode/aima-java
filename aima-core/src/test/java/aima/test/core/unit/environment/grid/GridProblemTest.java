@@ -51,4 +51,20 @@ public class GridProblemTest {
 		List<GridDirection> bfs = new BreadthFirstSearch<XYLocation, GridDirection>().findActions(problem).get();
 		Assert.assertEquals(3, bfs.size());
 	}
+
+	// edge cases
+
+	@Test
+	public void testStartIsGoal() {
+		GridProblem problem = new GridProblem(at(1, 1), at(1, 1), 3, 3, new ArrayList<>());
+		Assert.assertEquals(new ArrayList<GridDirection>(),
+				new BreadthFirstSearch<XYLocation, GridDirection>().findActions(problem).get());
+	}
+
+	@Test
+	public void testSingleCellGrid() {
+		GridProblem problem = new GridProblem(at(0, 0), at(0, 0), 1, 1, new ArrayList<>());
+		Assert.assertTrue(problem.getActions(at(0, 0)).isEmpty());
+		Assert.assertFalse(problem.isPassable(at(1, 0)));
+	}
 }

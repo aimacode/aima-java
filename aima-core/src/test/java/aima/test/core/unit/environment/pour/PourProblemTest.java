@@ -38,4 +38,20 @@ public class PourProblemTest {
 		Assert.assertEquals(PourProblem.levels(3, 0),
 				problem.getResult(PourProblem.levels(3, 3), new PourAction(PourAction.Kind.DUMP, 1)));
 	}
+
+	// edge cases
+
+	@Test
+	public void testGoalAtTheStart() {
+		PourProblem problem = new PourProblem(new int[] { 4, 0 }, new int[] { 5, 3 }, Collections.singleton(4));
+		Assert.assertEquals(Collections.emptyList(),
+				new BreadthFirstSearch<List<Integer>, PourAction>().findActions(problem).get());
+	}
+
+	@Test
+	public void testUnreachableAmount() {
+		// with jugs of 2 and 4 only even amounts can be measured
+		PourProblem problem = new PourProblem(new int[] { 0, 0 }, new int[] { 2, 4 }, Collections.singleton(3));
+		Assert.assertFalse(new BreadthFirstSearch<List<Integer>, PourAction>().findActions(problem).isPresent());
+	}
 }

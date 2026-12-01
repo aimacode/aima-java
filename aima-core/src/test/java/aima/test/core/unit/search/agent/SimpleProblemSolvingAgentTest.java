@@ -68,4 +68,23 @@ public class SimpleProblemSolvingAgentTest {
 		// no goal is left, so the agent dies
 		Assert.assertFalse(agent.isAlive());
 	}
+
+	// edge cases
+
+	@Test
+	public void testNoGoalNoAction() {
+		LineAgent agent = new LineAgent();
+		Assert.assertFalse(agent.act(2).isPresent());
+		Assert.assertEquals(0, agent.searches);
+		Assert.assertFalse(agent.isAlive());
+	}
+
+	@Test
+	public void testGoalAlreadyReached() {
+		LineAgent agent = new LineAgent(2);
+		// the plan is empty: no move is needed for the goal
+		Optional<String> action = agent.act(2);
+		Assert.assertFalse(action.isPresent());
+		Assert.assertEquals(1, agent.searches);
+	}
 }

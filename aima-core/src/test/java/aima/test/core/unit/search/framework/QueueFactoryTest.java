@@ -65,4 +65,22 @@ public class QueueFactoryTest {
 		Assert.assertEquals(Arrays.asList(1, 3), drain(queue));
 		Assert.assertFalse(queue.contains(3));
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptyQueues() {
+		Assert.assertNull(QueueFactory.<Integer>createFifoQueue().peek());
+		Assert.assertNull(QueueFactory.<Integer>createLifoQueue().poll());
+		Assert.assertTrue(drain(QueueFactory.createPriorityQueue(Comparator.<Integer>naturalOrder())).isEmpty());
+	}
+
+	@Test
+	public void testPriorityQueueWithEqualKeys() {
+		Queue<Integer> queue = QueueFactory.createPriorityQueue(Comparator.comparingInt(i -> i / 10));
+		queue.addAll(Arrays.asList(11, 12, 3));
+		Assert.assertEquals(Integer.valueOf(3), queue.remove());
+		// the two keys of 1 come out in some order, both of them
+		Assert.assertEquals(2, drain(queue).size());
+	}
 }
