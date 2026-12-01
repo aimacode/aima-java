@@ -212,4 +212,13 @@ public class LocalSearchVariantsTest {
 		Assert.assertEquals(0, none.getMetrics().getInt(RandomRestartHillClimbingSearch.METRIC_RESTARTS));
 		Assert.assertNull(none.getLastState());
 	}
+	@Test
+	public void testLocalBeamSearchWithABeamOfOne() {
+		// a beam of a single state follows the best successor, as hill climbing
+		// does on this problem without local maxima
+		GridProblem problem = new GridProblem(at(0, 0), at(3, 2), 4, 4, Collections.emptyList());
+		LocalBeamSearch<XYLocation, GridDirection> search = new LocalBeamSearch<>(n -> -problem.h(n), 1);
+		Assert.assertEquals(5, search.findActions(problem).get().size());
+		Assert.assertEquals(at(3, 2), search.getLastState());
+	}
 }
