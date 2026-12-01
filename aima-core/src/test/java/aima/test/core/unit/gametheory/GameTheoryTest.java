@@ -200,4 +200,44 @@ public class GameTheoryTest {
 		Assert.assertTrue(patient[0] > patient[1]);
 		Assert.assertEquals(1, patient[0] + patient[1], DELTA);
 	}
+
+	// edge cases
+
+	@Test
+	public void testOneByOneGame() {
+		double[][] p = { { 3 } };
+		Assert.assertEquals(Integer.valueOf(0), NormalFormGame.dominantStrategy(p, false));
+		Assert.assertEquals(Arrays.asList(new Pair<>(0, 0)), NormalFormGame.pureNashEquilibria(p, p));
+		Assert.assertEquals(3, NormalFormGame.solveZeroSumGame(p).getValue(), DELTA);
+	}
+
+	@Test
+	public void testZeroSumGameWithASaddlePoint() {
+		// row 1 guarantees 2, and column 0 keeps the row player to 2
+		double[][] p = { { 1, 5 }, { 2, 3 } };
+		NormalFormGame.ZeroSumSolution s = NormalFormGame.solveZeroSumGame(p);
+		Assert.assertEquals(2, s.getValue(), DELTA);
+		Assert.assertEquals(1.0, s.getRowStrategy()[1], DELTA);
+	}
+
+	@Test
+	public void testTiesAreNotStrictDominance() {
+		double[][] p = { { 1, 1 }, { 1, 1 } };
+		Assert.assertNull(NormalFormGame.dominantStrategy(p));
+		Assert.assertEquals(4, NormalFormGame.pureNashEquilibria(p, p).size());
+	}
+
+	@Test
+	public void testSinglePlayerCooperativeGame() {
+		CooperativeGame<Integer> game = new CooperativeGame<>(Arrays.asList(3), GameTheoryTest::gloves);
+		Assert.assertEquals(0.0, game.shapleyValue().get(3), DELTA);
+	}
+
+	@Test
+	public void testSingleBallot() {
+		List<List<String>> one = ballots(1, "c a b");
+		Assert.assertEquals("c", SocialChoice.pluralityWinner(one));
+		Assert.assertEquals("c", SocialChoice.bordaWinner(one));
+		Assert.assertEquals(Optional.of("c"), SocialChoice.condorcetWinner(one));
+	}
 }
