@@ -674,4 +674,168 @@ public class Exercises05Test {
 			Assert.assertTrue(pruned[0] <= full[0]);
 		}
 	}
+	// 5-Adversarial-Search/ex_2
+	@Test
+	public void testCh05Ex02() {
+		// the 8-puzzle as a two-player game: the states reachable from the goal, at their
+		// breadth-first distances
+		java.util.Map<String, Integer> distance = new java.util.HashMap<>();
+		java.util.ArrayDeque<String> frontier = new java.util.ArrayDeque<>();
+		distance.put("123456780", 0);
+		frontier.add("123456780");
+		while (!frontier.isEmpty()) {
+			String s = frontier.poll();
+			for (String n : puzzleNeighbours(s))
+				if (!distance.containsKey(n)) {
+					distance.put(n, distance.get(s) + 1);
+					frontier.add(n);
+				}
+		}
+		Assert.assertEquals(181440, distance.size()); // as in the community answer
+		Assert.assertEquals(32920473600L, (long) distance.size() * distance.size()); // as in the community answer
+		boolean bipartite = true, twoReachesThree = true;
+		for (java.util.Map.Entry<String, Integer> e : distance.entrySet()) {
+			boolean three = false;
+			for (String n : puzzleNeighbours(e.getKey())) {
+				bipartite &= Math.abs(distance.get(n) - e.getValue()) == 1;
+				three |= distance.get(n) == 3;
+			}
+			twoReachesThree &= e.getValue() != 2 || three;
+		}
+		Assert.assertTrue(bipartite); // as in the community answer
+		Assert.assertTrue(twoReachesThree); // as in the community answer
+	}
+
+	/** The states of the 8-puzzle one move away, the blank written 0. */
+	private static List<String> puzzleNeighbours(String s) {
+		List<String> out = new ArrayList<>();
+		int gap = s.indexOf('0');
+		for (int n : new int[] { gap - 3, gap + 3, gap % 3 > 0 ? gap - 1 : -1, gap % 3 < 2 ? gap + 1 : -1 })
+			if (n >= 0 && n < 9) {
+				char[] c = s.toCharArray();
+				c[gap] = c[n];
+				c[n] = '0';
+				out.add(new String(c));
+			}
+		return out;
+	}
+
+	/**
+	 * A uniform game tree of branching b and depth m, with random leaf values, whose
+	 * moves are listed best first for the player to move; the leaves evaluated are counted.
+	 */
+	private static class OrderedTree implements Game<List<Integer>, Integer, String> {
+		final int b, m;
+		int leaves = 0;
+		final java.util.Map<List<Integer>, Double> value = new java.util.HashMap<>();
+		final java.util.Map<List<Integer>, List<Integer>> order = new java.util.HashMap<>();
+
+		OrderedTree(int b, int m, Random random) {
+			this.b = b;
+			this.m = m;
+			build(new ArrayList<>(), random);
+		}
+
+		private double build(List<Integer> path, Random random) {
+			if (path.size() == m) {
+				value.put(path, random.nextDouble());
+				return value.get(path);
+			}
+			double[] values = new double[b];
+			List<Integer> moves = new ArrayList<>();
+			for (int i = 0; i < b; i++) {
+				List<Integer> child = new ArrayList<>(path);
+				child.add(i);
+				values[i] = build(child, random);
+				moves.add(i);
+			}
+			boolean max = path.size() % 2 == 0;
+			moves.sort((i, j) -> max ? Double.compare(values[j], values[i]) : Double.compare(values[i], values[j]));
+			value.put(path, values[moves.get(0)]);
+			order.put(path, moves);
+			return values[moves.get(0)];
+		}
+
+		@Override
+		public List<Integer> getInitialState() {
+			return new ArrayList<>();
+		}
+
+		@Override
+		public String[] getPlayers() {
+			return new String[] { "MAX", "MIN" };
+		}
+
+		@Override
+		public String getPlayer(List<Integer> state) {
+			return state.size() % 2 == 0 ? "MAX" : "MIN";
+		}
+
+		@Override
+		public List<Integer> getActions(List<Integer> state) {
+			return state.size() < m ? order.get(state) : Collections.emptyList();
+		}
+
+		@Override
+		public List<Integer> getResult(List<Integer> state, Integer move) {
+			List<Integer> child = new ArrayList<>(state);
+			child.add(move);
+			return child;
+		}
+
+		@Override
+		public boolean isTerminal(List<Integer> state) {
+			return state.size() == m;
+		}
+
+		@Override
+		public double getUtility(List<Integer> state, String player) {
+			leaves++;
+			return player.equals("MAX") ? value.get(state) : -value.get(state);
+		}
+	}
+
+	// 5-Adversarial-Search/ex_15
+	@Test
+	public void testCh05Ex15() {
+		// as in the community answer: with perfect move ordering alpha-beta examines
+		// b^ceil(m/2) + b^floor(m/2) - 1 leaves of a uniform tree of branching b and depth m
+		int[][] sizes = { { 2, 3 }, { 3, 4 }, { 3, 5 }, { 4, 4 }, { 2, 8 } };
+		for (int[] bm : sizes) {
+			OrderedTree tree = new OrderedTree(bm[0], bm[1], new Random(bm[0] * 10 + bm[1]));
+			Integer move = AlphaBetaSearch.createFor(tree).makeDecision(tree.getInitialState());
+			Assert.assertEquals(tree.value.get(tree.getInitialState()), tree.value.get(Collections.singletonList(move)));
+			Assert.assertEquals((int) (Math.pow(bm[0], (bm[1] + 1) / 2) + Math.pow(bm[0], bm[1] / 2) - 1), tree.leaves);
+		}
+	}
+
+	// 5-Adversarial-Search/ex_16
+	@Test
+	public void testCh05Ex16() {
+		// as in the community answer: 16-byte entries in 1 GB, the nodes searched in three
+		// minutes, and the evaluations made in the time of a disk seek
+		long entries = (1L << 30) / 16;
+		Assert.assertEquals(1L << 26, entries);
+		Assert.assertEquals(6.7, Math.round(entries / 1e7 * 10) / 10.0, 0.0);
+		long nodes = 5_000_000L * 180;
+		Assert.assertEquals(900_000_000L, nodes);
+		Assert.assertEquals(13, Math.round((double) nodes / entries));
+		Assert.assertEquals(5e4, 10e-3 * 5_000_000, 1e-6);
+		Assert.assertEquals(500, Math.round(0.1e-3 * 5_000_000));
+	}
+
+	// 5-Adversarial-Search/ex_17
+	@Test
+	public void testCh05Ex17() {
+		// as in the community answer: 16-byte entries in 2 GB, the nodes searched in three
+		// minutes, and the evaluations made in the time of a disk seek
+		long entries = (1L << 31) / 16;
+		Assert.assertEquals(1L << 27, entries);
+		Assert.assertEquals(1.34, Math.round(entries / 1e8 * 100) / 100.0, 0.0);
+		long nodes = 10_000_000L * 180;
+		Assert.assertEquals(1_800_000_000L, nodes);
+		Assert.assertEquals(13, Math.round((double) nodes / entries));
+		Assert.assertEquals(1e5, 10e-3 * 10_000_000, 1e-6);
+		Assert.assertEquals(1000, Math.round(0.1e-3 * 10_000_000));
+	}
 }
