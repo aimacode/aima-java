@@ -83,4 +83,17 @@ public class QueueFactoryTest {
 		// the two keys of 1 come out in some order, both of them
 		Assert.assertEquals(2, drain(queue).size());
 	}
+	@Test
+	public void testASingleElementLeavesTheQueuesEmpty() {
+		List<Queue<String>> queues = Arrays.asList(QueueFactory.createFifoQueue(), QueueFactory.createLifoQueue(),
+				QueueFactory.createFifoQueueNoDuplicates(),
+				QueueFactory.createPriorityQueue(Comparator.<String>naturalOrder()));
+		for (Queue<String> queue : queues) {
+			queue.add("only");
+			Assert.assertEquals(1, queue.size());
+			Assert.assertEquals("only", queue.peek());
+			Assert.assertEquals("only", queue.remove());
+			Assert.assertTrue(queue.isEmpty());
+		}
+	}
 }

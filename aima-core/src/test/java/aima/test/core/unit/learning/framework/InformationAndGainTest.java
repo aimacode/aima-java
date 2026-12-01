@@ -59,4 +59,19 @@ public class InformationAndGainTest {
 		gain = ds.calculateGainFor("type");
 		Assert.assertEquals(0.0, gain, 0.001);
 	}
+	@Test
+	public void testInformationAndGainOfNoExamplesAndOfASingleExample() throws Exception {
+		DataSet all = DataSetFactory.getRestaurantDataSet();
+		// no examples: no uncertainty about the target, and no gain
+		DataSet none = all.emptyDataSet();
+		Assert.assertEquals(0.0, none.getInformationFor(), 0.0);
+		Assert.assertEquals(0.0, none.calculateGainFor("patrons"), 0.0);
+		Assert.assertTrue(none.splitByAttribute("patrons").isEmpty());
+		// a single example: its class is certain, and no attribute gains
+		DataSet one = all.emptyDataSet();
+		one.add(all.getExample(0));
+		Assert.assertEquals(0.0, one.getInformationFor(), 0.0);
+		Assert.assertEquals(0.0, one.calculateGainFor("patrons"), 0.0);
+		Assert.assertEquals(1, one.splitByAttribute("patrons").size());
+	}
 }
