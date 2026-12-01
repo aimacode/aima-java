@@ -37,6 +37,10 @@ import aima.core.search.nondeterministic.NondeterministicProblem;
 import aima.core.search.online.LRTAStarAgent;
 import aima.core.search.online.OnlineDFSAgent;
 import aima.core.agent.impl.DynamicAction;
+import aima.core.environment.polygonworld.ConvexPolygon;
+import aima.core.environment.polygonworld.Point;
+import aima.core.environment.polygonworld.PolygonNavigationAgent;
+import aima.core.environment.polygonworld.PolygonWorld;
 
 /**
  * Tests for the exercises of chapter 4 (Beyond Classical Search).
@@ -532,5 +536,93 @@ public class Exercises04Test {
 		for (String a : out)
 			p = planeMove(p, a);
 		Assert.assertEquals(Arrays.asList(1, -1), p);
+	}
+
+	// The world of exercise 3.9, with the goal in the top right corner.
+	private static final double[][][] POLYGONS = { { { 2, 1 }, { 4, 1 }, { 4, 4 }, { 2, 4 } },
+			{ { 5, 2 }, { 7, 3 }, { 6, 6 } }, { { 1, 5 }, { 3, 5 }, { 3, 7 }, { 1, 7 } } };
+	private static final Point GOAL412 = new Point(8, 7);
+
+	private static List<ConvexPolygon> polygons() {
+		List<ConvexPolygon> obstacles = new ArrayList<>();
+		for (double[][] polygon : POLYGONS) {
+			List<Point> vertices = new ArrayList<>();
+			for (double[] v : polygon)
+				vertices.add(new Point(v[0], v[1]));
+			obstacles.add(new ConvexPolygon(vertices));
+		}
+		return obstacles;
+	}
+
+	/**
+	 * Runs the agent until it has reached the goal 20 times: the world, the agent
+	 * and, per episode, the start and the distance travelled.
+	 */
+	private static Object[] navigate(double error, PolygonNavigationAgent.Recovery recovery, long seed) {
+		PolygonWorld world = new PolygonWorld(polygons(), GOAL412, 10, 10, error, new Random(seed));
+		PolygonNavigationAgent agent = new PolygonNavigationAgent(world.getObstacles(), GOAL412, recovery);
+		world.addAgent(agent);
+		List<Object[]> runs = new ArrayList<>();
+		Point start = world.getLocation(agent);
+		double travelled = 0;
+		for (int step = 0; step < 1000 && world.getGoalsReached() < 20; step++) {
+			int goals = world.getGoalsReached();
+			world.step();
+			if (world.getGoalsReached() > goals) {
+				runs.add(new Object[] { start, world.getDistance() - travelled });
+				start = world.getLocation(agent);
+				travelled = world.getDistance();
+			}
+		}
+		return new Object[] { world, agent, runs };
+	}
+
+	// 4-Beyond-Classical-Search/ex_12
+	@SuppressWarnings("unchecked")
+	@Test
+	public void testCh04Ex12() {
+		Object[] r = navigate(0, PolygonNavigationAgent.Recovery.REPLAN, 12);
+		PolygonWorld world = (PolygonWorld) r[0];
+		PolygonNavigationAgent agent = (PolygonNavigationAgent) r[1];
+		List<Object[]> runs = (List<Object[]>) r[2];
+		Assert.assertEquals(20, world.getGoalsReached());
+		Assert.assertEquals(20, runs.size());
+		Assert.assertEquals(1000 * 20 - world.getDistance(), world.getPerformanceMeasure(agent), 1e-6);
+		// each run is a shortest path from where the agent landed
+		for (Object[] run : runs) {
+			Point start = (Point) run[0];
+			double best = 0;
+			Point p = start;
+			for (Point q : PolygonNavigationAgent.shortestPath(start, GOAL412, world.getObstacles())) {
+				best += p.distance(q);
+				p = q;
+			}
+			Assert.assertEquals(best, (Double) run[1], 1e-6);
+			Assert.assertTrue((Double) run[1] >= start.distance(GOAL412) - 1e-9);
+		}
+		// with motion errors every recovery scheme still reaches the goal every time
+		java.util.Map<PolygonNavigationAgent.Recovery, Double> totals = new java.util.EnumMap<>(
+				PolygonNavigationAgent.Recovery.class);
+		for (PolygonNavigationAgent.Recovery recovery : PolygonNavigationAgent.Recovery.values()) {
+			double total = 0;
+			int runsWithTwoErrors = 0;
+			for (long seed = 0; seed < 10; seed++) {
+				r = navigate(0.3, recovery, seed);
+				world = (PolygonWorld) r[0];
+				agent = (PolygonNavigationAgent) r[1];
+				Assert.assertEquals(20, world.getGoalsReached());
+				Assert.assertEquals(1000 * 20 - world.getDistance(), world.getPerformanceMeasure(agent), 1e-6);
+				total += world.getDistance();
+				for (String episode : String.join(" ", agent.getLog()).split("at the goal"))
+					if (episode.split("motion error", -1).length - 1 >= 2)
+						runsWithTwoErrors++;
+			}
+			// the agent overcomes two motion errors in a run
+			Assert.assertTrue(runsWithTwoErrors > 0);
+			totals.put(recovery, total);
+		}
+		// going back to where the error happened costs more than replanning from where one is
+		Assert.assertTrue(totals.toString(),
+				totals.get(PolygonNavigationAgent.Recovery.REPLAN) < totals.get(PolygonNavigationAgent.Recovery.BACK));
 	}
 }

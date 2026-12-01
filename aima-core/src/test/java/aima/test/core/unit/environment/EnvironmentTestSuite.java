@@ -1,6 +1,7 @@
 package aima.test.core.unit.environment;
 
 import aima.test.core.unit.environment.grid.GridProblemTest;
+import aima.test.core.unit.environment.polygonworld.PolygonWorldTest;
 import aima.test.core.unit.environment.pour.PourProblemTest;
 import aima.test.core.unit.environment.tsp.TravelingSalesmanProblemTest;
 import org.junit.runner.RunWith;
@@ -42,7 +43,8 @@ import aima.test.core.unit.environment.xyenv.XYEnvironmentTest;
 		VacuumEnvironmentTest.class, HybridWumpusAgentTest.class, 
 		WumpusFunctionsTest.class,
 		WumpusKnowledgeBaseTest.class, XYEnvironmentTest.class,
-		GridProblemTest.class, PourProblemTest.class, TravelingSalesmanProblemTest.class })
+		GridProblemTest.class, PourProblemTest.class, TravelingSalesmanProblemTest.class,
+		PolygonWorldTest.class })
 /**
  * @author Ciaran O'Reilly
  */
