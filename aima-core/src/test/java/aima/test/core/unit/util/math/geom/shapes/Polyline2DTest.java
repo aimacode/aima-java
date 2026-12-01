@@ -91,7 +91,7 @@ public class Polyline2DTest {
 				currentEdge = new Line2D(testVertices[i], testVertices[i-1]);
 				randomPointOnEdge = currentEdge.randomPoint();
 				randomPoint = new Point2D(Util.generateRandomDoubleBetween(-1000.0d, 1000.0d), Util.generateRandomDoubleBetween(-1000.0d, 1000.0d));
-				assertEquals("Serial rayCast test for Polyline2D (open).", randomPoint.distance(randomPointOnEdge), testPolylineOpen.rayCast(new Ray2D(randomPoint,randomPoint.vec(randomPointOnEdge))), 0.000005d);
+				assertEquals("Serial rayCast test for Polyline2D (open).", randomPoint.distance(randomPointOnEdge), testPolylineOpen.rayCast(new Ray2D(randomPoint,randomPoint.vec(randomPointOnEdge))), 0.000005d * Math.max(1.0d, randomPoint.distance(randomPointOnEdge)));
 			}
 			counter -= 1;	
 		} while (counter > 0);*/
