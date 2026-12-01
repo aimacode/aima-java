@@ -39,11 +39,11 @@ public class SimulatedAnnealingAndGeneticAlgorithmTest {
 
 	@Test
 	public void testSimulatedAnnealingStopsAtTemperatureZero() {
-		// with a limit of 0 the temperature is 0 at once: the initial state is
-		// returned only if it is a goal
+		// with a limit of 0 the temperature is 0 at once, and Figure 4.5 returns
+		// current without a goal test: the initial state 0, which is not the goal 13
 		SimulatedAnnealingSearch<Integer, Integer> search = new SimulatedAnnealingSearch<>(
 				n -> Math.abs(n.getState() - 13), new Scheduler(1, 0.1, 0));
-		Assert.assertFalse(search.findState(lineProblem()).isPresent());
+		Assert.assertEquals(Optional.of(0), search.findState(lineProblem()));
 		Assert.assertEquals(0, (int) search.getLastState());
 	}
 

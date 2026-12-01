@@ -96,8 +96,10 @@ public class SimulatedAnnealingSearch<S, A> implements SearchForActions<S, A>, S
 	}
 
 	/**
-	 * Returns a node corresponding to a goal state or empty. Method {@link #getLastState()}
-	 * provides the last explored state if result is empty. Note that in this version, a minimum
+	 * Returns the node current when the temperature reaches 0, as Figure 4.5 does (whether or
+	 * not its state passes the goal test), and empty only when the search is cancelled before
+	 * that; method {@link #getLastState()} provides the last explored state in both cases. Note
+	 * that in this version, a minimum
 	 * is searched (two advantages: 1. The physical idea behind the algorithm becomes more visible.
 	 * 2. Heuristic functions can directly be used as energy functions, no need to change the sign
 	 * of the value).
@@ -115,10 +117,8 @@ public class SimulatedAnnealingSearch<S, A> implements SearchForActions<S, A>, S
 			timeStep++;
 			lastState = current.getState();
 			/// if temperature = 0 then return current
-			if (temperature == 0.0) {
-				lastState = current.getState();
-				return Optional.ofNullable(p.testSolution(current) ? current : null);
-			}
+			if (temperature == 0.0)
+				return Optional.of(current);
 
 			updateMetrics(temperature, getEnergy(current));
 			List<Node<S, A>> children = nodeFactory.getSuccessors(current, p);
