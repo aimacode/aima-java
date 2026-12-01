@@ -75,7 +75,9 @@ public class POMDPValueIteration<S, A> {
         int i = 0; // For maintaining tree depth
 
         // repeat until MAX-DIFFERENCE(U, U′) < ε(1 − γ) ⁄ γ
-        while (maxDifference(u, uDash) < maxError * (1 - pomdp.getDiscount()) / pomdp.getDiscount() || (i <= this.depth)) {
+        // (and at most maxDepth + 1 times, as the number of plans grows exponentially with their length)
+        while (i <= this.depth && (i == 0
+                || maxDifference(u, uDash) >= maxError * (1 - pomdp.getDiscount()) / pomdp.getDiscount())) {
             // U ← U′
             u = new HashMap<>(uDash);
             // the set of all plans consisting of an action and, for each possible next percept,
@@ -103,7 +105,8 @@ public class POMDPValueIteration<S, A> {
                     uDash.keySet()) {
                 List<A> newPlan = new ArrayList<>(plan);
                 List<Double> newUtilities = new ArrayList<>();
-                newPlan.add(action);
+                // the action comes first, then the plan of depth d-1
+                newPlan.add(0, action);
                 for (S currentState :
                         this.pomdp.states()) {
                     double planUtility = 0.0;
@@ -116,7 +119,7 @@ public class POMDPValueIteration<S, A> {
                                     actualState) * uDash.get(plan).
                                     get((new ArrayList<>(this.pomdp.states())).indexOf(actualState));
                         }
-                        planUtility = tempUtility * this.pomdp.transitionProbability(actualState,
+                        planUtility += tempUtility * this.pomdp.transitionProbability(actualState,
                                 currentState, action);
                     }
                     planUtility *= this.pomdp.getDiscount();
@@ -158,7 +161,7 @@ public class POMDPValueIteration<S, A> {
                 uDash.keySet()) {
             maxUtilTwo += Collections.max(uDash.get(plan));
         }
-        maxUtilTwo /= u.keySet().size();
+        maxUtilTwo /= uDash.keySet().size();
         return Math.abs(maxUtilOne - maxUtilTwo);
     }
 }
