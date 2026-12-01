@@ -18,6 +18,8 @@ import aima.core.util.Util;
  */
 public class AdaBoostLearner implements Learner {
 
+	private static final double EPSILON = 1.0e-10;
+
 	private List<Learner> learners;
 
 	private DataSet dataSet;
@@ -34,6 +36,17 @@ public class AdaBoostLearner implements Learner {
 		initializeHypothesisWeights(learners.size());
 	}
 
+	/**
+	 * ADABOOST of Figure 19.25, where the k-th learner of the list, trained on
+	 * the weighted examples, gives the k-th hypothesis. The loop always goes on
+	 * to the K-th hypothesis: an error of 0 is raised to a small epsilon, so
+	 * that a perfect hypothesis gets a large but finite weight. We remark that
+	 * the loop does not stop at an error above 1/2, as the figure does, since
+	 * the learners of the list are fixed in advance (e.g., the stumps of the
+	 * restaurant data) rather than chosen by L for the current weights: such a
+	 * hypothesis gets a negative weight, i.e., its vote is reversed, and the
+	 * error is kept below 1 - epsilon as in the figure.
+	 */
 	public void train(DataSet ds) {
 		initializeExampleWeights(ds.examples.size());
 
@@ -46,15 +59,11 @@ public class AdaBoostLearner implements Learner {
 			}
 
 			double error = calculateError(ds, learner);
-			if (error < 0.0001) {
-				break;
-			}
+			error = Math.min(Math.max(error, EPSILON), 1.0 - EPSILON);
 
 			adjustExampleWeights(ds, learner, error);
 
-			double newHypothesisWeight = learnerWeights.get(learner)
-					* Math.log((1.0 - error) / error);
-			learnerWeights.put(learner, newHypothesisWeight);
+			learnerWeights.put(learner, 0.5 * Math.log((1.0 - error) / error));
 		}
 	}
 

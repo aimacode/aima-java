@@ -61,6 +61,49 @@ public class EnsembleLearningTest {
 		};
 	}
 
+	/** A hypothesis that is always right, and counts how often it is trained. */
+	private static class PerfectLearner implements Learner {
+		int trainings = 0;
+
+		public void train(DataSet ds) {
+			trainings++;
+		}
+
+		public String predict(Example e) {
+			return e.targetValue();
+		}
+
+		public int[] test(DataSet ds) {
+			return new int[] { ds.size(), 0 };
+		}
+	}
+
+	// edge cases
+
+	@Test
+	public void testAdaBoostGoesOnAfterAPerfectHypothesis() throws Exception {
+		// Figure 19.25 runs all the K rounds: a perfect first hypothesis has its
+		// error raised to epsilon rather than ending the loop
+		DataSet ds = DataSetFactory.getRestaurantDataSet();
+		PerfectLearner first = new PerfectLearner();
+		PerfectLearner second = new PerfectLearner();
+		AdaBoostLearner learner = new AdaBoostLearner(Arrays.asList(first, second, constant("No")), ds);
+		learner.train(ds);
+		Assert.assertEquals(1, first.trainings);
+		Assert.assertEquals(1, second.trainings);
+		// the two perfect hypotheses outweigh the constant one on every example
+		Assert.assertArrayEquals(new int[] { 12, 0 }, learner.test(ds));
+	}
+
+	@Test
+	public void testAdaBoostWithOneHypothesisPredictsAsIt() throws Exception {
+		DataSet ds = DataSetFactory.getRestaurantDataSet();
+		AdaBoostLearner learner = new AdaBoostLearner(Arrays.asList(constant("No")), ds);
+		learner.train(ds);
+		for (Example e : ds.examples)
+			Assert.assertEquals("No", learner.predict(e));
+	}
+
 	@Test
 	public void testWeightedMajority() throws Exception {
 		Example e = DataSetFactory.getRestaurantDataSet().getExample(0);
