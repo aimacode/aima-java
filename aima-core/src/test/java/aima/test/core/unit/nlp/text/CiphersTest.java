@@ -71,4 +71,14 @@ public class CiphersTest {
 		assertTrue(identity != 0 && !Double.isInfinite(identity));
 		assertTrue(identity < pd.score(swapped));
 	}
+
+	// edge cases
+
+	@Test
+	public void testShiftByZeroAndByTheAlphabet() {
+		assertEquals("hello", ShiftDecoder.shiftEncode("hello", 0));
+		assertEquals("hello", ShiftDecoder.shiftEncode("hello", 26));
+		assertEquals("hello", ShiftDecoder.rot13(ShiftDecoder.rot13("hello")));
+		assertEquals("", ShiftDecoder.shiftEncode("", 3));
+	}
 }

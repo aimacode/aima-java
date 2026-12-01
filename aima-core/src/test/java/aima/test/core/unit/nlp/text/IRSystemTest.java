@@ -55,4 +55,16 @@ public class IRSystemTest {
 		assertTrue(ir.query("the a of").isEmpty());
 		assertEquals(2, ir.query("directory", 2).size());
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptyIndexAndUnknownWords() {
+		IRSystem ir = new IRSystem("the a");
+		assertTrue(ir.query("anything").isEmpty());
+		ir.indexDocument("one line\nabout cats", "cats.txt");
+		assertTrue(ir.query("dogs").isEmpty());
+		// a query made only of stopwords matches nothing
+		assertTrue(ir.query("the a").isEmpty());
+	}
 }

@@ -42,4 +42,17 @@ public class CYKParseTest {
 		probTable = parser.parse(words1, trivGrammar);
 		assertTrue( probTable[5][0][4] > 0); // probTable[5,0,4] = [S][Start=0][Length=5] 
 	}
+
+	// edge cases
+
+	@Test
+	public void testSentenceTheGrammarCannotParse() {
+		float[][][] table = parser.parse(new ArrayList<String>(Arrays.asList("the", "the")), trivGrammar);
+		for (float[][] byStart : table)
+			for (float p : byStart[0])
+				assertTrue(p >= 0);
+		// no category spans both words with a positive probability
+		int s = trivGrammar.vars.indexOf("S");
+		assertEquals(0.0f, table[s][0][1], 0.0f);
+	}
 }
