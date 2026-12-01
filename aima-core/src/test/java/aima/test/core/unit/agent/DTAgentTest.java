@@ -80,4 +80,44 @@ public class DTAgentTest {
 		// the belief state is updated with the previous action of the agent
 		Assert.assertEquals(Arrays.asList(null, "Leave"), belief.actions);
 	}
+	/** An agent whose actions all lead to the same outcome, of utility 1. */
+	private static class IndifferentAgent extends DTAgent<Boolean, String, String> {
+		private final List<String> actions;
+
+		IndifferentAgent(List<String> actions) {
+			super(new RainBelief());
+			this.actions = actions;
+		}
+
+		@Override
+		protected List<String> getActions() {
+			return actions;
+		}
+
+		@Override
+		protected Map<String, Double> outcomeProbabilities(String action) {
+			return Collections.singletonMap("Same", 1.0);
+		}
+
+		@Override
+		protected double utility(String outcome) {
+			return 1;
+		}
+	}
+
+	@Test
+	public void testTiesGoToTheFirstAction() {
+		// the expected utilities are all 1: the first action listed is kept
+		Assert.assertEquals(Optional.of("Take"), new IndifferentAgent(Arrays.asList("Take", "Leave")).act(true));
+		Assert.assertEquals(Optional.of("Leave"), new IndifferentAgent(Arrays.asList("Leave", "Take")).act(true));
+	}
+
+	@Test
+	public void testASingleActionIsAlwaysSelected() {
+		IndifferentAgent agent = new IndifferentAgent(Collections.singletonList("Wait"));
+		Assert.assertEquals(Optional.of("Wait"), agent.act(null));
+		Assert.assertEquals(Optional.of("Wait"), agent.act(false));
+		// and with no action there is nothing to select
+		Assert.assertEquals(Optional.empty(), new IndifferentAgent(Collections.emptyList()).act(true));
+	}
 }
