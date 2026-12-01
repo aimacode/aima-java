@@ -48,4 +48,15 @@ public class TravelingSalesmanProblemTest {
 		// there and back
 		Assert.assertEquals(10.0, tsp.length(tour), 1e-9);
 	}
+	@Test
+	public void testASingleCity() {
+		// the tour goes back to the only city at once, and has length 0
+		TravelingSalesmanProblem tsp = new TravelingSalesmanProblem(new double[][] { { 2, 3 } });
+		Assert.assertEquals(Arrays.asList(0), tsp.getActions(tsp.getInitialState()));
+		List<Integer> actions = new AStarSearch<>(new GraphSearch<List<Integer>, Integer>(), tsp::h)
+				.findActions(tsp).get();
+		Assert.assertEquals(Arrays.asList(0), actions);
+		Assert.assertEquals(0.0, tsp.length(Arrays.asList(0, 0)), 0.0);
+		Assert.assertEquals(0.0, tsp.h(Arrays.asList(0)), 0.0);
+	}
 }

@@ -87,4 +87,12 @@ public class SimpleProblemSolvingAgentTest {
 		Assert.assertFalse(action.isPresent());
 		Assert.assertEquals(1, agent.searches);
 	}
+	@Test
+	public void testUnreachableGoalGivesTheNullAction() {
+		// square 9 is not on the line: SEARCH fails and the agent does nothing
+		LineAgent agent = new LineAgent(9);
+		Assert.assertFalse(agent.act(2).isPresent());
+		Assert.assertEquals(1, agent.searches);
+		Assert.assertTrue(agent.isAlive());
+	}
 }

@@ -167,4 +167,37 @@ public class AndOrSearchTest {
                 s -> Collections.singletonList("a"), (s, a) -> Arrays.asList(1, 0), s -> s == 1);
         Assert.assertFalse(new AndOrSearch<Integer, String>().search(problem).isPresent());
     }
+    @Test
+    public void testAndOrSearchFromTheGoalGivesTheEmptyPlan() {
+        // both squares clean: the start is a goal, and the plan is empty
+        NondeterministicVacuumEnvironment clean = new NondeterministicVacuumEnvironment(LocationState.Clean,
+                LocationState.Clean);
+        clean.addAgent(agent, LOCATION_A);
+        NondeterministicProblem<VacuumEnvironmentState, Action> problem = new NondeterministicProblem<>(
+                (VacuumEnvironmentState) clean.getCurrentState(), VacuumWorldFunctions::getActions,
+                VacuumWorldFunctions.createResultsFunctionFor(agent), VacuumWorldFunctions::testGoal,
+                (s, a, sPrimed) -> 1.0);
+        Optional<Plan<VacuumEnvironmentState, Action>> plan = new AndOrSearch<VacuumEnvironmentState, Action>()
+                .search(problem);
+        Assert.assertTrue(plan.isPresent());
+        Assert.assertTrue(plan.get().isEmpty());
+    }
+
+    @Test
+    public void testSuckOnACleanSquareMayDepositDirt() {
+        // in the erratic vacuum world, Suck on a clean square leaves it clean
+        // or dirties it
+        VacuumEnvironmentState s = new VacuumEnvironmentState();
+        s.setLocationState(LOCATION_A, LocationState.Clean);
+        s.setLocationState(LOCATION_B, LocationState.Dirty);
+        s.setAgentLocation(agent, LOCATION_A);
+        List<VacuumEnvironmentState> results = VacuumWorldFunctions.createResultsFunctionFor(agent).results(s,
+                ACTION_SUCK);
+        Assert.assertEquals(2, results.size());
+        Assert.assertEquals(LocationState.Clean, results.get(0).getLocationState(LOCATION_A));
+        Assert.assertEquals(LocationState.Dirty, results.get(1).getLocationState(LOCATION_A));
+        // the other square is untouched
+        for (VacuumEnvironmentState r : results)
+            Assert.assertEquals(LocationState.Dirty, r.getLocationState(LOCATION_B));
+    }
 }
