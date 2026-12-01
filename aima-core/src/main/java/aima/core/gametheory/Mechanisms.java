@@ -31,9 +31,13 @@ public class Mechanisms {
 	 *            the pairs (bidder, bid).
 	 * @return the highest bidder (the first one in case of ties) and the price
 	 *         it pays, the second highest bid (its own bid if it is the only
-	 *         bidder).
+	 *         bidder), or null if there are no bids, i.e., nothing is sold (the
+	 *         book does not discuss this case).
 	 */
 	public static <B> Pair<B, Double> vickreyAuction(List<Pair<B, Double>> bids) {
+		if (bids.isEmpty()) {
+			return null;
+		}
 		Pair<B, Double> winner = bids.get(0);
 		List<Double> ranked = new ArrayList<>();
 		for (Pair<B, Double> b : bids) {

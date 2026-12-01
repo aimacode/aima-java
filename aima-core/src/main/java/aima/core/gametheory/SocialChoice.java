@@ -14,7 +14,8 @@ import java.util.Optional;
  * preferred: plurality voting, the Borda count and the Condorcet winner, which
  * beats every other candidate in a pairwise majority vote and may not exist
  * (Condorcet's paradox). Ties go to the candidate that appears first in the
- * ballots.
+ * ballots, and no ballots elect nobody (null, or empty for the Condorcet
+ * winner), a case the book does not discuss.
  *
  * @author Donato Meoli
  */
@@ -64,6 +65,9 @@ public class SocialChoice {
 	 *         vote, or empty if there is none.
 	 */
 	public static <T> Optional<T> condorcetWinner(List<List<T>> preferences) {
+		if (preferences.isEmpty()) {
+			return Optional.empty();
+		}
 		List<T> candidates = preferences.get(0);
 		for (T a : candidates) {
 			boolean beatsAll = true;
@@ -89,6 +93,9 @@ public class SocialChoice {
 	}
 
 	private static <T> T best(List<T> candidates, Map<T, Integer> scores) {
+		if (candidates.isEmpty()) {
+			return null;
+		}
 		T winner = candidates.get(0);
 		for (T c : candidates) {
 			if (scores.get(c) > scores.get(winner)) {
