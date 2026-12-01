@@ -5,6 +5,7 @@ import java.util.Random;
 import org.junit.Assert;
 import org.junit.Test;
 
+import aima.core.learning.deep.DenseLayer;
 import aima.core.learning.neural.ELUActivationFunction;
 import aima.core.learning.neural.LeakyReLUActivationFunction;
 import aima.core.learning.neural.LogSigActivationFunction;
@@ -80,5 +81,37 @@ public class NeuralNetworkLearnerTest {
 				Assert.assertEquals((g.activation(x + h) - g.activation(x - h)) / (2 * h), g.deriv(x), 1e-6);
 			}
 		}
+	}
+	// edge cases
+
+	@Test
+	public void testBackPropagationWithZeroEpochsOnlyDrawsTheWeights() {
+		NumericDataSet ds = new NumericDataSet();
+		ds.add(new double[] { 0, 1 }, "a");
+		ds.add(new double[] { 1, 0 }, "b");
+		NeuralNetworkLearner nn = new NeuralNetworkLearner(new int[] { 3 }, 0.5, 0, new LogSigActivationFunction(),
+				new Random(4));
+		nn.train(ds);
+		Assert.assertTrue(nn.getLosses().isEmpty());
+		Random random = new Random(4);
+		for (DenseLayer layer : nn.getNetwork().getLayers())
+			for (double[] unit : layer.getWeights())
+				for (double w : unit)
+					Assert.assertEquals(random.nextDouble() - 0.5, w, 0);
+	}
+
+	@Test
+	public void testBackPropagationOnASingleExample() {
+		// a single class, hence a single output unit, which approaches 1
+		NumericDataSet one = new NumericDataSet();
+		one.add(new double[] { 1, 2 }, "a");
+		NeuralNetworkLearner nn = new NeuralNetworkLearner(new int[] { 3 }, 0.5, 1000, new LogSigActivationFunction(),
+				new Random(0));
+		nn.train(one);
+		Assert.assertEquals(1000, nn.getLosses().size());
+		Assert.assertTrue(nn.getLosses().get(999) < nn.getLosses().get(0) / 10);
+		Assert.assertEquals(1, nn.outputs(new double[] { 1, 2 }).length);
+		Assert.assertTrue(nn.outputs(new double[] { 1, 2 })[0] > 0.9);
+		Assert.assertEquals("a", nn.predict(new double[] { -5, 5 }));
 	}
 }

@@ -123,4 +123,13 @@ public class EnsembleLearningTest {
 		weights.put(yes, 0.9);
 		Assert.assertEquals(YES, AdaBoostLearner.weightedMajority(learners, weights, values, e));
 	}
+	@Test
+	public void testWeightedMajorityOfASinglePredictor() throws Exception {
+		Example e = DataSetFactory.getRestaurantDataSet().getExample(0);
+		Learner no = constant("No");
+		Map<Learner, Double> weights = new HashMap<>();
+		weights.put(no, 0.1);
+		Assert.assertEquals("No",
+				AdaBoostLearner.weightedMajority(Arrays.asList(no), weights, Arrays.asList(YES, "No"), e));
+	}
 }

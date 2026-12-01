@@ -101,4 +101,28 @@ public class ExpectationMaximizationTest {
 		Assert.assertEquals(1.0, nb.getProbabilities()[0][0], 1e-9);
 		Assert.assertEquals(0.5, nb.getProbabilities()[0][1], 1e-9);
 	}
+	@Test
+	public void testNoIterationsKeepTheInitialParameters() {
+		// the uniform weights, the initial means (the first is a random
+		// example) and the covariance of the whole data set
+		List<double[]> X = Arrays.asList(new double[] { 0, 0 }, new double[] { 2, 0 }, new double[] { 0, 4 },
+				new double[] { 2, 4 });
+		GaussianMixtureEM em = new GaussianMixtureEM(2, 1e-4, 0, new Random(1));
+		em.fit(X);
+		Assert.assertArrayEquals(new double[] { 0.5, 0.5 }, em.getWeights(), 0);
+		Assert.assertArrayEquals(X.get(new Random(1).nextInt(4)), em.getMeans()[0], 0);
+		for (int i = 0; i < 2; i++) {
+			Assert.assertEquals(4.0 / 3, em.getCovariances()[i].get(0, 0), 1e-12);
+			Assert.assertEquals(16.0 / 3, em.getCovariances()[i].get(1, 1), 1e-12);
+			Assert.assertEquals(0, em.getCovariances()[i].get(0, 1), 1e-12);
+		}
+		// the uniform weights and the random initial probabilities
+		NaiveBayesEM nb = new NaiveBayesEM(2, 1e-4, 0, new Random(2));
+		nb.fit(Arrays.asList(new boolean[] { true, false }, new boolean[] { false, true }));
+		Assert.assertArrayEquals(new double[] { 0.5, 0.5 }, nb.getWeights(), 0);
+		Random random = new Random(2);
+		for (double[] theta : nb.getProbabilities())
+			for (double p : theta)
+				Assert.assertEquals(0.25 + 0.5 * random.nextDouble(), p, 0);
+	}
 }

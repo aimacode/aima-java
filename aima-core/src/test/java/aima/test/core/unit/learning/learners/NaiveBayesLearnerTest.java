@@ -9,6 +9,7 @@ import org.junit.Test;
 
 import aima.core.learning.framework.DataSet;
 import aima.core.learning.framework.DataSetFactory;
+import aima.core.learning.framework.Example;
 import aima.core.learning.learners.NaiveBayesLearner;
 import aima.core.learning.learners.SimpleNaiveBayes;
 import aima.core.probability.util.CountingProbDist;
@@ -83,5 +84,35 @@ public class NaiveBayesLearnerTest {
 		nb.train(one);
 		// only the class of the example has a positive probability
 		Assert.assertEquals(all.getExample(0).targetValue(), nb.predict(all.getExample(5)));
+	}
+	@Test
+	public void testZeroProbabilities() {
+		// a class that never saw an observed value, or whose prior is 0, has
+		// probability 0, and loses even to a weak class
+		LinkedHashMap<String, Pair<Double, CountingProbDist<Character>>> classes = new LinkedHashMap<>();
+		classes.put("First", new Pair<>(0.9, dist(50, 30, 0)));
+		classes.put("Second", new Pair<>(0.1, dist(10, 10, 10)));
+		classes.put("Third", new Pair<>(0.0, dist(90, 5, 5)));
+		SimpleNaiveBayes<Character> nb = new SimpleNaiveBayes<>(classes);
+		Assert.assertEquals("Second", nb.predict(chars("aac")));
+		Assert.assertEquals("First", nb.predict(chars("aaaa")));
+	}
+
+	@Test
+	public void testUnseenAttributeValueIsSmoothed() throws Exception {
+		// trained on x1 (French) and x2 (Thai): the Burger of x3 was never
+		// seen, but add-one smoothing gives it a positive probability in both
+		// classes, so naive Bayes still weighs the other attributes
+		DataSet all = DataSetFactory.getRestaurantDataSet();
+		DataSet two = all.emptyDataSet();
+		two.add(all.getExample(0));
+		two.add(all.getExample(1));
+		NaiveBayesLearner nb = new NaiveBayesLearner();
+		nb.train(two);
+		Example x3 = all.getExample(2);
+		Assert.assertEquals("Burger", x3.getAttributeValueAsString("type"));
+		Assert.assertTrue(nb.classProbability("Yes", x3) > 0);
+		Assert.assertTrue(nb.classProbability("No", x3) > 0);
+		Assert.assertEquals("Yes", nb.predict(x3));
 	}
 }

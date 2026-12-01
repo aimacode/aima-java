@@ -80,4 +80,54 @@ public class EnsembleLearnerTest {
 		Assert.assertEquals(12, results[0] + results[1]);
 		Assert.assertTrue(results[0] >= 4);
 	}
+	// edge cases
+
+	@Test
+	public void testWeightedReplicateEdgeCases() {
+		// n = 0 gives nothing
+		Assert.assertTrue(ReplicatedWeightedLearner.weightedReplicate(chars("ABC"), Arrays.asList(1.0, 2.0, 1.0), 0,
+				new Random(0)).isEmpty());
+		// an element of weight 0 is never replicated, one of weight 1 always
+		for (int seed = 0; seed < 20; seed++) {
+			List<Character> sample = ReplicatedWeightedLearner.weightedReplicate(chars("ABC"),
+					Arrays.asList(0.0, 1.0, 0.0), 5, new Random(seed));
+			Assert.assertEquals(chars("BBBBB"), sample);
+			sample = ReplicatedWeightedLearner.weightedReplicate(chars("ABC"), Arrays.asList(0.0, 1.0, 1.0), 3,
+					new Random(seed));
+			Assert.assertFalse(sample.contains('A'));
+		}
+		// a single element fills the whole sample
+		Assert.assertEquals(chars("AAA"), ReplicatedWeightedLearner.weightedReplicate(chars("A"),
+				Arrays.asList(0.3), 3, new Random(0)));
+	}
+
+	@Test
+	public void testEnsembleAndForestOfOne() throws Exception {
+		DataSet ds = DataSetFactory.getRestaurantDataSet();
+		// an ensemble of one learner predicts as the learner
+		DecisionTreeLearner tree = new DecisionTreeLearner();
+		EnsembleLearner ensemble = new EnsembleLearner(Arrays.asList(tree));
+		ensemble.train(ds);
+		for (Example e : ds.examples)
+			Assert.assertEquals(tree.predict(e), ensemble.predict(e));
+		// a forest of one tree predicts as its tree
+		RandomForestLearner forest = new RandomForestLearner(1, 0.7, new Random(0));
+		forest.train(ds);
+		Assert.assertEquals(1, forest.getTrees().size());
+		for (Example e : ds.examples)
+			Assert.assertEquals(forest.getTrees().get(0).predict(e), forest.predict(e));
+	}
+
+	@Test
+	public void testRandomForestOfASingleExample() throws Exception {
+		// every bootstrap sample repeats the example, so every tree is a leaf
+		// with its class
+		DataSet all = DataSetFactory.getRestaurantDataSet();
+		DataSet one = all.emptyDataSet();
+		one.add(all.getExample(1));
+		RandomForestLearner forest = new RandomForestLearner(3, 0.7, new Random(0));
+		forest.train(one);
+		for (Example e : all.examples)
+			Assert.assertEquals(all.getExample(1).targetValue(), forest.predict(e));
+	}
 }
