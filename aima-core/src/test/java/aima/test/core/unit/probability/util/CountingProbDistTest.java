@@ -39,4 +39,21 @@ public class CountingProbDistTest {
 		Assert.assertEquals(4, smoothed.getTotal(), 1e-12);
 		Assert.assertEquals(3, smoothed.count("x"), 1e-12);
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptyDistribution() {
+		CountingProbDist<String> d = new CountingProbDist<>();
+		Assert.assertEquals(0.0, d.getTotal(), 0.0);
+		Assert.assertEquals(0.0, d.probability("a"), 0.0);
+		Assert.assertEquals(0.0, d.count("a"), 0.0);
+	}
+
+	@Test
+	public void testSingleObservation() {
+		CountingProbDist<String> d = new CountingProbDist<>(java.util.Collections.singletonList("a"));
+		Assert.assertEquals(1.0, d.probability("a"), 0.0);
+		Assert.assertEquals("a", d.sample(new java.util.Random(0)));
+	}
 }

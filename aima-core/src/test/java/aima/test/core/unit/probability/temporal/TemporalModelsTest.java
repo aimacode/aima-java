@@ -160,4 +160,28 @@ public class TemporalModelsTest {
 				new AssignmentProposition[] { new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true) }, dbn);
 		assertEquals(0.45 / 0.55, d.getValues()[0], 1e-9);
 	}
+
+	// edge cases
+
+	@Test
+	public void testViterbiOnASingleObservation() {
+		Viterbi viterbi = new Viterbi(HMMExampleFactory.getUmbrellaWorldModel());
+		double[] p = new double[1];
+		// 0.5 * 0.9 against 0.5 * 0.2, normalized
+		assertEquals(Arrays.<Object>asList(true), viterbi.mostLikelySequence(umbrellas(true), p));
+		assertEquals(0.45 / 0.55, p[0], 1e-9);
+		assertEquals(Arrays.<Object>asList(false), viterbi.mostLikelySequence(umbrellas(false), p));
+	}
+
+	@Test
+	public void testKalmanFilterWithoutObservations() {
+		KalmanFilter kf = new KalmanFilter(m(new double[] { 1 }), m(new double[] { 1 }), m(new double[] { 1 }),
+				m(new double[] { 1 }));
+		KalmanFilter.Estimate prior = new KalmanFilter.Estimate(KalmanFilter.columnVector(3), m(new double[] { 2 }));
+		assertTrue(kf.filter(prior, new ArrayList<double[]>()).isEmpty());
+		// prediction alone keeps the mean and adds the transition noise
+		KalmanFilter.Estimate next = kf.predict(prior);
+		assertEquals(3.0, next.getMean().get(0, 0), 1e-12);
+		assertEquals(3.0, next.getCovariance().get(0, 0), 1e-12);
+	}
 }

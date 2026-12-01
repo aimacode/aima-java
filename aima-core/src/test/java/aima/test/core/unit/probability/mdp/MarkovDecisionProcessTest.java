@@ -94,4 +94,19 @@ public class MarkovDecisionProcessTest {
 			}
 		}
 	}
+
+	// edge cases
+
+	@Test
+	public void testTerminalStatesHaveNoActions() {
+		Assert.assertTrue(mdp.actions(cw.getCellAt(4, 3)).isEmpty());
+		Assert.assertTrue(mdp.actions(cw.getCellAt(4, 2)).isEmpty());
+	}
+
+	@Test
+	public void testBumpingIntoAWallStaysPut() {
+		// from (1,1) Down and Left both hit the wall: 0.8 + 0.1 of staying for Down
+		Assert.assertEquals(0.9, mdp.transitionProbability(cw.getCellAt(1, 1), cw.getCellAt(1, 1),
+				CellWorldAction.Down), 1e-12);
+	}
 }

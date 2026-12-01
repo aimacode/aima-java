@@ -231,4 +231,23 @@ public class ProbabilityTableTest {
 		Assert.assertEquals(0.25, heads, DELTA_THRESHOLD);
 		Assert.assertEquals(0.75, d.getValue(new AssignmentProposition(flip, "tails")), DELTA_THRESHOLD);
 	}
+
+	// edge cases
+
+	@Test
+	public void testNormalizeAllZeros() {
+		// nothing to normalize by: the table is left as it is
+		RandVar x = new RandVar("X", new BooleanDomain());
+		ProbabilityTable t = new ProbabilityTable(new double[] { 0.0, 0.0 }, x).normalize();
+		Assert.assertArrayEquals(new double[] { 0.0, 0.0 }, t.getValues(), 0.0);
+	}
+
+	@Test
+	public void testSumOutEverything() {
+		RandVar x = new RandVar("X", new BooleanDomain());
+		ProbabilityTable t = new ProbabilityTable(new double[] { 0.2, 0.8 }, x);
+		ProbabilityTable none = t.sumOut(x);
+		Assert.assertEquals(1, none.size());
+		Assert.assertEquals(1.0, none.getValues()[0], 1e-12);
+	}
 }
