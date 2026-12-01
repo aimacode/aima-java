@@ -170,7 +170,9 @@ public class RecursiveBestFirstSearch<S, A> implements SearchForActions<S, A>, I
             // best <- the lowest f-value node in successors
             int bestIndex = getBestFValueIndex(f);
             // if best.f > f_limit then return failure, best.f
-            if (f[bestIndex] > fLimit) {
+            // (also when best.f is infinite: no successor leads to a goal, and
+            // with f_limit = infinity the comparison alone would loop forever)
+            if (f[bestIndex] > fLimit || f[bestIndex] == INFINITY) {
                 return getResult(node, null, f[bestIndex]);
             }
             // if best.f > f_limit then return failure, best.f
