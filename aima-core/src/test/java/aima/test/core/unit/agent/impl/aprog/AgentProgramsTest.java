@@ -130,6 +130,31 @@ public class AgentProgramsTest {
 	}
 
 	@Test
+	public void testModelBasedReflexAgentProgramWithoutAMatchingRule() {
+		ModelBasedReflexAgentProgram<DynamicPercept, Action> program = new ModelBasedReflexAgentProgram<>() {
+			@Override
+			protected void init() {
+				setState(new DynamicState());
+				setModel(new Model() {
+				});
+				setRules(reflexRules());
+			}
+
+			@Override
+			protected DynamicState updateState(DynamicState state, Action action, DynamicPercept percept,
+					Model model) {
+				state.setAttribute("location", percept.getAttribute("location"));
+				state.setAttribute("status", percept.getAttribute("status"));
+				return state;
+			}
+		};
+		// a clean square C, unknown to the rules, matches none of them: no action
+		Assert.assertEquals(Optional.empty(), program.apply(percept("C", "Clean")));
+		// and the next percept is matched as usual
+		Assert.assertEquals(Optional.of(SUCK), program.apply(percept("C", "Dirty")));
+	}
+
+	@Test
 	public void testRandomAgentProgramWithASingleAction() {
 		RandomAgentProgram<DynamicPercept, Action> program = new RandomAgentProgram<>(
 				Collections.singletonList(NO_OP), new Random(1));
