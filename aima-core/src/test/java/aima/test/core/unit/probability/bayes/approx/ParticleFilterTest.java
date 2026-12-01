@@ -85,4 +85,16 @@ public class ParticleFilterTest {
 			}
 		}
 	}
+	@Test
+	public void testASingleParticle() {
+		// the prior gives Rain_0 = true (0.5), the transition Rain_1 = true
+		// (0.7), and resampling a single particle keeps it
+		ParticleFiltering pf = new ParticleFiltering(1, DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork(),
+				new MockRandomizer(new double[] { 0.5, 0.7, 0.3 }));
+		AssignmentProposition[][] S = pf.particleFiltering(new AssignmentProposition[] {
+				new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, false) });
+		Assert.assertEquals(1, S.length);
+		Assert.assertEquals(ExampleRV.RAIN_t_RV, S[0][0].getTermVariable());
+		Assert.assertEquals(true, S[0][0].getValue());
+	}
 }
