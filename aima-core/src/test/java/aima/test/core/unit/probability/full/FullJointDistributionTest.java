@@ -114,4 +114,26 @@ public class FullJointDistributionTest {
 		assertEquals(toothache().hashCode(), toothache().hashCode());
 		assertNotEquals(xy(), toothache());
 	}
+
+	// edge cases
+
+	@Test
+	public void testNoEvidenceSumsToOne() {
+		assertEquals(1.0, toothache().enumerateJoint(), DELTA);
+		assertEquals(1.0, xy().enumerateJoint(), DELTA);
+	}
+
+	@Test
+	public void testImpossibleEvidence() {
+		// X = 1 and Y = 0 has probability zero
+		assertEquals(0.0, xy().probabilityOf(new AssignmentProposition[] { a(X, 0) },
+				new AssignmentProposition[] { a(X, 1), a(Y, 0) }), DELTA);
+	}
+
+	@Test
+	public void testSingleVariable() {
+		FullJointDistribution p = new FullJointDistribution(new double[] { 0.25, 0.75 }, Y);
+		assertEquals(0.75, p.enumerateJointAsk(Y).getValues()[1], DELTA);
+		assertTrue(p.isIndependent(Y));
+	}
 }

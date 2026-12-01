@@ -13,6 +13,11 @@ import aima.core.environment.cellworld.CellWorldFactory;
 import aima.core.probability.example.MDPFactory;
 import aima.core.probability.mdp.MarkovDecisionProcess;
 import aima.core.probability.mdp.search.ValueIteration;
+import aima.core.agent.impl.DynamicAction;
+import aima.core.probability.mdp.impl.MDP;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 
 /**
  * @author Ciaran O'Reilly
@@ -51,5 +56,29 @@ public class ValueIterationTest {
 		Assert.assertEquals(0.388, U.get(cw.getCellAt(4, 1)), DELTA_THRESHOLD);
 		Assert.assertEquals(-1.0, U.get(cw.getCellAt(4, 2)), DELTA_THRESHOLD);
 		Assert.assertEquals(1.0, U.get(cw.getCellAt(4, 3)), DELTA_THRESHOLD);
+	}
+
+	// edge cases
+
+	/** One nonterminal state with reward -1 and action Stay, and one terminal state with reward 2. */
+	private static MarkovDecisionProcess<Integer, DynamicAction> twoStates() {
+		DynamicAction stay = new DynamicAction("Stay"), go = new DynamicAction("Go");
+		return new MDP<>(new LinkedHashSet<>(Arrays.asList(0, 1)), 0,
+				s -> s == 1 ? Collections.<DynamicAction>emptySet() : new LinkedHashSet<>(Arrays.asList(stay, go)),
+				(t, s, a) -> a.getName().equals("Stay") ? (t.equals(s) ? 1.0 : 0.0) : (t == 1 ? 1.0 : 0.0),
+				s -> s == 1 ? 2.0 : -1.0);
+	}
+
+	@Test
+	public void testTerminalStateUtilityIsItsReward() {
+		Map<Integer, Double> u = new ValueIteration<Integer, DynamicAction>(0.9).valueIteration(twoStates(), 1e-9);
+		Assert.assertEquals(2.0, u.get(1), 1e-6);
+		// going to the terminal is better than staying forever at -1
+		Assert.assertEquals(-1 + 0.9 * 2, u.get(0), 1e-6);
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testDiscountAboveOneIsRejected() {
+		new ValueIteration<Integer, DynamicAction>(1.5);
 	}
 }
