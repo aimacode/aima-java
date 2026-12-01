@@ -101,6 +101,19 @@ public class Exercises06Test {
 		int two = 100 * d.get("T") + 10 * d.get("W") + d.get("O");
 		int four = 1000 * d.get("F") + 100 * d.get("O") + 10 * d.get("U") + d.get("R");
 		Assert.assertEquals(four, two + two);
+		// the puzzle has 7 solutions, among them 734 + 734 = 1468, as in the community answer
+		List<Integer> solutions = new ArrayList<>();
+		for (int t = 1; t < 10; t++)
+			for (int w = 0; w < 10; w++)
+				for (int o = 0; o < 10; o++)
+					for (int f = 1; f < 10; f++)
+						for (int u = 0; u < 10; u++)
+							for (int r = 0; r < 10; r++)
+								if (new HashSet<>(Arrays.asList(t, w, o, f, u, r)).size() == 6
+										&& 2 * (100 * t + 10 * w + o) == 1000 * f + 100 * o + 10 * u + r)
+									solutions.add(100 * t + 10 * w + o);
+		Assert.assertEquals(7, solutions.size());
+		Assert.assertTrue(solutions.contains(734));
 	}
 
 	// 6-Constraint-Satisfaction-Problems/ex_7
@@ -113,6 +126,10 @@ public class Exercises06Test {
 		Assert.assertTrue(result.get().isSolution(zebra));
 		Assert.assertEquals(Integer.valueOf(5), result.get().getValue(new Variable("Zebra")));
 		Assert.assertEquals(Integer.valueOf(1), result.get().getValue(new Variable("Water")));
+		// the Japanese owns the zebra and the Norwegian drinks water, as in the community answer
+		Assert.assertEquals(Integer.valueOf(5), result.get().getValue(new Variable("Japanese")));
+		Assert.assertEquals(Integer.valueOf(1), result.get().getValue(new Variable("Norwegian")));
+		Assert.assertEquals(Integer.valueOf(2), result.get().getValue(new Variable("Blue")));
 		// excluding the solution leaves no other one
 		List<Variable> vars = zebra.getVariables();
 		List<Integer> found = new ArrayList<>();
@@ -399,6 +416,7 @@ public class Exercises06Test {
 				.set(new ForwardCheckingStrategy<>()).solve(board);
 		Assert.assertTrue(tiling.isPresent());
 		Assert.assertTrue(tiling.get().isSolution(board));
+		Assert.assertEquals(8, countSolutions(dominoes(2, 5, new HashSet<>()))); // as in the community answer
 		// a 3 x 2 board without two squares of the same colour, (0, 0) and (2, 0), cannot be tiled
 		CSP<Variable, Integer> mutilated = dominoes(3, 2, new HashSet<>(Arrays.asList(0, 4)));
 		Assert.assertFalse(new FlexibleBacktrackingSolver<Variable, Integer>().set(new ForwardCheckingStrategy<>())
