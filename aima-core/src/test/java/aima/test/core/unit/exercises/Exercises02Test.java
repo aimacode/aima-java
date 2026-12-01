@@ -4,6 +4,7 @@ import aima.core.agent.Action;
 import aima.core.agent.Agent;
 import aima.core.agent.Environment;
 import aima.core.agent.EnvironmentListener;
+import aima.core.agent.impl.SimpleAgent;
 import aima.core.environment.vacuum.ModelBasedReflexVacuumAgent;
 import aima.core.environment.vacuum.ReflexVacuumAgent;
 import aima.core.environment.vacuum.VacuumEnvironment;
@@ -18,6 +19,7 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -88,6 +90,24 @@ public class Exercises02Test {
 		return score;
 	}
 
+	/** The clean-squares score of an agent run for t steps from the given configuration. */
+	private static int cleanSquaresScore(Agent<VacuumPercept, Action> agent, LocationState a, LocationState b,
+			String start, int t) {
+		VacuumEnvironment env = new VacuumEnvironment(a, b);
+		env.addAgent(agent, start);
+		return cleanSquaresScore(run(env, agent, t));
+	}
+
+	/** The scores of the reflex agent over 1000 steps in the 8 configurations, in the order of aima-python. */
+	private static List<Integer> reflexScores() {
+		List<Integer> scores = new ArrayList<>();
+		for (LocationState a : new LocationState[] { CLEAN, DIRTY })
+			for (LocationState b : new LocationState[] { CLEAN, DIRTY })
+				for (String start : new String[] { A, B })
+					scores.add(cleanSquaresScore(new ReflexVacuumAgent(), a, b, start, 1000));
+		return scores;
+	}
+
 	// 2-Intelligent-Agent/ex_11
 	@Test
 	public void testCh02Ex11() {
@@ -99,6 +119,8 @@ public class Exercises02Test {
 		Assert.assertEquals(libraryScore(history), env.getPerformanceMeasure(agent), 0.0);
 		// Suck, Right, Suck: from then on both squares are clean
 		Assert.assertEquals(1 + 1 + 2 * 8, cleanSquaresScore(history));
+		// the reflex agent averages 1999.25 over the 8 configurations, as in the community answer
+		Assert.assertEquals(1999.25, reflexScores().stream().mapToInt(Integer::intValue).sum() / 8.0, 0.0);
 	}
 
 	// 2-Intelligent-Agent/ex_12
@@ -121,6 +143,8 @@ public class Exercises02Test {
 		Assert.assertEquals(recomputed / 8, total / 8, 1e-9);
 		// both squares are clean after at most three steps, so the agent then only moves
 		Assert.assertTrue(total / 8 < 0);
+		// as in the community answer
+		Assert.assertEquals(Arrays.asList(2000, 2000, 1999, 2000, 2000, 1999, 1998, 1998), reflexScores());
 	}
 
 	// ---- partial exercises ----
@@ -160,6 +184,19 @@ public class Exercises02Test {
 					env.addAgent(agent, start);
 					Assert.assertEquals(bestScore(start, a, b, t), cleanSquaresScore(run(env, agent, t)));
 				}
+		// over 1000 steps, starting in A, as in the community answer
+		Assert.assertEquals(2000, cleanSquaresScore(new ReflexVacuumAgent(), CLEAN, CLEAN, A, 1000));
+		Assert.assertEquals(2000, cleanSquaresScore(new ReflexVacuumAgent(), DIRTY, CLEAN, A, 1000));
+		Assert.assertEquals(1999, cleanSquaresScore(new ReflexVacuumAgent(), CLEAN, DIRTY, A, 1000));
+		Assert.assertEquals(1998, cleanSquaresScore(new ReflexVacuumAgent(), DIRTY, DIRTY, A, 1000));
+		// going to B first when both are dirty scores 1996, as in the community answer
+		List<Action> plan = new ArrayList<>(Arrays.asList(VacuumEnvironment.ACTION_MOVE_RIGHT,
+				VacuumEnvironment.ACTION_SUCK, VacuumEnvironment.ACTION_MOVE_LEFT, VacuumEnvironment.ACTION_SUCK));
+		// after the plan both squares are clean, and the reflex agent only moves
+		ReflexVacuumAgent reflex = new ReflexVacuumAgent();
+		Agent<VacuumPercept, Action> planned = new SimpleAgent<>(
+				percept -> plan.isEmpty() ? reflex.act(percept) : Optional.of(plan.remove(0)));
+		Assert.assertEquals(1996, cleanSquaresScore(planned, DIRTY, DIRTY, A, 1000));
 	}
 
 	// 2-Intelligent-Agent/ex_13
