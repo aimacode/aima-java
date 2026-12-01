@@ -67,4 +67,31 @@ public class BacktrackingSearchTest {
 		// SA=G, WA=R, NT=R, NT=G, WA=G
 		Assert.assertEquals(10, counter.getResults().getInt("assignmentCount"));
 	}
+
+	// edge cases
+
+	@Test
+	public void testNoVariables() {
+		CSP<Variable, String> csp = new CSP<>(new java.util.ArrayList<>());
+		Optional<Assignment<Variable, String>> result = new ChronologicalBacktrackingSolver().solve(csp);
+		Assert.assertTrue(result.isPresent());
+		Assert.assertTrue(result.get().getVariables().isEmpty());
+	}
+
+	@Test
+	public void testCompleteStartAssignmentIsReturned() {
+		CSP<Variable, String> csp = new MapColoringCSP(Arrays.asList("R", "G", "B"), MapColoringCSP.AUSTRALIA);
+		Assignment<Variable, String> solution = new ChronologicalBacktrackingSolver().solve(csp).get();
+		Optional<Assignment<Variable, String>> again = new ChronologicalBacktrackingSolver().solve(csp,
+				solution.clone());
+		Assert.assertTrue(again.isPresent());
+		for (Variable v : csp.getVariables())
+			Assert.assertEquals(solution.getValue(v), again.get().getValue(v));
+	}
+
+	@Test
+	public void testSingleColorFailsAtOnce() {
+		CSP<Variable, String> csp = new MapColoringCSP(Arrays.asList("R"), "A: B");
+		Assert.assertFalse(new ChronologicalBacktrackingSolver().solve(csp).isPresent());
+	}
 }

@@ -249,4 +249,27 @@ public class NaryCSPTest {
         Assert.assertEquals(8, new KakuroCSP(KakuroCSP.KAKURO2).getVariables().size());
         Assert.assertEquals(new Variable("X0102"), KakuroCSP.cell(1, 2));
     }
+
+    // edge cases
+
+    @Test
+    public void testSingleVariableNaryCSP() {
+        NaryCSP<Integer> csp = new NaryCSP<>();
+        csp.addVariable("X", 1, 2, 3);
+        csp.addConstraint(new NaryConstraint<>(csp.getVariables(), v -> v.get(0) == 2));
+        for (Function<CSP<Variable, Integer>, Optional<Assignment<Variable, Integer>>> solver : NaryCSPTest.<Integer>solvers()) {
+            Optional<Assignment<Variable, Integer>> result = solver.apply(csp);
+            Assert.assertTrue(result.isPresent());
+            Assert.assertEquals(Integer.valueOf(2), result.get().getValue(new Variable("X")));
+        }
+    }
+
+    @Test
+    public void testUnsatisfiableUnaryConstraint() {
+        NaryCSP<Integer> csp = new NaryCSP<>();
+        csp.addVariable("X", 1, 2, 3);
+        csp.addConstraint(new NaryConstraint<>(csp.getVariables(), v -> v.get(0) > 3));
+        for (Function<CSP<Variable, Integer>, Optional<Assignment<Variable, Integer>>> solver : NaryCSPTest.<Integer>solvers())
+            Assert.assertFalse(solver.apply(csp).isPresent());
+    }
 }

@@ -1,6 +1,7 @@
 package aima.test.core.unit.search.csp;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -117,5 +118,27 @@ public class TreeCspSolverTest {
 		Assert.assertTrue(assignment.isPresent());
 		Assert.assertTrue(assignment.get().isComplete(csp.getVariables()));
 		Assert.assertTrue(assignment.get().isSolution(csp));
+	}
+
+	// edge cases
+
+	@Test
+	public void testSingleVariable() {
+		CSP<Variable, String> csp = new CSP<>(java.util.Collections.singletonList(WA));
+		csp.setDomain(WA, colors);
+		Optional<Assignment<Variable, String>> result = new TreeCspSolver<Variable, String>().solve(csp);
+		Assert.assertTrue(result.isPresent());
+		Assert.assertEquals("red", result.get().getValue(WA));
+	}
+
+	@Test
+	public void testNoSolutionOnAChainWithOneColor() {
+		List<Variable> chain = Arrays.asList(WA, NT, Q);
+		CSP<Variable, String> csp = new CSP<>(chain);
+		for (Variable v : chain)
+			csp.setDomain(v, new Domain<>("red"));
+		csp.addConstraint(C1);
+		csp.addConstraint(C2);
+		Assert.assertFalse(new TreeCspSolver<Variable, String>().solve(csp).isPresent());
 	}
 }
