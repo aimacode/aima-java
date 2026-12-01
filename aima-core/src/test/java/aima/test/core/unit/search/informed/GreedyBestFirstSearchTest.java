@@ -162,4 +162,32 @@ public class GreedyBestFirstSearchTest {
 	public void testEdgeCaseGoalUnreachable() {
 		Assert.assertFalse(new GreedyBestFirstSearch<String, MoveToAction>(new GraphSearch<>(), n -> 0.0).findActions(edgeCaseProblem("A", "Z")).isPresent());
 	}
+
+	// edge cases of BEST-FIRST-SEARCH, with graph and with tree search
+
+	/** States 0..3 on a line, and 9 with no link to them. */
+	private static Problem<Integer, Integer> line(int start, int goal) {
+		return new GeneralProblem<>(start,
+				s -> s == 9 ? Collections.<Integer>emptyList() : s == 0 ? Collections.singletonList(1)
+						: s == 3 ? Collections.singletonList(-1) : java.util.Arrays.asList(-1, 1),
+				(s, a) -> s + a, Predicate.isEqual(goal));
+	}
+
+	@Test
+	public void testBestFirstSearchFromTheGoal() {
+		for (QueueBasedSearch<Integer, Integer> search : java.util.Arrays.<QueueBasedSearch<Integer, Integer>>asList(
+				new GreedyBestFirstSearch<>(new GraphSearch<>(), n -> Math.abs(n.getState() - 2)),
+				new GreedyBestFirstSearch<>(new TreeSearch<>(), n -> Math.abs(n.getState() - 2)))) {
+			Assert.assertEquals(Optional.of(Collections.emptyList()), search.findActions(line(2, 2)));
+		}
+	}
+
+	@Test
+	public void testBestFirstSearchWithoutASolution() {
+		// the goal 2 cannot be reached from the isolated state 9: failure,
+		// which differs from the empty plan
+		SearchForActions<Integer, Integer> search = new GreedyBestFirstSearch<>(new GraphSearch<>(),
+				n -> Math.abs(n.getState() - 2));
+		Assert.assertEquals(Optional.empty(), search.findActions(line(9, 2)));
+	}
 }
