@@ -27,6 +27,7 @@ import aima.test.core.unit.environment.vacuum.TableDrivenVacuumAgentTest;
 import aima.test.core.unit.environment.vacuum.VacuumEnvironmentTest;
 import aima.test.core.unit.environment.wumpusworld.HybridWumpusAgentTest;
 import aima.test.core.unit.environment.wumpusworld.OneCNFWumpusAgentTest;
+import aima.test.core.unit.environment.wumpusworld.ProbabilisticWumpusAgentTest;
 import aima.test.core.unit.environment.wumpusworld.WumpusFunctionsTest;
 import aima.test.core.unit.environment.wumpusworld.WumpusKnowledgeBaseTest;
 import aima.test.core.unit.environment.xyenv.XYEnvironmentTest;
@@ -45,7 +46,8 @@ import aima.test.core.unit.environment.xyenv.XYEnvironmentTest;
 		WumpusFunctionsTest.class,
 		WumpusKnowledgeBaseTest.class, XYEnvironmentTest.class,
 		GridProblemTest.class, PourProblemTest.class, TravelingSalesmanProblemTest.class,
-		PolygonWorldTest.class, OneCNFWumpusAgentTest.class })
+		PolygonWorldTest.class, OneCNFWumpusAgentTest.class,
+		ProbabilisticWumpusAgentTest.class })
 /**
  * @author Ciaran O'Reilly
  */

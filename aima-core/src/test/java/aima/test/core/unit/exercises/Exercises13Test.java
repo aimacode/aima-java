@@ -23,6 +23,12 @@ import aima.core.learning.learners.NaiveBayesLearner;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import aima.core.environment.wumpusworld.OneCNFWumpusAgent;
+import aima.core.environment.wumpusworld.ProbabilisticWumpusAgent;
+import aima.core.environment.wumpusworld.Room;
+import aima.core.environment.wumpusworld.WumpusCave;
+import aima.core.environment.wumpusworld.WumpusEnvironment;
+import java.util.Random;
 
 /**
  * Tests for the exercises of chapter 13 (Quantifying Uncertainty).
@@ -357,5 +363,85 @@ public class Exercises13Test {
 		Assert.assertEquals(0.86, independent[1] / sum, 0.005);
 		Assert.assertTrue(Math.abs(pr13 - independent[0] / sum) > 1e-3);
 		Assert.assertTrue(Math.abs(pr22 - independent[1] / sum) > 1e-3);
+	}
+
+	private static List<Room> wumpusNeighbours(Room r) {
+		return OneCNFWumpusAgent.neighbours(r, 4);
+	}
+
+	/**
+	 * P(pit or wumpus) of each candidate room, from the full joint distribution of
+	 * the pits of the frontier (Section 13.6) and by counting the wumpus rooms.
+	 */
+	private static java.util.Map<Room, Double> dangerByEnumeration(java.util.Map<Room, boolean[]> observations,
+			List<Room> candidates) {
+		java.util.Set<Room> frontierSet = new java.util.LinkedHashSet<>();
+		for (Room s : observations.keySet())
+			for (Room n : wumpusNeighbours(s))
+				if (!observations.containsKey(n))
+					frontierSet.add(n);
+		List<Room> frontier = new ArrayList<>(frontierSet);
+		double[] pitTrue = new double[frontier.size()];
+		double total = 0;
+		for (int m = 0; m < 1 << frontier.size(); m++) {
+			java.util.Set<Room> holes = new java.util.HashSet<>();
+			double p = 1;
+			for (int i = 0; i < frontier.size(); i++) {
+				boolean pit = (m >> i & 1) == 1;
+				p *= pit ? 0.2 : 0.8;
+				if (pit)
+					holes.add(frontier.get(i));
+			}
+			boolean agrees = true;
+			for (java.util.Map.Entry<Room, boolean[]> o : observations.entrySet())
+				agrees &= o.getValue()[0] == wumpusNeighbours(o.getKey()).stream().anyMatch(holes::contains);
+			if (!agrees)
+				continue;
+			total += p;
+			for (int i = 0; i < frontier.size(); i++)
+				if ((m >> i & 1) == 1)
+					pitTrue[i] += p;
+		}
+		List<Room> wumpus = new ArrayList<>();
+		for (Room w : OneCNFWumpusAgent.rooms(4)) {
+			boolean ok = !w.equals(new Room(1, 1)) && !observations.containsKey(w);
+			for (java.util.Map.Entry<Room, boolean[]> o : observations.entrySet())
+				ok &= o.getValue()[1] == wumpusNeighbours(o.getKey()).contains(w);
+			if (ok)
+				wumpus.add(w);
+		}
+		java.util.Map<Room, Double> result = new java.util.HashMap<>();
+		for (Room r : candidates) {
+			int i = frontier.indexOf(r);
+			double pit = i >= 0 ? pitTrue[i] / total : 0.2;
+			result.put(r, 1 - (1 - pit) * (1 - (wumpus.contains(r) ? 1.0 / wumpus.size() : 0)));
+		}
+		return result;
+	}
+
+	// 13-Quantifying-Uncertainity/ex_31
+	@Test
+	public void testCh13Ex31() {
+		int risks = 0;
+		for (int seed = 0; seed < 30; seed++) {
+			WumpusEnvironment env = new WumpusEnvironment(WumpusCave.createRandom(4, 4, 0.2, new Random(seed)));
+			ProbabilisticWumpusAgent agent = new ProbabilisticWumpusAgent(4, 0.2);
+			env.addAgent(agent);
+			for (int step = 0; step < 200 && !env.isDone(); step++) {
+				int taken = agent.getRisks().size();
+				env.step();
+				if (agent.getRisks().size() > taken) {
+					// no unvisited room was provably safe
+					risks++;
+					for (Room r : OneCNFWumpusAgent.rooms(4))
+						Assert.assertFalse(!agent.getVisited().contains(r) && agent.isSafe(r));
+					Room target = agent.getRisks().get(taken);
+					java.util.Map<Room, Double> danger = dangerByEnumeration(agent.getObservations(),
+							agent.getRiskCandidates().get(taken));
+					Assert.assertEquals(java.util.Collections.min(danger.values()), danger.get(target), 1e-9);
+				}
+			}
+		}
+		Assert.assertTrue(risks > 10);
 	}
 }

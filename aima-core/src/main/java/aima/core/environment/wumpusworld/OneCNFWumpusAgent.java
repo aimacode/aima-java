@@ -63,7 +63,8 @@ public class OneCNFWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 		return result;
 	}
 
-	private static List<Room> rooms(int dim) {
+	/** The rooms of a dim x dim cave, column by column. */
+	public static List<Room> rooms(int dim) {
 		List<Room> result = new ArrayList<>();
 		for (int x = 1; x <= dim; x++)
 			for (int y = 1; y <= dim; y++)
@@ -72,15 +73,26 @@ public class OneCNFWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 	}
 
 	/**
-	 * Section 7.7.3: the literals over P and W that a conjunction of literals
-	 * over P, W, B and S entails together with the wumpus physics (B[x,y] iff a
-	 * pit is next to [x,y], S[x,y] iff the wumpus is next to it, exactly one
-	 * wumpus), by model checking on the pits next to a breeze and on the rooms of
-	 * the wumpus.
-	 *
+	 * The models of a conjunction of literals over P, W, B and S together with
+	 * the atemporal wumpus physics (B[x,y] iff a pit is next to [x,y], S[x,y] iff
+	 * the wumpus is next to it, exactly one wumpus), by model checking on the
+	 * symbols that the literals constrain: pitModels lists the consistent truth
+	 * values of the pits in the rooms listed in pits (the unknown pits next to a
+	 * breeze), every other pit being false if a literal says so and
+	 * unconstrained otherwise; wumpusRooms are the rooms where the wumpus can be.
+	 */
+	public static class Models {
+		public final List<Room> pits = new ArrayList<>();
+		public final List<boolean[]> pitModels = new ArrayList<>();
+		public final List<Room> wumpusRooms = new ArrayList<>();
+	}
+
+	/**
+	 * @return the models of the literals and the physics.
 	 * @throws IllegalStateException if the literals are inconsistent.
 	 */
-	public static Literals entailedLiterals(int dim, Literals literals) {
+	public static Models models(int dim, Literals literals) {
+		Models result = new Models();
 		Map<Room, Boolean> known = new HashMap<>(literals.pits);
 		for (Map.Entry<Room, Boolean> b : literals.breezes.entrySet())
 			if (!b.getValue())
@@ -98,24 +110,19 @@ public class OneCNFWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 					if (!known.containsKey(n))
 						unknown.add(n);
 			}
-		List<Room> pits = new ArrayList<>(unknown);
-		// the values of the unknown pits in the models, by enumeration
-		Map<Room, Set<Boolean>> values = new HashMap<>();
-		boolean consistent = false;
+		result.pits.addAll(unknown);
+		List<Room> pits = result.pits;
 		for (long m = 0; m < 1L << pits.size(); m++) {
 			Map<Room, Boolean> model = new HashMap<>(known);
+			boolean[] values = new boolean[pits.size()];
 			for (int i = 0; i < pits.size(); i++)
-				model.put(pits.get(i), (m >> i & 1) == 1);
+				model.put(pits.get(i), values[i] = (m >> i & 1) == 1);
 			boolean ok = true;
 			for (List<Room> c : constraints)
 				ok &= c.stream().anyMatch(n -> Boolean.TRUE.equals(model.get(n)));
-			if (ok) {
-				consistent = true;
-				for (Room p : pits)
-					values.computeIfAbsent(p, k -> new HashSet<>()).add(model.get(p));
-			}
+			if (ok)
+				result.pitModels.add(values);
 		}
-		List<Room> wumpusRooms = new ArrayList<>();
 		for (Room r : rooms(dim)) {
 			boolean possible = !Boolean.FALSE.equals(literals.wumpus.get(r));
 			for (Map.Entry<Room, Boolean> w : literals.wumpus.entrySet())
@@ -123,19 +130,36 @@ public class OneCNFWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			for (Map.Entry<Room, Boolean> s : literals.stenches.entrySet())
 				possible &= neighbours(s.getKey(), dim).contains(r) == s.getValue();
 			if (possible)
-				wumpusRooms.add(r);
+				result.wumpusRooms.add(r);
 		}
-		if (!consistent || wumpusRooms.isEmpty())
+		if (result.pitModels.isEmpty() || result.wumpusRooms.isEmpty())
 			throw new IllegalStateException("inconsistent literals");
+		return result;
+	}
+
+	/**
+	 * Section 7.7.3: the literals over P and W that a conjunction of literals
+	 * over P, W, B and S entails together with the wumpus physics: the 1-CNF
+	 * belief state that follows from them.
+	 *
+	 * @throws IllegalStateException if the literals are inconsistent.
+	 */
+	public static Literals entailedLiterals(int dim, Literals literals) {
+		Models models = models(dim, literals);
+		List<Room> pits = models.pits, wumpusRooms = models.wumpusRooms;
 		Literals result = new Literals();
 		result.pits.putAll(literals.pits);
 		for (Map.Entry<Room, Boolean> b : literals.breezes.entrySet())
 			if (!b.getValue())
 				for (Room n : neighbours(b.getKey(), dim))
 					result.pits.put(n, false);
-		for (Room p : pits)
-			if (values.get(p).size() == 1)
-				result.pits.put(p, values.get(p).iterator().next());
+		for (int i = 0; i < pits.size(); i++) {
+			Set<Boolean> values = new HashSet<>();
+			for (boolean[] m : models.pitModels)
+				values.add(m[i]);
+			if (values.size() == 1)
+				result.pits.put(pits.get(i), values.iterator().next());
+		}
 		for (Room r : rooms(dim))
 			if (!wumpusRooms.contains(r))
 				result.wumpus.put(r, false);
@@ -147,14 +171,15 @@ public class OneCNFWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 	// north, east, south, west: turning right goes to the next one
 	private static final int[][] STEPS = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
 
-	private final int dim;
+	protected final int dim;
 	private final boolean extraSymbols;
-	private Literals belief = new Literals();
+	protected Literals belief = new Literals();
 	private Room location = new Room(1, 1);
 	private int heading = 0;
 	private final Set<Room> visited = new LinkedHashSet<>(Collections.singleton(location));
 	private final Map<Room, boolean[]> observations = new LinkedHashMap<>();
 	private final List<Room> risks = new ArrayList<>();
+	private final List<List<Room>> riskCandidates = new ArrayList<>();
 	private final Deque<WumpusAction> plan = new ArrayDeque<>();
 
 	/** An agent that starts in [1,1] facing north, as in the WumpusEnvironment. */
@@ -179,6 +204,15 @@ public class OneCNFWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 	/** The rooms the agent took a risk on. */
 	public List<Room> getRisks() {
 		return risks;
+	}
+
+	/** The candidates among which each of the risks was chosen. */
+	public List<List<Room>> getRiskCandidates() {
+		return riskCandidates;
+	}
+
+	public Set<Room> getVisited() {
+		return visited;
 	}
 
 	/** The belief state entails that the room has no pit and no wumpus. */
@@ -283,6 +317,7 @@ public class OneCNFWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			if (!candidates.isEmpty()) {
 				Room target = chooseRisk(candidates);
 				risks.add(target);
+				riskCandidates.add(candidates);
 				plan.addAll(route(Collections.singleton(target), safe));
 			}
 		}
