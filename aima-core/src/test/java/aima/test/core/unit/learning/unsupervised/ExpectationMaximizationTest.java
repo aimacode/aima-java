@@ -84,4 +84,21 @@ public class ExpectationMaximizationTest {
 		}
 		Assert.assertEquals(2000, em.getResponsibilities().length);
 	}
+
+	// edge cases
+
+	@Test
+	public void testOneComponent() {
+		List<double[]> X = Arrays.asList(new double[] { 1, 2 }, new double[] { 3, 4 }, new double[] { 5, 0 });
+		GaussianMixtureEM em = new GaussianMixtureEM(1, new Random(1));
+		em.fit(X);
+		Assert.assertEquals(1.0, em.getWeights()[0], 1e-9);
+		Assert.assertEquals(3.0, em.getMeans()[0][0], 1e-9);
+		Assert.assertEquals(2.0, em.getMeans()[0][1], 1e-9);
+		NaiveBayesEM nb = new NaiveBayesEM(1, new Random(1));
+		nb.fit(Arrays.asList(new boolean[] { true, false }, new boolean[] { true, true }));
+		Assert.assertEquals(1.0, nb.getWeights()[0], 1e-9);
+		Assert.assertEquals(1.0, nb.getProbabilities()[0][0], 1e-9);
+		Assert.assertEquals(0.5, nb.getProbabilities()[0][1], 1e-9);
+	}
 }

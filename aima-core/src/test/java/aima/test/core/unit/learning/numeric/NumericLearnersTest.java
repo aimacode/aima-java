@@ -247,4 +247,36 @@ public class NumericLearnersTest {
 		line.append("setosa");
 		return DataSetFactory.exampleFromString(line.toString(), DataSetFactory.createIrisDataSetSpec(), ",");
 	}
+
+	// edge cases
+
+	@Test
+	public void testOneNearestNeighborRepeatsTheTrainingSet() {
+		NumericDataSet ds = new NumericDataSet();
+		ds.add(new double[] { 0, 0 }, "a");
+		ds.add(new double[] { 1, 1 }, "b");
+		ds.add(new double[] { 5, 5 }, "c");
+		KNearestNeighborsLearner knn = new KNearestNeighborsLearner(1);
+		knn.train(ds);
+		for (int i = 0; i < ds.size(); i++)
+			Assert.assertEquals(ds.getTarget(i), knn.predict(ds.getInput(i)));
+	}
+
+	@Test
+	public void testSingleTrainingExample() {
+		NumericDataSet ds = new NumericDataSet();
+		ds.add(new double[] { 2, 3 }, "only");
+		KNearestNeighborsLearner knn = new KNearestNeighborsLearner(1);
+		knn.train(ds);
+		Assert.assertEquals("only", knn.predict(new double[] { -7, 40 }));
+	}
+
+	@Test
+	public void testLinearRegressionOnAConstant() {
+		List<double[]> X = Arrays.asList(new double[] { 0 }, new double[] { 1 }, new double[] { 2 });
+		List<Double> y = Arrays.asList(4.0, 4.0, 4.0);
+		LinearRegression h = new LinearRegression(0.5, 3000, new Random(2));
+		h.train(X, y);
+		Assert.assertEquals(4.0, h.predict(new double[] { 10 }), 1e-3);
+	}
 }

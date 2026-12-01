@@ -29,4 +29,17 @@ public class GaussianNaiveBayesLearnerTest {
 		Assert.assertEquals(0.04, iris.errorRatio(nb), 1e-9);
 		Assert.assertEquals(1 / Math.sqrt(2 * Math.PI), GaussianNaiveBayesLearner.gaussian(0, 1, 0), 1e-12);
 	}
+
+	// edge cases
+
+	@Test
+	public void testSingleClass() {
+		NumericDataSet ds = new NumericDataSet();
+		ds.add(new double[] { 1, 2 }, "x");
+		ds.add(new double[] { 2, 3 }, "x");
+		GaussianNaiveBayesLearner nb = new GaussianNaiveBayesLearner();
+		nb.train(ds);
+		Assert.assertEquals("x", nb.predict(new double[] { 100, -100 }));
+		Assert.assertEquals(1.5, nb.getMean("x", 0), 1e-12);
+	}
 }
