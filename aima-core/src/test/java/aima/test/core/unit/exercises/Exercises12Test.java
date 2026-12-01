@@ -86,7 +86,7 @@ public class Exercises12Test {
 		return out;
 	}
 
-	/** A player knows the own hand when every world that looks the same to them agrees on it. */
+	/** A player knows its hand when every world that looks the same to it agrees on it. */
 	private static boolean knows(int player, List<String> deal, List<List<String>> worlds) {
 		Set<String> hands = new HashSet<>();
 		for (List<String> w : worlds) {
