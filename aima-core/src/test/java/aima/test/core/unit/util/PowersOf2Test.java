@@ -4,6 +4,7 @@ import aima.core.util.PowersOf2;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.math.BigInteger;
 import java.util.Iterator;
 
 /**
@@ -15,13 +16,13 @@ public class PowersOf2Test {
     @Test
     public void testIteration() {
         PowersOf2 iter = new PowersOf2();
-        Iterator<Integer> generator = iter.iterator();
+        Iterator<BigInteger> generator = iter.iterator();
         Assert.assertTrue(generator.hasNext());
 
-        Assert.assertEquals(1, (int)generator.next());
-        Assert.assertEquals(2, (int)generator.next());
-        Assert.assertEquals(4, (int)generator.next());
-        Assert.assertEquals(8, (int)generator.next());
+        Assert.assertEquals(BigInteger.valueOf(1), generator.next());
+        Assert.assertEquals(BigInteger.valueOf(2), generator.next());
+        Assert.assertEquals(BigInteger.valueOf(4), generator.next());
+        Assert.assertEquals(BigInteger.valueOf(8), generator.next());
     }
 
     // edge cases
@@ -29,9 +30,20 @@ public class PowersOf2Test {
     @Test
     public void testEachIteratorStartsAtOne() {
         PowersOf2 powers = new PowersOf2();
-        Iterator<Integer> first = powers.iterator();
+        Iterator<BigInteger> first = powers.iterator();
         first.next();
         first.next();
-        Assert.assertEquals(1, (int) powers.iterator().next());
+        Assert.assertEquals(BigInteger.ONE, powers.iterator().next());
+    }
+
+    @Test
+    public void testNoOverflowBeyondSixtyFourBits() {
+        // the 101st value is 2^100, past both int (2^31) and long (2^63)
+        Iterator<BigInteger> generator = new PowersOf2().iterator();
+        BigInteger p = null;
+        for (int k = 0; k <= 100; k++)
+            p = generator.next();
+        Assert.assertEquals(BigInteger.ONE.shiftLeft(100), p);
+        Assert.assertEquals("1267650600228229401496703205376", p.toString());
     }
 }
