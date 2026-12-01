@@ -9,6 +9,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import aima.core.logic.planning.State;
+import aima.core.logic.planning.Utils;
+import aima.core.logic.planning.Linearize;
+import aima.core.logic.planning.ActionSchema;
 
 /**
  * @author Donato Meoli
@@ -116,5 +120,16 @@ public class GraphPlanAlgorithmTest {
                 bakeOnly.add(action);
         PlanningProblem problem = new PlanningProblem(cake.getInitialState(), cake.getGoal(), bakeOnly);
         Assert.assertNull(new GraphPlanAlgorithm().graphPlan(problem));
+    }
+
+    // edge cases
+
+    @Test
+    public void graphPlanWithTheGoalAtTheStart() {
+        PlanningProblem problem = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+        List<List<ActionSchema>> solution = new GraphPlanAlgorithm().graphPlan(problem);
+        Assert.assertNotNull(solution);
+        Assert.assertTrue(Linearize.linearize(problem.getInitialState(), solution).stream().allMatch(ActionSchema::isNoOp));
     }
 }
