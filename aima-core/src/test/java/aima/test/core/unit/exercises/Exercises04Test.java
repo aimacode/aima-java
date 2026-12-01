@@ -25,6 +25,18 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Collections;
+import java.util.function.ToDoubleFunction;
+import aima.core.search.framework.qsearch.GraphSearch;
+import aima.core.search.informed.AStarSearch;
+import aima.core.search.nondeterministic.AndOrSearch;
+import aima.core.search.nondeterministic.NondeterministicProblem;
+import aima.core.search.online.LRTAStarAgent;
+import aima.core.search.online.OnlineDFSAgent;
+import aima.core.agent.impl.DynamicAction;
 
 /**
  * Tests for the exercises of chapter 4 (Beyond Classical Search).
@@ -161,5 +173,364 @@ public class Exercises04Test {
 	public void testCh04Ex11() {
 		// the states in which the agent is in the left square
 		Assert.assertFalse(sensorless(new TreeSet<>(Arrays.asList(0, 2, 4, 6))).isPresent());
+	}
+
+	// ---- parity with the other ports ----
+
+	private static double tourLength(double[][] d, List<Integer> tour) {
+		double len = 0;
+		for (int i = 0; i < tour.size(); i++)
+			len += d[tour.get(i)][tour.get((i + 1) % tour.size())];
+		return len;
+	}
+
+	private static double bestTour(double[][] d, List<Integer> prefix, Set<Integer> left) {
+		if (left.isEmpty())
+			return tourLength(d, prefix);
+		double best = Double.POSITIVE_INFINITY;
+		for (int c : new ArrayList<>(left)) {
+			prefix.add(c);
+			left.remove(c);
+			best = Math.min(best, bestTour(d, prefix, left));
+			left.add(c);
+			prefix.remove(prefix.size() - 1);
+		}
+		return best;
+	}
+
+	// 4-Beyond-Classical-Search/ex_3
+	@Test
+	public void testCh04Ex03() {
+		Random r = new Random(3);
+		for (int k = 0; k < 4; k++) {
+			double[][] p = new double[6][];
+			for (int i = 0; i < 6; i++)
+				p[i] = new double[] { r.nextInt(100), r.nextInt(100) };
+			double[][] d = new double[6][6];
+			for (int i = 0; i < 6; i++)
+				for (int j = 0; j < 6; j++)
+					d[i][j] = Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]);
+			List<Integer> start = new ArrayList<>(Arrays.asList(0, 1, 2, 3, 4, 5));
+			Collections.shuffle(start, r);
+			// tours as permutations, an action swaps two positions
+			Problem<List<Integer>, List<Integer>> swaps = new GeneralProblem<>(start, s -> {
+				List<List<Integer>> acts = new ArrayList<>();
+				for (int i = 0; i < 6; i++)
+					for (int j = i + 1; j < 6; j++)
+						acts.add(Arrays.asList(i, j));
+				return acts;
+			}, (s, a) -> {
+				List<Integer> t = new ArrayList<>(s);
+				Collections.swap(t, a.get(0), a.get(1));
+				return t;
+			}, s -> false);
+			HillClimbingSearch<List<Integer>, List<Integer>> hc = new HillClimbingSearch<>(
+					n -> -tourLength(d, n.getState()));
+			hc.findState(swaps);
+			List<Integer> climbed = hc.getLastState();
+			Assert.assertEquals(new TreeSet<>(Arrays.asList(0, 1, 2, 3, 4, 5)), new TreeSet<>(climbed));
+			double optimum = bestTour(d, new ArrayList<>(Collections.singletonList(0)),
+					new HashSet<>(Arrays.asList(1, 2, 3, 4, 5)));
+			Assert.assertTrue(tourLength(d, climbed) >= optimum - 1e-9);
+		}
+	}
+
+	private static boolean vacuumGoal(int s) {
+		return (s & 6) == 0;
+	}
+
+	private static final List<String> VACUUM_ACTIONS = Arrays.asList("Suck", "Left", "Right");
+
+	/** A conditional plan: null when done, else an action and a plan for each outcome. */
+	private static class CondPlan {
+		final String action;
+		final java.util.Map<Integer, CondPlan> next;
+
+		CondPlan(String action, java.util.Map<Integer, CondPlan> next) {
+			this.action = action;
+			this.next = next;
+		}
+	}
+
+	private static final CondPlan DONE = new CondPlan(null, null);
+
+	private static boolean planWorks(int s, CondPlan plan) {
+		if (plan == DONE)
+			return vacuumGoal(s);
+		for (int o : erratic(s, plan.action))
+			if (!plan.next.containsKey(o) || !planWorks(o, plan.next.get(o)))
+				return false;
+		return true;
+	}
+
+	/** AND-OR search that remembers the plan of every state it solves and reuses it. */
+	private static CondPlan orSearch(int s, List<Integer> path, java.util.Map<Integer, CondPlan> solved) {
+		if (vacuumGoal(s))
+			return DONE;
+		if (solved.containsKey(s))
+			return solved.get(s);
+		if (path.contains(s))
+			return null;
+		for (String a : VACUUM_ACTIONS) {
+			java.util.Map<Integer, CondPlan> next = new HashMap<>();
+			List<Integer> p = new ArrayList<>(path);
+			p.add(s);
+			boolean ok = true;
+			for (int o : erratic(s, a)) {
+				CondPlan sub = orSearch(o, p, solved);
+				if (sub == null) {
+					ok = false;
+					break;
+				}
+				next.put(o, sub);
+			}
+			if (ok) {
+				CondPlan plan = new CondPlan(a, next);
+				solved.put(s, plan);
+				return plan;
+			}
+		}
+		return null;
+	}
+
+	// 4-Beyond-Classical-Search/ex_5
+	@Test
+	public void testCh04Ex05() {
+		for (int start = 0; start < 8; start++) {
+			java.util.Map<Integer, CondPlan> solved = new HashMap<>();
+			CondPlan plan = orSearch(start, new ArrayList<>(), solved);
+			Assert.assertNotNull(plan);
+			Assert.assertTrue(planWorks(start, plan));
+			for (java.util.Map.Entry<Integer, CondPlan> e : solved.entrySet())
+				Assert.assertTrue(planWorks(e.getKey(), e.getValue()));
+			// the original AND-OR search of the library also finds a plan
+			NondeterministicProblem<Integer, String> problem = new NondeterministicProblem<>(start,
+					s -> VACUUM_ACTIONS, (s, a) -> new ArrayList<>(erratic(s, a)), Exercises04Test::vacuumGoal);
+			Assert.assertTrue(new AndOrSearch<Integer, String>().search(problem).isPresent());
+		}
+	}
+
+	/** The slippery vacuum world: (location A = 0 or B = 1, dirt in A, dirt in B); a move may fail. */
+	private static List<List<Object>> slippery(List<Object> s, String action) {
+		int loc = (Integer) s.get(0);
+		boolean a = (Boolean) s.get(1), b = (Boolean) s.get(2);
+		if (action.equals("Suck"))
+			return Collections.singletonList(loc == 0 ? Arrays.asList(loc, false, b) : Arrays.asList(loc, a, false));
+		int to = action.equals("Left") ? 0 : 1;
+		if (to == loc)
+			return Collections.singletonList(s);
+		return Arrays.asList(Arrays.asList(to, a, b), s);
+	}
+
+	private static boolean slipperyGoal(List<Object> s) {
+		return !(Boolean) s.get(1) && !(Boolean) s.get(2);
+	}
+
+	private static boolean acyclic(List<Object> s, List<List<Object>> path) {
+		if (slipperyGoal(s))
+			return true;
+		if (path.contains(s))
+			return false;
+		List<List<Object>> p = new ArrayList<>(path);
+		p.add(s);
+		for (String a : VACUUM_ACTIONS) {
+			boolean all = true;
+			for (List<Object> o : slippery(s, a))
+				all &= acyclic(o, p);
+			if (all)
+				return true;
+		}
+		return false;
+	}
+
+	// 4-Beyond-Classical-Search/ex_6
+	@Test
+	public void testCh04Ex06() {
+		List<Object> start = Arrays.asList(0, true, true);
+		Assert.assertFalse(acyclic(start, new ArrayList<>()));
+		// strong cyclic planning: label a state with an action whose outcomes are itself or labeled states
+		List<List<Object>> states = new ArrayList<>();
+		for (int l = 0; l < 2; l++)
+			for (boolean a : new boolean[] { false, true })
+				for (boolean b : new boolean[] { false, true })
+					states.add(Arrays.asList(l, a, b));
+		java.util.Map<List<Object>, String> policy = new HashMap<>();
+		java.util.Map<List<Object>, Integer> distance = new HashMap<>();
+		for (List<Object> s : states)
+			if (slipperyGoal(s))
+				distance.put(s, 0);
+		boolean grown = true;
+		while (grown) {
+			grown = false;
+			java.util.Map<List<Object>, Integer> labels = new HashMap<>();
+			for (List<Object> s : states) {
+				if (distance.containsKey(s))
+					continue;
+				for (String a : VACUUM_ACTIONS) {
+					List<List<Object>> outs = slippery(s, a);
+					boolean some = outs.stream().anyMatch(distance::containsKey);
+					boolean all = outs.stream().allMatch(o -> o.equals(s) || distance.containsKey(o));
+					if (some && all) {
+						policy.put(s, a);
+						labels.put(s, 1 + outs.stream().filter(distance::containsKey).mapToInt(distance::get).min()
+								.getAsInt());
+						break;
+					}
+				}
+			}
+			distance.putAll(labels);
+			grown = !labels.isEmpty();
+		}
+		Assert.assertEquals(8, distance.size());
+		Random r = new Random(6);
+		List<Object> s = start;
+		int steps = 0;
+		while (!slipperyGoal(s)) {
+			List<List<Object>> outs = slippery(s, policy.get(s));
+			s = outs.get(r.nextInt(outs.size()));
+			steps++;
+		}
+		Assert.assertTrue(steps >= 3);
+	}
+
+	/** The deterministic two-square vacuum world, a state like "L10": the location, then the dirt of A and B. */
+	private static String vacuumResult(String s, String action) {
+		if (action.equals("Left"))
+			return "L" + s.substring(1);
+		if (action.equals("Right"))
+			return "R" + s.substring(1);
+		return s.charAt(0) == 'L' ? "L0" + s.charAt(2) : s.substring(0, 2) + "0";
+	}
+
+	// 4-Beyond-Classical-Search/ex_7
+	@Test
+	public void testCh04Ex07() {
+		List<String> all = new ArrayList<>();
+		for (String l : new String[] { "L", "R" })
+			for (String a : new String[] { "0", "1" })
+				for (String b : new String[] { "0", "1" })
+					all.add(l + a + b);
+		java.util.Map<String, Integer> hStar = new HashMap<>();
+		for (String s : all)
+			hStar.put(s, new BreadthFirstSearch<String, String>()
+					.findActions(new GeneralProblem<>(s, x -> VACUUM_ACTIONS, Exercises04Test::vacuumResult,
+							x -> x.endsWith("00"))).get().size());
+		ToDoubleFunction<Node<List<String>, String>> h = n -> n.getState().stream().mapToInt(hStar::get).max()
+				.getAsInt();
+		for (List<String> initial : Arrays.asList(all, Arrays.asList("L11", "R11"), Arrays.asList("L00", "L10", "R01"))) {
+			Problem<List<String>, String> p = new GeneralProblem<>(new ArrayList<>(new TreeSet<>(initial)),
+					b -> VACUUM_ACTIONS, (b, a) -> {
+						TreeSet<String> next = new TreeSet<>();
+						for (String s : b)
+							next.add(vacuumResult(s, a));
+						return new ArrayList<>(next);
+					}, b -> b.stream().allMatch(s -> s.endsWith("00")));
+			int cost = new BreadthFirstSearch<List<String>, String>().findActions(p).get().size();
+			Assert.assertTrue(h.applyAsDouble(new Node<>(p.getInitialState())) <= cost);
+			Assert.assertEquals(cost, new AStarSearch<>(new GraphSearch<>(), h).findActions(p).get().size());
+			if (initial == all)
+				Assert.assertEquals(4, cost);
+		}
+	}
+
+	// 4-Beyond-Classical-Search/ex_15
+	@Test
+	public void testCh04Ex15() {
+		// a U-shaped obstacle opening towards S: P is the bottom of the pocket, the way to G goes around by A, B
+		java.util.Map<String, int[]> at = new HashMap<>();
+		at.put("S", new int[] { 0, 0 });
+		at.put("P", new int[] { 5, 0 });
+		at.put("A", new int[] { 2, 5 });
+		at.put("B", new int[] { 8, 5 });
+		at.put("G", new int[] { 10, 0 });
+		java.util.Map<String, List<String>> edges = new HashMap<>();
+		edges.put("S", Arrays.asList("P", "A"));
+		edges.put("P", Arrays.asList("S"));
+		edges.put("A", Arrays.asList("S", "B"));
+		edges.put("B", Arrays.asList("A", "G"));
+		edges.put("G", Arrays.asList("B"));
+		java.util.function.BiFunction<String, String, Double> dist = (v, w) -> Math.hypot(at.get(v)[0] - at.get(w)[0],
+				at.get(v)[1] - at.get(w)[1]);
+		GeneralProblem<String, String> scene = new GeneralProblem<>("S", v -> new ArrayList<>(edges.get(v)), (v, w) -> w,
+				Predicate.isEqual("G"), (v, a, w) -> dist.apply(v, w));
+		HillClimbingSearch<String, String> hc = new HillClimbingSearch<>(n -> -dist.apply(n.getState(), "G"));
+		hc.findState(scene);
+		Assert.assertEquals("P", hc.getLastState());
+		LRTAStarAgent<String, String, String> agent = new LRTAStarAgent<>(scene, s -> s,
+				v -> Math.round(dist.apply(v, "G")));
+		String state = "S";
+		int steps = 0;
+		for (; steps < 50; steps++) {
+			java.util.Optional<String> a = agent.act(state);
+			if (!a.isPresent())
+				break;
+			state = a.get();
+		}
+		Assert.assertEquals("G", state);
+		Assert.assertTrue(steps < 50);
+	}
+
+	private static final String[] PLANE = { "right", "up", "left", "down" };
+	private static final int[][] PLANE_MOVES = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
+
+	private static List<Integer> planeMove(List<Integer> p, String a) {
+		int k = Arrays.asList(PLANE).indexOf(a);
+		return Arrays.asList(p.get(0) + PLANE_MOVES[k][0], p.get(1) + PLANE_MOVES[k][1]);
+	}
+
+	/** Online iterative deepening: depth-bounded DFS from the start, walking back after each branch. */
+	private static boolean onlineDls(List<Integer> p, int depth, Set<List<Integer>> onPath, List<String> out, int limit) {
+		if (p.equals(Arrays.asList(1, -1)))
+			return true;
+		if (depth == 0 || out.size() > limit)
+			return false;
+		for (int k = 0; k < 4; k++) {
+			List<Integer> next = planeMove(p, PLANE[k]);
+			if (onPath.contains(next))
+				continue;
+			out.add(PLANE[k]);
+			onPath.add(next);
+			if (onlineDls(next, depth - 1, onPath, out, limit))
+				return true;
+			onPath.remove(next);
+			out.add(PLANE[(k + 2) % 4]);
+		}
+		return false;
+	}
+
+	// 4-Beyond-Classical-Search/ex_16
+	@Test
+	public void testCh04Ex16() {
+		int n = 200;
+		java.util.Map<String, DynamicAction> actions = new HashMap<>();
+		for (String a : PLANE)
+			actions.put(a, new DynamicAction(a));
+		GeneralProblem<List<Integer>, DynamicAction> plane = new GeneralProblem<>(null, s -> {
+			List<DynamicAction> acts = new ArrayList<>();
+			for (String a : PLANE)
+				acts.add(actions.get(a));
+			return acts;
+		}, null, Predicate.isEqual(Arrays.asList(1, -1)));
+		OnlineDFSAgent<List<Integer>, List<Integer>, DynamicAction> agent = new OnlineDFSAgent<>(plane, s -> s);
+		List<Integer> state = Arrays.asList(0, 0);
+		for (int t = 0; t < n; t++) {
+			java.util.Optional<DynamicAction> a = agent.act(state);
+			if (!a.isPresent())
+				break;
+			state = planeMove(state, a.get().getName());
+		}
+		// online DFS tries right first, and keeps going right
+		Assert.assertEquals(Arrays.asList(n, 0), state);
+		List<String> out = new ArrayList<>();
+		for (int d = 0; out.size() <= n; d++) {
+			Set<List<Integer>> onPath = new HashSet<>(Collections.singleton(Arrays.asList(0, 0)));
+			if (onlineDls(Arrays.asList(0, 0), d, onPath, out, n))
+				break;
+		}
+		Assert.assertTrue(out.size() <= n);
+		List<Integer> p = Arrays.asList(0, 0);
+		for (String a : out)
+			p = planeMove(p, a);
+		Assert.assertEquals(Arrays.asList(1, -1), p);
 	}
 }

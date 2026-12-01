@@ -14,6 +14,13 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.BiFunction;
 
 /**
  * Tests for the exercises of chapter 2 (Intelligent Agents).
@@ -175,5 +182,135 @@ public class Exercises02Test {
 					run(env2, reflex, t);
 					Assert.assertTrue(env1.getPerformanceMeasure(model) >= env2.getPerformanceMeasure(reflex));
 				}
+	}
+
+	// ---- parity with the other ports ----
+
+	/** The directions right, down, left and up: turning right is the next one. */
+	private static final int[][] HEADINGS = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
+
+	/**
+	 * A square room with walls all around, obstacles and dirt; the agent starts at (1, 1) facing right and
+	 * perceives whether its square is dirty and whether its last move bumped.
+	 */
+	private static class Room {
+		final int size;
+		final Set<List<Integer>> obstacles;
+		final Set<List<Integer>> dirt;
+		List<Integer> position = Arrays.asList(1, 1);
+		int heading = 0;
+		boolean bumped = false;
+
+		Room(int size, Set<List<Integer>> obstacles, Set<List<Integer>> dirt) {
+			this.size = size;
+			this.obstacles = obstacles;
+			this.dirt = new HashSet<>(dirt);
+		}
+
+		boolean blocked(int x, int y) {
+			return x <= 0 || y <= 0 || x >= size - 1 || y >= size - 1 || obstacles.contains(Arrays.asList(x, y));
+		}
+
+		void step(BiFunction<Boolean, Boolean, String> program) {
+			String action = program.apply(dirt.contains(position), bumped);
+			bumped = false;
+			if (action.equals("Suck"))
+				dirt.remove(position);
+			else if (action.equals("TurnLeft"))
+				heading = (heading + 3) % 4;
+			else if (action.equals("TurnRight"))
+				heading = (heading + 1) % 4;
+			else {
+				int x = position.get(0) + HEADINGS[heading][0], y = position.get(1) + HEADINGS[heading][1];
+				bumped = blocked(x, y);
+				if (!bumped)
+					position = Arrays.asList(x, y);
+			}
+		}
+
+		/** The squares reachable from (1, 1). */
+		Set<List<Integer>> reachable() {
+			Set<List<Integer>> seen = new HashSet<>(Collections.singleton(Arrays.asList(1, 1)));
+			ArrayDeque<List<Integer>> frontier = new ArrayDeque<>(seen);
+			while (!frontier.isEmpty()) {
+				List<Integer> c = frontier.poll();
+				for (int[] d : HEADINGS) {
+					List<Integer> n = Arrays.asList(c.get(0) + d[0], c.get(1) + d[1]);
+					if (!blocked(n.get(0), n.get(1)) && seen.add(n))
+						frontier.add(n);
+				}
+			}
+			return seen;
+		}
+	}
+
+	private static String turn(Random random) {
+		return random.nextDouble() < 0.5 ? "TurnLeft" : "TurnRight";
+	}
+
+	/** Sucks the dirt, turns at random after a bump, and otherwise moves forward or turns at random. */
+	private static BiFunction<Boolean, Boolean, String> randomizedReflex(Random random) {
+		return (dirty, bump) -> {
+			if (dirty)
+				return "Suck";
+			if (bump)
+				return turn(random);
+			double r = random.nextDouble();
+			return r < 0.7 ? "Forward" : r < 0.85 ? "TurnLeft" : "TurnRight";
+		};
+	}
+
+	private static Set<List<Integer>> cells(int... xy) {
+		Set<List<Integer>> result = new HashSet<>();
+		for (int i = 0; i < xy.length; i += 2)
+			result.add(Arrays.asList(xy[i], xy[i + 1]));
+		return result;
+	}
+
+	// 2-Intelligent-Agent/ex_14
+	@Test
+	public void testCh02Ex14() {
+		Object[][] layouts = { { 6, cells(), Arrays.asList(Arrays.asList(2, 2), Arrays.asList(3, 3), Arrays.asList(4, 1)) },
+				{ 7, cells(3, 2, 3, 3),
+						Arrays.asList(Arrays.asList(2, 3), Arrays.asList(4, 3), Arrays.asList(5, 5), Arrays.asList(2, 5)) } };
+		for (Object[] layout : layouts) {
+			int size = (Integer) layout[0];
+			@SuppressWarnings("unchecked")
+			Set<List<Integer>> obstacles = (Set<List<Integer>>) layout[1];
+			@SuppressWarnings("unchecked")
+			List<List<Integer>> dirt = (List<List<Integer>>) layout[2];
+			Random random = new Random(14);
+			Room cleaner = new Room(size, obstacles, new HashSet<>(dirt));
+			BiFunction<Boolean, Boolean, String> randomized = randomizedReflex(random);
+			for (int t = 0; t < 5000 && !cleaner.dirt.isEmpty(); t++)
+				cleaner.step(randomized);
+			Assert.assertTrue(cleaner.dirt.isEmpty());
+			// a deterministic reflex agent only follows the walls and never reaches the first dirty square
+			Room looping = new Room(size, obstacles, new HashSet<>(dirt));
+			Set<List<Integer>> seen = new HashSet<>();
+			for (int t = 0; t < 500; t++) {
+				looping.step((dirty, bump) -> dirty ? "Suck" : bump ? "TurnRight" : "Forward");
+				seen.add(looping.position);
+			}
+			Assert.assertFalse(looping.dirt.isEmpty());
+			Assert.assertFalse(seen.contains(dirt.get(0)));
+		}
+	}
+
+	// 2-Intelligent-Agent/ex_15
+	@Test
+	public void testCh02Ex15() {
+		Room room = new Room(7, cells(3, 2, 3, 3, 2, 4), new HashSet<>());
+		Set<List<Integer>> reachable = room.reachable();
+		Assert.assertEquals(25 - 3, reachable.size());
+		Random random = new Random(15);
+		BiFunction<Boolean, Boolean, String> randomized = randomizedReflex(random);
+		Set<List<Integer>> visited = new HashSet<>(Collections.singleton(room.position));
+		// the agent perceives only the bumps
+		for (int t = 0; t < 3000 && visited.size() < reachable.size(); t++) {
+			room.step((dirty, bump) -> bump ? turn(random) : randomized.apply(false, false));
+			visited.add(room.position);
+		}
+		Assert.assertEquals(reachable, visited);
 	}
 }
