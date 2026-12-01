@@ -10,10 +10,8 @@ import aima.core.logic.fol.parsing.ast.Constant;
 import aima.core.logic.fol.parsing.ast.Predicate;
 import aima.core.logic.fol.parsing.ast.Term;
 import aima.core.logic.fol.parsing.ast.Variable;
-import aima.core.util.math.permute.PermutationGenerator;
 
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Artificial Intelligence A Modern Approach (3rd Edition): Figure 19.12, page
@@ -206,32 +204,37 @@ public class FOIL {
 	 * function NEW-LITERALS(clause) returns a set of new literals
 	 *
 	 * @param clause
-	 * @return
-	 *
-	 * <p>
-	 *  Constraint for adding new literal:
-	 *  	each literal must include at least one variable from an earlier literal or from the head of the clause
-	 * </p>
+	 * @return the literals of every predicate of the knowledge base whose
+	 *         arguments are variables, of the clause or new, and include at
+	 *         least one variable from an earlier literal or from the head of
+	 *         the clause
 	 */
-	
-	private List<Literal> newLiterals(Clause clause) {
-		HashSet<Literal> setOfLiterals = new HashSet<>();
-		HashSet<Term> vars = new HashSet<>();
-		for (Literal l : clause.getLiterals()) {
-			vars.addAll(l.getAtomicSentence().getArgs());
-		}
+	public List<Literal> newLiterals(Clause clause) {
+		Set<Literal> setOfLiterals = new LinkedHashSet<>();
+		List<Term> vars = new ArrayList<>();
+		for (Literal l : clause.getLiterals())
+			for (Term t : l.getAtomicSentence().getArgs())
+				if (t instanceof Variable && !vars.contains(t))
+					vars.add(t);
 		for (String s : kb.getIndexFacts().keySet()) {
 			Literal l = kb.getIndexFacts().get(s).get(0);
 			int r = l.getAtomicSentence().getArgs().size();
-			HashSet<Term> arg = new HashSet<>();
-			arg.addAll(vars);
-			int initialSize = arg.size();
-			while (arg.size() < (initialSize + r - 1)) {
-				arg.add(new Variable(Character.toString((char) (ThreadLocalRandom.current().nextInt(97, 123)))));
+			// the variables of the clause and r - 1 new ones (with names not in the clause)
+			List<Term> arg = new ArrayList<>(vars);
+			for (int i = 0; arg.size() < vars.size() + r - 1; i++) {
+				Variable v = new Variable("v" + i);
+				if (!arg.contains(v))
+					arg.add(v);
 			}
-			for (List<Term> variableList : PermutationGenerator.generatePermutations(new ArrayList<>(arg), r)) {
-				Literal toAdd = new Literal(new Predicate(l.getAtomicSentence().getSymbolicName(), variableList), l.isNegativeLiteral());
-				setOfLiterals.add(toAdd);
+			// every tuple of them (a variable may repeat) with at least one variable of the clause
+			for (long n = 0, total = (long) Math.pow(arg.size(), r); n < total; n++) {
+				long k = n;
+				List<Term> variableList = new ArrayList<>();
+				for (int i = 0; i < r; i++, k /= arg.size())
+					variableList.add(arg.get((int) (k % arg.size())));
+				if (variableList.stream().anyMatch(vars::contains))
+					setOfLiterals.add(new Literal(new Predicate(l.getAtomicSentence().getSymbolicName(), variableList),
+							l.isNegativeLiteral()));
 			}
 		}
 		return new ArrayList<>(setOfLiterals);

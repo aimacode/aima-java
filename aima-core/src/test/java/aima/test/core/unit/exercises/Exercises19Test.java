@@ -125,4 +125,51 @@ public class Exercises19Test {
 		for (HashMap<Variable, Constant> m : neg)
 			Assert.assertFalse(m.toString(), clauses.stream().anyMatch(c -> covers(kb, c, m, "Ancestor")));
 	}
+
+	// ---- parity with the other ports ----
+
+	private static boolean resolvesTo(String c1, String c2, String expected) {
+		FOLDomain domain = new FOLDomain();
+		domain.addConstant("A");
+		domain.addConstant("B");
+		domain.addFunction("F");
+		for (String p : new String[] { "P", "Q", "R" })
+			domain.addPredicate(p);
+		aima.core.logic.fol.parsing.FOLParser parser = new aima.core.logic.fol.parsing.FOLParser(domain);
+		aima.core.logic.fol.CNFConverter cnf = new aima.core.logic.fol.CNFConverter(parser);
+		java.util.function.Function<String, Clause> clause = s -> cnf.convertToCNF(parser.parse(s)).getConjunctionOfClauses().get(0);
+		Clause a = clause.apply(c1), b = clause.apply(c2), want = clause.apply(expected);
+		for (Clause r : a.binaryResolvents(b))
+			if (r.getEqualityIdentity().equals(want.getEqualityIdentity()))
+				return true;
+		return false;
+	}
+
+	// 19-Knowledge-In-Learning/ex_5
+	@Test
+	public void testCh19Ex05() {
+		Assert.assertTrue(resolvesTo("(P(A,B) OR R(z))", "NOT(R(w))", "P(A,B)"));
+		Assert.assertTrue(resolvesTo("Q(A,B)", "(NOT(Q(x,y)) OR P(x,y))", "P(A,B)"));
+		Assert.assertTrue(resolvesTo("(NOT(P(x,y)) OR Q(x,F(y)))", "(NOT(Q(u,v)) OR P(u,v))", "(NOT(P(x,y)) OR P(x,F(y)))"));
+	}
+
+	// 19-Knowledge-In-Learning/ex_7
+	@Test
+	public void testCh19Ex07() {
+		FOLDomain domain = new FOLDomain();
+		domain.addConstant("A");
+		domain.addConstant("B");
+		domain.addPredicate("P");
+		domain.addPredicate("Target");
+		FOLKnowledgeBase kb = new FOLKnowledgeBase(domain);
+		kb.tell("P(A,B)");
+		List<Term> head = new ArrayList<>();
+		for (String v : new String[] { "a", "b", "c", "d", "e" })
+			head.add(new Variable(v));
+		List<Literal> literals = new FOIL(kb).newLiterals(new Clause(Arrays.asList(new Literal(new Predicate("Target", head)))));
+		// 6 * 6 pairs over the 5 variables and a new one, less the one with only the new variable
+		Assert.assertEquals(35, literals.size());
+		for (Literal l : literals)
+			Assert.assertTrue(l.getAtomicSentence().getArgs().stream().anyMatch(head::contains));
+	}
 }
