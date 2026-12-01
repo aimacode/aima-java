@@ -1051,23 +1051,45 @@ public class Exercises03Test {
 		}
 	}
 
+	/** The largest Manhattan distance of a vehicle from its goal square, halved and rounded up when halve. */
+	private static double vehicleDistance(List<List<Integer>> state, int n, boolean halve) {
+		double max = 0;
+		for (int i = 0; i < n; i++) {
+			int d = Math.abs(state.get(i).get(0) - (n - 1 - i)) + Math.abs(state.get(i).get(1) - (n - 1));
+			max = Math.max(max, halve ? Math.ceil(d / 2.0) : d);
+		}
+		return max;
+	}
+
 	// 3-Solving-Problems-By-Searching/ex_33
 	@Test
 	public void testCh03Ex33() {
 		for (int n = 2; n <= 3; n++) {
 			Problem<List<List<Integer>>, List<List<Integer>>> p = vehicles(n);
 			int size = n;
-			ToDoubleFunction<Node<List<List<Integer>>, List<List<Integer>>>> h = node -> {
-				double max = 0;
-				for (int i = 0; i < size; i++) {
-					List<Integer> v = node.getState().get(i);
-					max = Math.max(max, Math.abs(v.get(0) - (size - 1 - i)) + Math.abs(v.get(1) - (size - 1)));
-				}
-				return max;
-			};
-			Assert.assertEquals(solve(p, new BreadthFirstSearch<>()), solve(p, new AStarSearch<>(new GraphSearch<>(), h)),
+			// a hop covers two squares, so only half the Manhattan distance is admissible
+			Assert.assertEquals(solve(p, new BreadthFirstSearch<>()),
+					solve(p, new AStarSearch<>(new GraphSearch<>(), node -> vehicleDistance(node.getState(), size, true))),
 					EPS);
 		}
+		// the plain Manhattan distance overestimates some state for n = 3: the moves can be undone, so the
+		// breadth-first distances from the goal are the costs to the goal
+		Problem<List<List<Integer>>, List<List<Integer>>> p = vehicles(3);
+		List<List<Integer>> goal = Arrays.asList(Arrays.asList(2, 2), Arrays.asList(1, 2), Arrays.asList(0, 2));
+		java.util.Map<List<List<Integer>>, Integer> dist = new HashMap<>();
+		dist.put(goal, 0);
+		ArrayDeque<List<List<Integer>>> frontier = new ArrayDeque<>(Collections.singleton(goal));
+		boolean overestimates = false;
+		while (!frontier.isEmpty() && !overestimates) {
+			List<List<Integer>> s = frontier.poll();
+			overestimates = vehicleDistance(s, 3, false) > dist.get(s);
+			for (List<List<Integer>> a : p.getActions(s))
+				if (!dist.containsKey(a)) {
+					dist.put(a, dist.get(s) + 1);
+					frontier.add(a);
+				}
+		}
+		Assert.assertTrue(overestimates);
 	}
 
 	/** The cost of the best completion of a tour, by brute force. */
