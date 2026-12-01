@@ -23,4 +23,15 @@ public class PowersOf2Test {
         Assert.assertEquals(4, (int)generator.next());
         Assert.assertEquals(8, (int)generator.next());
     }
+
+    // edge cases
+
+    @Test
+    public void testEachIteratorStartsAtOne() {
+        PowersOf2 powers = new PowersOf2();
+        Iterator<Integer> first = powers.iterator();
+        first.next();
+        first.next();
+        Assert.assertEquals(1, (int) powers.iterator().next());
+    }
 }
