@@ -118,4 +118,18 @@ public class SubsumptionEliminationTest {
 		Assert.assertTrue(SubsumptionElimination.findSubsumedClauses(new HashSet<>(cnf.getConjunctionOfClauses()))
 				.isEmpty());
 	}
+	@Test
+	public void testClausesOfTheSameLengthWithoutSubsumption() {
+		// King(John) and Evil(Richard) have one literal each and neither
+		// subsumes the other: nothing is eliminated
+		FOLParser parser = new FOLParser(aima.core.logic.fol.domain.DomainFactory.kingsDomain());
+		CNFConverter cnfConv = new CNFConverter(parser);
+		Set<Clause> clauses = new HashSet<Clause>(
+				cnfConv.convertToCNF(parser.parse("(King(John) AND Evil(Richard))")).getConjunctionOfClauses());
+		Assert.assertEquals(2, clauses.size());
+		Assert.assertTrue(SubsumptionElimination.findSubsumedClauses(clauses).isEmpty());
+		// a shorter clause still subsumes the longer one that contains it
+		clauses.addAll(cnfConv.convertToCNF(parser.parse("(King(John) OR Greedy(John))")).getConjunctionOfClauses());
+		Assert.assertEquals(1, SubsumptionElimination.findSubsumedClauses(clauses).size());
+	}
 }

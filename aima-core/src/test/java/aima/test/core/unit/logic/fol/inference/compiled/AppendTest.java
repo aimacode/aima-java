@@ -77,4 +77,19 @@ public class AppendTest {
 		Assert.assertEquals(0, trail.pointer());
 		Assert.assertEquals("[1, 2]", Cons.list(1, 2).toString());
 	}
+	@Test
+	public void testAppendOfEmptyLists() {
+		Append append = new Append();
+		// [] + [] = Z gives Z = []
+		List<Object[]> solutions = append.appendSolutions(list(), list(), new LogicVariable());
+		Assert.assertEquals(1, solutions.size());
+		assertSolution(new Object[] { list(), list(), list() }, solutions.get(0));
+		// the empty list splits only into two empty lists
+		solutions = append.appendSolutions(new LogicVariable(), new LogicVariable(), list());
+		Assert.assertEquals(1, solutions.size());
+		assertSolution(new Object[] { list(), list(), list() }, solutions.get(0));
+		// [] + [1] is not []
+		Assert.assertTrue(append.appendSolutions(list(), list(1), list()).isEmpty());
+		Assert.assertEquals(0, append.getTrail().pointer());
+	}
 }

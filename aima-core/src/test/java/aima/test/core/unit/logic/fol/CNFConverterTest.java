@@ -382,4 +382,19 @@ public class CNFConverterTest {
 				"[~Plus(Plus(SC5,SC6),SC7) = Plus(SC5,Plus(SC6,SC7))]",
 				cnf.toString());
 	}
+	@Test
+	public void testCNFOfAnAtomAndOfASentenceAlreadyInCNF() {
+		FOLParser parser = new FOLParser(DomainFactory.kingsDomain());
+		CNFConverter cnfConv = new CNFConverter(parser);
+		// a single atom is a single clause of one literal
+		CNF atom = cnfConv.convertToCNF(parser.parse("King(John)"));
+		Assert.assertEquals(1, atom.getNumberOfClauses());
+		Assert.assertEquals("[King(John)]", atom.toString());
+		// a conjunction of disjunctions keeps its clauses
+		CNF cnf = cnfConv.convertToCNF(parser.parse("((King(x) OR Evil(x)) AND NOT Greedy(John))"));
+		Assert.assertEquals(2, cnf.getNumberOfClauses());
+		Assert.assertEquals(cnf.toString(), cnfConv.convertToCNF(parser.parse(
+				"((King(x) OR Evil(x)) AND NOT Greedy(John))")).toString());
+		Assert.assertTrue(cnf.toString().contains("~Greedy(John)"));
+	}
 }

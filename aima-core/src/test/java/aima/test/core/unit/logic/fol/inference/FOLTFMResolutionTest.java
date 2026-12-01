@@ -144,4 +144,14 @@ public class FOLTFMResolutionTest extends CommonFOLInferenceProcedureTests {
 		FOLKnowledgeBase kb = new FOLKnowledgeBase(DomainFactory.kingsDomain(), new FOLTFMResolution(10000));
 		Assert.assertFalse(kb.ask("King(John)").isTrue());
 	}
+	@Test
+	public void testAContradictoryKBEntailsAnything() {
+		// King(John) and NOT King(John) resolve to the empty clause, so every
+		// query, even one about unrelated predicates, is proved
+		FOLKnowledgeBase kb = new FOLKnowledgeBase(DomainFactory.kingsDomain(), new FOLTFMResolution(10 * 1000));
+		kb.tell("King(John)");
+		kb.tell("NOT King(John)");
+		Assert.assertTrue(kb.ask("Evil(Richard)").isTrue());
+		Assert.assertTrue(kb.ask("NOT Greedy(John)").isTrue());
+	}
 }
