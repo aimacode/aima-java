@@ -105,4 +105,17 @@ public class SubsumptionEliminationTest {
 		Assert.assertTrue(clauses.contains(cl7));
 		Assert.assertTrue(clauses.contains(cl8));
 	}
+
+	// edge cases
+
+	@Test
+	public void testNoClausesAndASingleClause() {
+		Assert.assertTrue(SubsumptionElimination.findSubsumedClauses(new HashSet<Clause>()).isEmpty());
+		FOLDomain domain = new FOLDomain();
+		domain.addPredicate("P");
+		domain.addConstant("A");
+		CNF cnf = new CNFConverter(new FOLParser(domain)).convertToCNF(new FOLParser(domain).parse("P(A)"));
+		Assert.assertTrue(SubsumptionElimination.findSubsumedClauses(new HashSet<>(cnf.getConjunctionOfClauses()))
+				.isEmpty());
+	}
 }

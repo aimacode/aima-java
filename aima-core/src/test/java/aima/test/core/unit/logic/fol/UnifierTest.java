@@ -603,4 +603,23 @@ public class UnifierTest {
 		Assert.assertEquals(1, result.size());
 		Assert.assertEquals(new Constant("A"), result.get(new Variable("x")));
 	}
+
+	// edge cases
+
+	@Test
+	public void testIdenticalGroundSentencesGiveTheEmptySubstitution() {
+		Map<Variable, Term> result = unifier.unify(parser.parse("Knows(John,Jane)"), parser.parse("Knows(John,Jane)"));
+		Assert.assertNotNull(result);
+		Assert.assertTrue(result.isEmpty());
+	}
+
+	@Test
+	public void testDifferentConstantsFail() {
+		Assert.assertNull(unifier.unify(parser.parse("Knows(John,x)"), parser.parse("Knows(Jane,x)")));
+	}
+
+	@Test
+	public void testOccursCheckFails() {
+		Assert.assertNull(unifier.unify(parser.parse("Knows(x,x)"), parser.parse("Knows(y,Mother(y))")));
+	}
 }

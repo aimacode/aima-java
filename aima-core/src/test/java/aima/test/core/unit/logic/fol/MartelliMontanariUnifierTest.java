@@ -101,4 +101,13 @@ public class MartelliMontanariUnifierTest {
 		Assert.assertNull(unifier.unify(parser.parse("Q(A)"), parser.parse("Q(B)")));
 		Assert.assertNull(unifier.unify(parser.parse("Knows(John,x)"), parser.parse("Knows(x,Mother(x))")));
 	}
+
+	// edge cases
+
+	@Test
+	public void testIdenticalTermsAndDifferentSymbols() {
+		assertUnifies("P(A,B)", "P(A,B)", "");
+		Assert.assertNull(mm.unify(parser.parse("P(A)"), parser.parse("Q(A)")));
+		Assert.assertNull(mm.unify(parser.parse("P(A)"), parser.parse("P(B)")));
+	}
 }
