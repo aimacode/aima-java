@@ -69,4 +69,26 @@ public class HierarchicalSearchTest {
         Assert.assertEquals(Collections.singletonList(taxi),
                 search.hierarchicalSearch(problem, new ArrayList<>(Collections.singletonList(taxi))));
     }
+    @Test
+    public void hierarchicalSearchWhenTheGoalHoldsAtTheStart() {
+        // the empty plan is primitive and its outcome, the initial state,
+        // satisfies the goal
+        PlanningProblem sfo = PlanningProblemFactory.goHomeToSFOProblem();
+        PlanningProblem problem = new PlanningProblem(sfo.getInitialState(),
+                aima.core.logic.planning.Utils.parse("At(Home)"), sfo.getActionSchemas());
+        HierarchicalSearchAlgorithm search = new HierarchicalSearchAlgorithm();
+        Assert.assertEquals(Collections.emptyList(), search.hierarchicalSearch(problem, new ArrayList<>()));
+        Assert.assertEquals(Collections.emptyList(), search.hierarchicalSearch(problem,
+                new ArrayList<>(Collections.singletonList(PlanningProblemFactory.getHlaAct(problem)))));
+    }
+
+    @Test
+    public void anHLAWithoutRefinementsCannotBeRefined() {
+        // an HLA the hierarchy knows no refinement of
+        PlanningProblem problem = PlanningProblemFactory.goHomeToSFOProblem();
+        HighLevelAction fly = new HighLevelAction("Fly", null, "At(Home)", "~At(Home)^At(SFO)", new ArrayList<>());
+        HierarchicalSearchAlgorithm search = new HierarchicalSearchAlgorithm();
+        Assert.assertTrue(search.refinements(fly, problem.getInitialState()).isEmpty());
+        Assert.assertNull(search.hierarchicalSearch(problem, new ArrayList<>(Collections.singletonList(fly))));
+    }
 }

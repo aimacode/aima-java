@@ -150,4 +150,12 @@ public class PartialOrderPlannerTest {
     public void linearizeNoSteps() {
         Assert.assertTrue(Linearize.linearize(new State("Have(Cake)"), new java.util.ArrayList<>()).isEmpty());
     }
+    @Test
+    public void partialOrderPlannerFailsWithoutAnAchiever() {
+        // no action achieves Tire(Axle): its open precondition cannot be closed
+        PlanningProblem tire = PlanningProblemFactory.spareTireProblem();
+        PlanningProblem problem = new PlanningProblem(tire.getInitialState(), Utils.parse("Tire(Axle)"),
+                tire.getActionSchemas());
+        Assert.assertFalse(new PartialOrderPlanner(problem).execute());
+    }
 }
