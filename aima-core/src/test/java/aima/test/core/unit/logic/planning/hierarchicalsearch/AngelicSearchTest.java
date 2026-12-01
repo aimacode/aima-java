@@ -118,4 +118,14 @@ public class AngelicSearchTest {
         Assert.assertNull(new AngelicSearchAlgorithm().angelicSearch(keepTheCashProblem(),
                 Collections.singletonList(go)));
     }
+
+    @Test
+    public void angelicSearchDropsAPlanWhosePrefixCannotBeExecuted() {
+        // the shuttle cannot leave from home, so RESULT of the prefix fails
+        AngelicHighLevelAction go = angelicGo(Arrays.asList(drive, shuttle), Collections.singletonList(taxi));
+        Assert.assertNull(new AngelicSearchAlgorithm().angelicSearch(keepTheCashProblem(),
+                Arrays.asList(shuttle, go)));
+        Assert.assertNull(new AngelicSearchAlgorithm().angelicSearch(keepTheCashProblem(),
+                Arrays.asList(drive, shuttle, shuttle)));
+    }
 }

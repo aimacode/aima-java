@@ -43,21 +43,22 @@ public class State {
      * RESULT(s, a) = (s − DEL(a)) ∪ ADD(a).
      *
      * @param action The applicable action.
-     * @return The new state.
+     * @return The new state; RESULT(s, a) is defined only for an action
+     * applicable in s (section 11.1), so an action whose preconditions do
+     * not hold raises an IllegalArgumentException.
      */
     public State result(ActionSchema action) {
-        if (isApplicable(action)) {
-            List<Literal> result = new ArrayList<>(fluents);
-            for (Literal literal : action.getEffect()) {
-                if (literal.isNegativeLiteral())
-                    result.remove(literal.getComplementaryLiteral());
-                else if (!result.contains(literal))
-                    result.add(literal);
-            }
-            result.sort(Comparator.comparing(Literal::toString));
-            return new State(result);
+        if (!isApplicable(action))
+            throw new IllegalArgumentException("The action " + action.getFullName() + " is not applicable in " + this);
+        List<Literal> result = new ArrayList<>(fluents);
+        for (Literal literal : action.getEffect()) {
+            if (literal.isNegativeLiteral())
+                result.remove(literal.getComplementaryLiteral());
+            else if (!result.contains(literal))
+                result.add(literal);
         }
-        return this;
+        result.sort(Comparator.comparing(Literal::toString));
+        return new State(result);
     }
 
     /**

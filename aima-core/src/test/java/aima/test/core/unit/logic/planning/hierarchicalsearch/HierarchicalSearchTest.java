@@ -51,4 +51,22 @@ public class HierarchicalSearchTest {
                 solution.stream().map(ActionSchema::getName).collect(Collectors.toList()));
         Assert.assertNull(search.hierarchicalSearch(problem, new ArrayList<>()));
     }
+
+    @Test
+    public void hierarchicalSearchDropsAPlanWhosePrefixCannotBeExecuted() {
+        PlanningProblem problem = PlanningProblemFactory.goHomeToSFOProblem();
+        ActionSchema shuttle = problem.getActionSchemas().stream()
+                .filter(a -> a.getName().equals("Shuttle")).findFirst().get();
+        ActionSchema taxi = problem.getActionSchemas().stream()
+                .filter(a -> a.getName().equals("Taxi")).findFirst().get();
+        HighLevelAction go = PlanningProblemFactory.getHlaGoHomeToSFO(problem);
+        HierarchicalSearchAlgorithm search = new HierarchicalSearchAlgorithm();
+        // the shuttle cannot leave from home, so RESULT of the prefix fails
+        // and no refinement of [Shuttle, Go] is a solution
+        Assert.assertNull(search.hierarchicalSearch(problem, new ArrayList<>(Arrays.asList(shuttle, go))));
+        // nor is the primitive plan whose second taxi starts from SFO
+        Assert.assertNull(search.hierarchicalSearch(problem, new ArrayList<>(Arrays.asList(taxi, taxi))));
+        Assert.assertEquals(Collections.singletonList(taxi),
+                search.hierarchicalSearch(problem, new ArrayList<>(Collections.singletonList(taxi))));
+    }
 }

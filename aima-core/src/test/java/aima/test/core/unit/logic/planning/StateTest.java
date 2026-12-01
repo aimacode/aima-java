@@ -60,13 +60,21 @@ public class StateTest {
                 "^Cargo(C1)^Cargo(C2)^Plane(P1)^Plane(P2)^Airport(JFK)^Airport(SFO)");
         State finalState = new State("At(C1,SFO)^At(C2,JFK)^At(P1,JFK)^At(P2,JFK)" +
                 "^Cargo(C1)^Cargo(C2)^Plane(P1)^Plane(P2)^Airport(JFK)^Airport(SFO)");
-        State newState = testState.result(flyActionTwo);
-        Assert.assertNotEquals(finalState, newState);
-        Assert.assertEquals(initState, newState);
-        newState = testState.result(flyActionOne);
+        // RESULT(s, a) is defined only for an applicable a (section 11.1):
+        // an action whose preconditions do not hold is a failure
+        assertFails(() -> testState.result(flyActionTwo));
+        assertFails(() -> testState.result(Arrays.asList(flyActionTwo, flyActionOne)));
+        State newState = testState.result(flyActionOne);
         Assert.assertEquals(finalState, newState);
         Assert.assertNotEquals(initState, newState);
-        newState = testState.result(flyActionTwo);
-        Assert.assertEquals(initState, newState);
+        Assert.assertEquals(initState, newState.result(flyActionTwo));
+    }
+
+    private static void assertFails(Runnable call) {
+        try {
+            call.run();
+            Assert.fail("RESULT of an action that is not applicable did not fail");
+        } catch (IllegalArgumentException expected) {
+        }
     }
 }
