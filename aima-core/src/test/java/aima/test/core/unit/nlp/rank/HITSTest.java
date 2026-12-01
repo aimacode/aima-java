@@ -110,6 +110,17 @@ public class HITSTest {
 		assertEquals(c, h.getMaxAuthority(result));
 	}
 
+	@Test(timeout = 10000)
+	public void testHITSWithoutRelevantPagesReturnsNoPages() {
+		// the loop over the empty set of pages converges at once
+		Map<String, Page> pageTable = new LinkedHashMap<String, Page>();
+		Page a = new Page("A");
+		a.setContent("alpha");
+		pageTable.put("A", a);
+		assertTrue(new HITS(pageTable).hits("omega").isEmpty());
+		assertEquals(0, hits.getAveDelta(new double[0], new double[0]), 0);
+	}
+
 	@Test
 	public void testGetAveDelta() {
 		double[] one = {0,1,2,3,4,5}; 

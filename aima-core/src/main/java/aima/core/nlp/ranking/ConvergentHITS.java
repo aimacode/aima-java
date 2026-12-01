@@ -206,6 +206,10 @@ public class ConvergentHITS extends HITS {
 		}
 
 		private static double averageDelta(double[] curr, double[] prev) {
+			// no pages, no change (rather than 0 / 0, which never converges)
+			if (curr.length == 0) {
+				return 0;
+			}
 			double sum = 0;
 			for (int j = 0; j < curr.length; j++) {
 				sum += Math.abs(curr[j] - prev[j]);
