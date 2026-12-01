@@ -16,6 +16,13 @@ import aima.core.probability.util.ProbabilityTable;
 import aima.core.probability.util.RandVar;
 import org.junit.Assert;
 import org.junit.Test;
+import aima.core.learning.framework.DataSet;
+import aima.core.learning.framework.DataSetFactory;
+import aima.core.learning.framework.DataSetSpecification;
+import aima.core.learning.learners.NaiveBayesLearner;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Tests for the exercises of chapter 13 (Quantifying Uncertainty).
@@ -221,5 +228,134 @@ public class Exercises13Test {
 		Assert.assertEquals(with22 / total, pr22, DELTA);
 		// with a small prior the shared square [2,2] is by far the likelier pit
 		Assert.assertTrue(pr22 > 0.9 && pr13 < 0.1);
+	}
+
+	// ---- parity with the other ports ----
+
+	/** The joint over A, B, C (true first) with the weights of the rows, normalized. */
+	private static FullJointDistribution joint3(java.util.function.ToDoubleFunction<boolean[]> weight, RandVar... v) {
+		double[] values = new double[8];
+		double total = 0;
+		for (int i = 0; i < 8; i++) {
+			values[i] = weight.applyAsDouble(new boolean[] { (i & 4) == 0, (i & 2) == 0, (i & 1) == 0 });
+			total += values[i];
+		}
+		for (int i = 0; i < 8; i++)
+			values[i] /= total;
+		return new FullJointDistribution(values, v);
+	}
+
+	private static double cond(FullJointDistribution p, RandomVariable x, AssignmentProposition... e) {
+		return p.probabilityOf(new AssignmentProposition[] { is(x, true) }, e);
+	}
+
+	// 13-Quantifying-Uncertainity/ex_3
+	@Test
+	public void testCh13Ex03() {
+		RandVar a = bool("A"), b = bool("B"), c = bool("C");
+		java.util.Random r = new java.util.Random(133);
+		for (int t = 0; t < 20; t++) {
+			double[] w = new double[8];
+			for (int i = 0; i < 8; i++)
+				w[i] = r.nextDouble() + 0.01;
+			FullJointDistribution p = joint3(row -> w[(row[0] ? 0 : 4) + (row[1] ? 0 : 2) + (row[2] ? 0 : 1)], a, b, c);
+			// P(a | b, c) P(b | c) = P(b | a, c) P(a | c)
+			double left = cond(p, a, is(b, true), is(c, true)) * cond(p, b, is(c, true));
+			double right = cond(p, b, is(a, true), is(c, true)) * cond(p, a, is(c, true));
+			Assert.assertEquals(left, right, 1e-12);
+		}
+		// A independent of B and C, but B = C: P(a | b, c) = P(a) does not give P(b | c) = P(b)
+		FullJointDistribution p2 = joint3(row -> row[1] == row[2] ? 1 : 0, a, b, c);
+		Assert.assertEquals(cond(p2, a), cond(p2, a, is(b, true), is(c, true)), 1e-12);
+		Assert.assertNotEquals(cond(p2, b), cond(p2, b, is(c, true)), 1e-6);
+		// A and B independent fair coins and C = A xor B: P(a | b) = P(a) does not give P(a | b, c) = P(a | c)
+		FullJointDistribution p3 = joint3(row -> row[2] == (row[0] != row[1]) ? 1 : 0, a, b, c);
+		Assert.assertEquals(cond(p3, a), cond(p3, a, is(b, true)), 1e-12);
+		Assert.assertNotEquals(cond(p3, a, is(c, true)), cond(p3, a, is(b, true), is(c, true)), 1e-6);
+	}
+
+	// 13-Quantifying-Uncertainity/ex_28
+	@Test
+	public void testCh13Ex28() {
+		String[] words = { "ball", "goal", "team", "vote", "law", "party" };
+		DataSetSpecification spec = new DataSetSpecification();
+		for (String w : words)
+			spec.defineStringAttribute(w, new String[] { "0", "1" });
+		spec.defineStringAttribute("topic", new String[] { "sport", "politics" });
+		spec.setTarget("topic");
+		DataSet ds = new DataSet(spec);
+		String[] docs = { "1,1,0,0,0,0,sport", "1,0,1,0,0,0,sport", "0,1,1,0,0,1,sport", "1,1,1,0,0,0,sport",
+				"0,0,0,1,1,0,politics", "0,0,0,1,0,1,politics", "1,0,0,0,1,1,politics", "0,0,0,1,1,1,politics" };
+		for (String d : docs)
+			ds.add(DataSetFactory.exampleFromString(d, spec, ","));
+		NaiveBayesLearner nb = new NaiveBayesLearner();
+		nb.train(ds);
+		String[][] held = { { "1,1,0,0,0,0", "sport" }, { "0,0,1,0,0,0", "sport" }, { "0,0,0,1,1,0", "politics" },
+				{ "0,0,0,0,0,1", "politics" } };
+		for (String[] h : held)
+			Assert.assertEquals(h[1], nb.predict(DataSetFactory.exampleFromString(h[0] + ",sport", spec, ",")));
+	}
+
+	// 13-Quantifying-Uncertainity/ex_29
+	@Test
+	public void testCh13Ex29() {
+		List<String> squares = new ArrayList<>();
+		for (int x = 1; x <= 4; x++)
+			for (int y = 1; y <= 4; y++)
+				if (!(x == 1 && y == 1) && !(x == 1 && y == 2) && !(x == 2 && y == 1))
+					squares.add("P" + x + y);
+		int n = squares.size();
+		RandVar[] vars = new RandVar[n + 2];
+		for (int i = 0; i < n; i++)
+			vars[i] = bool(squares.get(i));
+		vars[n] = bool("B12");
+		vars[n + 1] = bool("B21");
+		int i13 = squares.indexOf("P13"), i22 = squares.indexOf("P22"), i31 = squares.indexOf("P31");
+		// exactly three pits, all such placements alike; the breezes follow from the pits (true is bit 0)
+		double[] values = new double[1 << (n + 2)];
+		int consistent = 0, with13 = 0, with22 = 0;
+		for (int mask = 0; mask < 1 << n; mask++) {
+			if (Integer.bitCount(mask) != 3)
+				continue;
+			boolean p13 = (mask >> i13 & 1) == 1, p22 = (mask >> i22 & 1) == 1, p31 = (mask >> i31 & 1) == 1;
+			boolean b12 = p13 || p22, b21 = p22 || p31;
+			int index = 0;
+			for (int i = 0; i < n; i++)
+				index = 2 * index + ((mask >> i & 1) == 1 ? 0 : 1);
+			index = 4 * index + (b12 ? 0 : 2) + (b21 ? 0 : 1);
+			values[index] = 1;
+			if (b12 && b21) {
+				consistent++;
+				with13 += p13 ? 1 : 0;
+				with22 += p22 ? 1 : 0;
+			}
+		}
+		double total = Arrays.stream(values).sum();
+		for (int i = 0; i < values.length; i++)
+			values[i] /= total;
+		FullJointDistribution joint = new FullJointDistribution(values, vars);
+		AssignmentProposition[] breezes = { is(vars[n], true), is(vars[n + 1], true) };
+		double pr13 = cond(joint, vars[i13], breezes), pr22 = cond(joint, vars[i22], breezes);
+		Assert.assertEquals((double) with13 / consistent, pr13, 1e-12);
+		Assert.assertEquals((double) with22 / consistent, pr22, 1e-12);
+		Assert.assertEquals(pr13, cond(joint, vars[i31], breezes), 1e-12);
+		// with a fixed number of pits they are not independent
+		Assert.assertTrue(Math.abs(cond(joint, vars[i13], is(vars[i22], true)) - cond(joint, vars[i13])) > 1e-3);
+		// and the answers differ from those of independent pits with prior 0.2: 0.31 and 0.86
+		double[] independent = new double[2];
+		double sum = 0;
+		for (int m = 0; m < 8; m++) {
+			boolean p13 = (m & 4) != 0, p22 = (m & 2) != 0, p31 = (m & 1) != 0;
+			if (!((p13 || p22) && (p22 || p31)))
+				continue;
+			double w = (p13 ? 0.2 : 0.8) * (p22 ? 0.2 : 0.8) * (p31 ? 0.2 : 0.8);
+			sum += w;
+			independent[0] += p13 ? w : 0;
+			independent[1] += p22 ? w : 0;
+		}
+		Assert.assertEquals(0.31, independent[0] / sum, 0.005);
+		Assert.assertEquals(0.86, independent[1] / sum, 0.005);
+		Assert.assertTrue(Math.abs(pr13 - independent[0] / sum) > 1e-3);
+		Assert.assertTrue(Math.abs(pr22 - independent[1] / sum) > 1e-3);
 	}
 }
