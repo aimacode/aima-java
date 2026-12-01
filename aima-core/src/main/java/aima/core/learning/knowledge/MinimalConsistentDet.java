@@ -45,11 +45,13 @@ public class MinimalConsistentDet {
      *  inputs: E, a set of examples
      * @param a
      *      A, a set of attributes, of size n
-     * @return
+     * @return the smallest subset of A that determines the goal (the empty set
+     *      when the goal is constant), or null (failure) when not even A does,
+     *      i.e., when two examples agree on every attribute but not on the goal
      */
     public Set<String> minimalConsistentDet(List<LogicalExample> e, Set<String> a) {
         // for i = 0 to n do
-        for (int i = 0; i < a.size(); i++) {
+        for (int i = 0; i <= a.size(); i++) {
             // for each subset Ai of A of size i do
             for (List<String> subset :
                     CombinationGenerator.generateCombinations(new ArrayList<>(a), i)) {
@@ -59,7 +61,7 @@ public class MinimalConsistentDet {
                 }
             }
         }
-        return new HashSet<>();
+        return null;
     }
 
     /**
