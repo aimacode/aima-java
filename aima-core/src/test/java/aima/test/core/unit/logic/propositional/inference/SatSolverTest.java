@@ -30,6 +30,7 @@ import aima.core.logic.propositional.parsing.PLParser;
 import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
 import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClauses;
 import aima.core.util.datastructure.Pair;
+import java.util.function.IntUnaryOperator;
 
 /**
  * The branching heuristics of DPLL, the CDCL solver and SATPlan with the SAT
@@ -271,7 +272,7 @@ public class SatSolverTest {
 		int c = TwoWLClauseDatabase.literal(2, true);
 		int ci = db.add(new int[] { a, b, c });
 		int[] values = { -1, -1, -1 };
-		java.util.function.IntUnaryOperator value = l -> {
+		IntUnaryOperator value = l -> {
 			int v = values[TwoWLClauseDatabase.variable(l)];
 			return v == -1 ? -1 : (TwoWLClauseDatabase.isPositive(l) ? v : 1 - v);
 		};
@@ -327,5 +328,24 @@ public class SatSolverTest {
 		for (int i = 0; i < actionsAndStates.length; i += 2)
 			result.put(actionsAndStates[i], actionsAndStates[i + 1]);
 		return result;
+	}
+
+	// edge cases
+
+	@Test
+	public void testSolversOnTrivialInputs() {
+		List<SATSolver> solvers = Arrays.asList(new DPLL(), new OptimizedDPLL(), new CDCL());
+		for (SATSolver solver : solvers) {
+			// no clause: any model will do
+			Assert.assertNotNull(solver.solve(new java.util.LinkedHashSet<Clause>()));
+			// a unit clause and its negation
+			PropositionSymbol a = new PropositionSymbol("A");
+			Set<Clause> contradiction = new java.util.LinkedHashSet<>(
+					Arrays.asList(new Clause(new Literal(a)), new Clause(new Literal(a, false))));
+			Assert.assertNull(solver.solve(contradiction));
+			// a single unit clause fixes its symbol
+			Model m = solver.solve(new java.util.LinkedHashSet<>(Collections.singletonList(new Clause(new Literal(a)))));
+			Assert.assertTrue(m.isTrue(a));
+		}
 	}
 }
