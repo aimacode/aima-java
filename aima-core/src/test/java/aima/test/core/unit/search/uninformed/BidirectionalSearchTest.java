@@ -18,6 +18,11 @@ import aima.core.environment.map.SimpleMapAgent;
 import aima.core.search.framework.SearchForActions;
 import aima.core.search.framework.qsearch.BidirectionalSearch;
 import aima.core.search.uninformed.BreadthFirstSearch;
+import aima.core.environment.map.MapFunctions;
+import aima.core.search.framework.problem.GeneralProblem;
+import aima.core.search.framework.problem.Problem;
+import java.util.Collections;
+import aima.core.environment.map.BidirectionalMapProblem;
 
 /**
  * @author Ciaran O'Reilly
@@ -363,5 +368,50 @@ public class BidirectionalSearchTest {
 		public void agentActed(Agent agent, Object percept, Object action, Environment source) {
 			envChanges.append(action).append(":");
 		}
+	}
+
+	// edge cases
+
+	/** A - B - C with unit links and A - C of length 2 (a tie), and Z, which only leads to A. */
+	private static ExtendableMap edgeCaseMap() {
+		ExtendableMap map = new ExtendableMap();
+		map.addBidirectionalLink("A", "B", 1.0);
+		map.addBidirectionalLink("B", "C", 1.0);
+		map.addBidirectionalLink("A", "C", 2.0);
+		map.addUnidirectionalLink("Z", "A", 1.0);
+		return map;
+	}
+
+	private static Problem<String, MoveToAction> edgeCaseProblem(String from, String to) {
+		ExtendableMap map = edgeCaseMap();
+		return new BidirectionalMapProblem(map, from, to);
+	}
+
+	private static double edgeCaseCost(Problem<String, MoveToAction> p, List<MoveToAction> actions) {
+		String s = p.getInitialState();
+		double c = 0;
+		for (MoveToAction a : actions) {
+			String t = p.getResult(s, a);
+			c += p.getStepCosts(s, a, t);
+			s = t;
+		}
+		Assert.assertTrue(p.testGoal(s));
+		return c;
+	}
+
+	@Test
+	public void testEdgeCaseStartIsGoal() {
+		Assert.assertEquals(Optional.of(Collections.emptyList()), new BreadthFirstSearch<String, MoveToAction>(new BidirectionalSearch<>()).findActions(edgeCaseProblem("A", "A")));
+	}
+
+	@Test
+	public void testEdgeCaseGoalUnreachable() {
+		Assert.assertFalse(new BreadthFirstSearch<String, MoveToAction>(new BidirectionalSearch<>()).findActions(edgeCaseProblem("A", "Z")).isPresent());
+	}
+
+	@Test
+	public void testEdgeCaseFewestSteps() {
+		// the direct link of length 2 is one step
+		Assert.assertEquals(1, new BreadthFirstSearch<String, MoveToAction>(new BidirectionalSearch<>()).findActions(edgeCaseProblem("A", "C")).get().size());
 	}
 }

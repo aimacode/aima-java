@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import aima.core.environment.map.ExtendableMap;
+import java.util.Collections;
 
 /**
  * @author Donato Meoli
@@ -68,5 +70,52 @@ public class IterativeDeepeningAStarSearchTest {
 				Arrays.asList(new XYLocation(1, 2), new XYLocation(2, 1)));
 		Optional<?> actions = new IterativeDeepeningAStarSearch<>(boxed::h).findActions(boxed);
 		Assert.assertFalse(actions.isPresent());
+	}
+
+	// edge cases
+
+	/** A - B - C with unit links and A - C of length 2 (a tie), and Z, which only leads to A. */
+	private static ExtendableMap edgeCaseMap() {
+		ExtendableMap map = new ExtendableMap();
+		map.addBidirectionalLink("A", "B", 1.0);
+		map.addBidirectionalLink("B", "C", 1.0);
+		map.addBidirectionalLink("A", "C", 2.0);
+		map.addUnidirectionalLink("Z", "A", 1.0);
+		return map;
+	}
+
+	private static Problem<String, MoveToAction> edgeCaseProblem(String from, String to) {
+		ExtendableMap map = edgeCaseMap();
+		return new GeneralProblem<>(from, MapFunctions.createActionsFunction(map), MapFunctions.createResultFunction(), Predicate.isEqual(to), MapFunctions.createDistanceStepCostFunction(map));
+	}
+
+	private static double edgeCaseCost(Problem<String, MoveToAction> p, List<MoveToAction> actions) {
+		String s = p.getInitialState();
+		double c = 0;
+		for (MoveToAction a : actions) {
+			String t = p.getResult(s, a);
+			c += p.getStepCosts(s, a, t);
+			s = t;
+		}
+		Assert.assertTrue(p.testGoal(s));
+		return c;
+	}
+
+	@Test
+	public void testEdgeCaseStartIsGoal() {
+		Assert.assertEquals(Optional.of(Collections.emptyList()), new IterativeDeepeningAStarSearch<String, MoveToAction>(n -> 0.0).findActions(edgeCaseProblem("A", "A")));
+	}
+
+	@Test
+	public void testEdgeCaseGoalUnreachable() {
+		Assert.assertFalse(new IterativeDeepeningAStarSearch<String, MoveToAction>(n -> 0.0).findActions(edgeCaseProblem("A", "Z")).isPresent());
+	}
+
+	@Test
+	public void testEdgeCaseTieBetweenEqualCostPaths() {
+		Problem<String, MoveToAction> p = edgeCaseProblem("A", "C");
+		Optional<List<MoveToAction>> actions = new IterativeDeepeningAStarSearch<String, MoveToAction>(n -> 0.0).findActions(p);
+		Assert.assertTrue(actions.isPresent());
+		Assert.assertEquals(2.0, edgeCaseCost(p, actions.get()), 0.0);
 	}
 }
