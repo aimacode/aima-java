@@ -240,4 +240,80 @@ public class GameTheoryTest {
 		Assert.assertEquals("c", SocialChoice.bordaWinner(one));
 		Assert.assertEquals(Optional.of("c"), SocialChoice.condorcetWinner(one));
 	}
+
+	@Test
+	public void testIteratedDominanceOnOneStrategyAndOnTies() {
+		double[][] one = { { 3 } };
+		Pair<List<Integer>, List<Integer>> survivors = NormalFormGame.iteratedDominance(one, one);
+		Assert.assertEquals(Arrays.asList(0), survivors.getFirst());
+		Assert.assertEquals(Arrays.asList(0), survivors.getSecond());
+		// equal payoffs: no strategy is strictly dominated, so none is removed
+		double[][] ties = { { 1, 1 }, { 1, 1 } };
+		survivors = NormalFormGame.iteratedDominance(ties, ties);
+		Assert.assertEquals(Arrays.asList(0, 1), survivors.getFirst());
+		Assert.assertEquals(Arrays.asList(0, 1), survivors.getSecond());
+	}
+
+	@Test
+	public void testZeroSumGameWithEqualPayoffs() {
+		// every strategy guarantees 2, so the value is 2 whatever the mix
+		NormalFormGame.ZeroSumSolution s = NormalFormGame.solveZeroSumGame(new double[][] { { 2, 2 }, { 2, 2 } });
+		Assert.assertEquals(2, s.getValue(), DELTA);
+		Assert.assertEquals(1, s.getRowStrategy()[0] + s.getRowStrategy()[1], DELTA);
+	}
+
+	@Test
+	public void testCoreOfASinglePlayerAndAnEmptyCore() {
+		// a single player must get exactly the value of the grand coalition
+		CooperativeGame<Integer> single = new CooperativeGame<>(Arrays.asList(1), c -> c.isEmpty() ? 0.0 : 4.0);
+		Map<Integer, Double> all = new HashMap<>();
+		all.put(1, 4.0);
+		Assert.assertTrue(single.isInCore(all));
+		all.put(1, 3.0);
+		Assert.assertFalse(single.isInCore(all));
+		// the majority game: any two players earn 1, so every split of 1 among
+		// three leaves some pair with less than 1, and the core is empty
+		CooperativeGame<Integer> majority = new CooperativeGame<>(Arrays.asList(1, 2, 3),
+				c -> c.size() >= 2 ? 1.0 : 0.0);
+		Assert.assertFalse(majority.isInCore(payoff(1.0 / 3, 1.0 / 3, 1.0 / 3)));
+		Assert.assertFalse(majority.isInCore(payoff(0.5, 0.5, 0)));
+		Assert.assertFalse(majority.isInCore(payoff(1, 0, 0)));
+	}
+
+	@Test
+	public void testVotingWithNoBallotsAndWithTies() {
+		List<List<String>> none = new ArrayList<>();
+		Assert.assertNull(SocialChoice.pluralityWinner(none));
+		Assert.assertNull(SocialChoice.bordaWinner(none));
+		Assert.assertFalse(SocialChoice.condorcetWinner(none).isPresent());
+		// a tie goes to the candidate met first in the ballots
+		List<List<String>> tie = ballots(1, "b a", 1, "a b");
+		Assert.assertEquals("b", SocialChoice.pluralityWinner(tie));
+		Assert.assertEquals("b", SocialChoice.bordaWinner(tie));
+		// and a tied pairwise vote is not a majority
+		Assert.assertFalse(SocialChoice.condorcetWinner(tie).isPresent());
+	}
+
+	@Test
+	public void testVickreyAuctionWithNoBidsAndWithTies() {
+		Assert.assertNull(Mechanisms.vickreyAuction(new ArrayList<Pair<String, Double>>()));
+		// the first of the highest bidders wins, and pays the other's equal bid
+		Pair<String, Double> result = Mechanisms
+				.vickreyAuction(Arrays.asList(new Pair<>("a", 5.0), new Pair<>("b", 9.0), new Pair<>("c", 9.0)));
+		Assert.assertEquals("b", result.getFirst());
+		Assert.assertEquals(9, result.getSecond(), DELTA);
+	}
+
+	@Test
+	public void testContractNetWithNoAgentsAndWithTies() {
+		Map<String, Pair<String, Double>> nobody = Mechanisms.contractNet(Arrays.asList("paint"),
+				new ArrayList<String>(), (agent, task) -> 1.0);
+		Assert.assertNull(nobody.get("paint"));
+		Assert.assertTrue(Mechanisms.contractNet(new ArrayList<String>(), Arrays.asList("painter"),
+				(agent, task) -> 1.0).isEmpty());
+		// equal bids: the first agent keeps the task
+		Map<String, Pair<String, Double>> tie = Mechanisms.contractNet(Arrays.asList("paint"),
+				Arrays.asList("x", "y"), (agent, task) -> 3.0);
+		Assert.assertEquals(new Pair<>("x", 3.0), tie.get("paint"));
+	}
 }
