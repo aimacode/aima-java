@@ -686,4 +686,97 @@ public class Exercises04Test {
 		Assert.assertTrue(totals.toString(),
 				totals.get(PolygonNavigationAgent.Recovery.REPLAN) < totals.get(PolygonNavigationAgent.Recovery.BACK));
 	}
+	// 4-Beyond-Classical-Search/ex_13
+	@Test
+	public void testCh04Ex13() {
+		// the internal walls of the 3 x 3 maze lie on the 12 edges between adjacent squares
+		int edges = 0;
+		for (int a = 0; a < 9; a++)
+			for (int b = a + 1; b < 9; b++)
+				if (Math.abs(a / 3 - b / 3) + Math.abs(a % 3 - b % 3) == 1)
+					edges++;
+		Assert.assertEquals(12, edges); // as in the community answer
+		Assert.assertEquals(4096, 1 << edges); // as in the community answer
+		Assert.assertEquals(36864, 9 * (1 << edges)); // as in the community answer
+		Assert.assertEquals(4782969, 9 * (int) Math.pow(3, edges)); // as in the community answer
+		// the two moves out of the corner (1,1) that a wall may block
+		Assert.assertEquals(4, 1 << 2); // as in the community answer
+	}
+
+	// 4-Beyond-Classical-Search/ex_14
+	@Test
+	public void testCh04Ex14() {
+		// as in the community answer: the depth-first contingency plan from (3,3) to (1,1)
+		// in the 3 x 3 maze with unknown internal walls, trying Left, Down, Right, Up, over
+		// all 2^12 wall configurations; a plan is the sequence of percepts, the legal moves
+		List<int[]> edges = new ArrayList<>();
+		for (int x = 1; x <= 3; x++)
+			for (int y = 1; y <= 3; y++) {
+				if (x < 3)
+					edges.add(new int[] { x, y, x + 1, y });
+				if (y < 3)
+					edges.add(new int[] { x, y, x, y + 1 });
+			}
+		Assert.assertEquals(12, edges.size());
+		Set<List<String>> leaves = new HashSet<>();
+		int longest = 0;
+		for (int bits = 0; bits < 1 << 12; bits++) {
+			Set<String> walls = new HashSet<>();
+			for (int e = 0; e < 12; e++)
+				if ((bits >> e & 1) != 0) {
+					int[] w = edges.get(e);
+					walls.add(w[0] + "" + w[1] + w[2] + w[3]);
+					walls.add(w[2] + "" + w[3] + w[0] + w[1]);
+				}
+			List<String> percepts = new ArrayList<>();
+			int moves = 0;
+			int[] c = { 3, 3 };
+			Set<String> visited = new HashSet<>(Collections.singleton("33"));
+			ArrayDeque<int[]> path = new ArrayDeque<>(Collections.singleton(c));
+			percepts.add(legalMoves(c, walls).toString());
+			while (!(c[0] == 1 && c[1] == 1)) {
+				int[] next = null;
+				for (List<Integer> m : legalMoves(c, walls))
+					if (next == null && !visited.contains((c[0] + m.get(0)) + "" + (c[1] + m.get(1))))
+						next = new int[] { c[0] + m.get(0), c[1] + m.get(1) };
+				if (next != null) {
+					c = next;
+					visited.add(c[0] + "" + c[1]);
+					path.push(c);
+				} else {
+					path.pop();
+					if (path.isEmpty())
+						break;
+					c = path.peek();
+				}
+				moves++;
+				percepts.add(legalMoves(c, walls).toString());
+			}
+			leaves.add(percepts);
+			longest = Math.max(longest, moves);
+		}
+		Set<List<String>> nodes = new HashSet<>();
+		Set<String> roots = new HashSet<>();
+		for (List<String> leaf : leaves) {
+			roots.add(leaf.get(0));
+			for (int i = 0; i <= leaf.size(); i++)
+				nodes.add(new ArrayList<>(leaf.subList(0, i)));
+		}
+		Assert.assertEquals(4, roots.size());
+		Assert.assertEquals(706, leaves.size());
+		Assert.assertEquals(2989, nodes.size());
+		Assert.assertEquals(14, longest);
+	}
+
+	/** The moves Left, Down, Right, Up that leave the square c of the maze without crossing a wall. */
+	private static List<List<Integer>> legalMoves(int[] c, Set<String> walls) {
+		int[][] moves = { { -1, 0 }, { 0, -1 }, { 1, 0 }, { 0, 1 } };
+		List<List<Integer>> legal = new ArrayList<>();
+		for (int[] m : moves) {
+			int x = c[0] + m[0], y = c[1] + m[1];
+			if (x >= 1 && x <= 3 && y >= 1 && y <= 3 && !walls.contains(c[0] + "" + c[1] + x + y))
+				legal.add(Arrays.asList(m[0], m[1]));
+		}
+		return legal;
+	}
 }
