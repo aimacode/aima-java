@@ -75,10 +75,11 @@ public class LRTAStarAgentTest {
 
 	/**
 	 * LRTA* on the one-dimensional state space of Figure 4.23, from State_3 to
-	 * State_5, starting from the estimated costs of the figure: ties go to the
-	 * left neighbor, and the agent goes back and forth while it raises the
-	 * estimates of the states it leaves (H[State_2] from 9 to 3 on the way
-	 * back, H[State_3] from 2 to 3).
+	 * State_5, starting from the estimated costs of the figure. At State_3 both
+	 * neighbors are unexplored, so both actions cost h(State_3) = 2 and the tie
+	 * goes to the right one, as in the figure; at State_4 the unexplored right
+	 * neighbor costs h(State_4) = 2, less than 1 + H[State_3] = 3 of going back,
+	 * so the agent reaches State_5 in two moves.
 	 */
 	@Test
 	public void testOneDimensionalStateSpace() {
@@ -95,7 +96,7 @@ public class LRTAStarAgentTest {
 		me.stepUntilDone();
 
 		Assert.assertEquals(
-				"Action[name=moveTo, location=State_2]:Action[name=moveTo, location=State_1]:Action[name=moveTo, location=State_2]:Action[name=moveTo, location=State_3]:Action[name=moveTo, location=State_4]:Action[name=moveTo, location=State_3]:Action[name=moveTo, location=State_4]:Action[name=moveTo, location=State_5]:",
+				"Action[name=moveTo, location=State_4]:Action[name=moveTo, location=State_5]:",
 				envChanges.toString());
 		Assert.assertEquals(OneDimensionalStateSpace.STATE_5, me.getAgentLocation(agent));
 	}

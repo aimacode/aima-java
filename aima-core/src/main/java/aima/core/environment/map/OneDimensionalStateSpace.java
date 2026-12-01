@@ -1,6 +1,8 @@
 package aima.core.environment.map;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 
 /**
  * Artificial Intelligence A Modern Approach (4th Edition): Figure 4.23,
@@ -44,6 +46,19 @@ public class OneDimensionalStateSpace extends ExtendableMap {
 			map.addBidirectionalLink(states[i], states[i + 1], 1.0);
 		for (int i = 0; i < states.length; i++)
 			map.setPosition(states[i], i, 0);
+	}
+
+	/**
+	 * Returns the neighbors of a state with the right one first, as the actions
+	 * Right and Left of aima-python; LRTA* takes the first of the actions of
+	 * equal cost, so at State_3, where both neighbors are still unexplored and
+	 * cost h(State_3), it moves right as in Figure 4.23.
+	 */
+	@Override
+	public List<String> getPossibleNextLocations(String location) {
+		List<String> result = super.getPossibleNextLocations(location);
+		Collections.reverse(result);
+		return result;
 	}
 
 	/** The estimate of the cost to the goal of a state, as in Figure 4.23. */
