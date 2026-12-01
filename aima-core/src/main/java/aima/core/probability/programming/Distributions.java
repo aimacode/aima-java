@@ -97,8 +97,13 @@ public final class Distributions {
 	 * @return a value drawn from the categorical distribution, whose keys are
 	 *         visited in their natural order so that the draw does not depend
 	 *         on the order of the map.
+	 * @throws IllegalArgumentException
+	 *             if the distribution has no value to draw.
 	 */
 	public static <T extends Comparable<? super T>> T categorical(Map<T, Double> probs, Random rng) {
+		if (probs.isEmpty()) {
+			throw new IllegalArgumentException("A categorical distribution needs at least one value.");
+		}
 		List<T> keys = new ArrayList<>(probs.keySet());
 		Collections.sort(keys);
 		double total = 0;

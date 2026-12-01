@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -192,5 +193,118 @@ public class ProbabilisticProgrammingTest {
 				assertTrue(model.markovTransition(letters.get(i)).containsKey(letters.get(i + 1)));
 			}
 		}
+	}
+	// edge cases
+
+	private static final double[] REGION = { 0, 100, 0, 100 };
+
+	private static RadarWorld radar(int T, double aircraftRate, double exitProb, double falseAlarmRate,
+			double detectionProb, long seed) {
+		return RadarWorld.generate(T, aircraftRate, exitProb, falseAlarmRate, RadarWorld.DEFAULT_F,
+				RadarWorld.DEFAULT_SIGMA_X, RadarWorld.DEFAULT_H, RadarWorld.DEFAULT_SIGMA_Z, REGION,
+				x -> detectionProb, new Random(seed));
+	}
+
+	@Test
+	public void testCitationWorldWithNoCitationOrOne() {
+		// #Researcher is at least 1, and no citation asks for none
+		CitationWorld none = CitationWorld.generate(0, new Random(7));
+		assertFalse(none.researchers.isEmpty());
+		assertTrue(none.citations.isEmpty());
+		// a single citation cites one of the papers, if there is any
+		for (int seed = 0; seed < 20; seed++) {
+			CitationWorld one = CitationWorld.generate(1, new Random(seed));
+			assertEquals(one.papers.isEmpty() ? 0 : 1, one.citations.size());
+			for (CitationWorld.Citation c : one.citations)
+				assertTrue(one.papers.contains(c.citedPaper));
+		}
+	}
+
+	@Test
+	public void testSeismicWorldWithoutEventsOrStations() {
+		List<double[]> stations = Arrays.asList(new double[] { 0.0, 0.0 }, new double[] { 45.0, 90.0 });
+		// rates of 0, or no time: no event and no detection
+		SeismicWorld quiet = SeismicWorld.generate(stations, 36000.0, 0, 0, null, new Random(8));
+		assertTrue(quiet.events.isEmpty());
+		assertTrue(quiet.detections.isEmpty());
+		assertTrue(SeismicWorld.generate(stations, 0, new Random(8)).detections.isEmpty());
+		// no stations: events, but nothing detects them
+		SeismicWorld unobserved = SeismicWorld.generate(Collections.emptyList(), 36000.0, new Random(9));
+		assertFalse(unobserved.events.isEmpty());
+		assertTrue(unobserved.detections.isEmpty());
+		// a single station detects everything, and with no events only noise
+		SeismicWorld noise = SeismicWorld.generate(Collections.singletonList(new double[] { 0.0, 0.0 }), 36000.0,
+				0, 1.0 / 600, null, new Random(10));
+		assertTrue(noise.events.isEmpty());
+		assertFalse(noise.detections.isEmpty());
+		for (SeismicWorld.Detection d : noise.detections) {
+			assertEquals(0, d.station);
+			assertTrue(null == d.event);
+		}
+	}
+
+	@Test
+	public void testRadarWorldWithNoTimeOrNoAircraft() {
+		RadarWorld empty = RadarWorld.generate(0, new Random(11));
+		assertTrue(empty.aircraft.isEmpty());
+		assertTrue(empty.blips.isEmpty());
+		RadarWorld quiet = radar(20, 0, 0.1, 0, 0.9, 12);
+		assertTrue(quiet.aircraft.isEmpty());
+		assertTrue(quiet.blips.isEmpty());
+	}
+
+	@Test
+	public void testRadarWorldWithProbabilitiesZeroAndOne() {
+		// an aircraft that exits with probability 1 is seen at its entry step
+		// only, and a detection probability of 1 gives one blip per aircraft
+		// per step
+		RadarWorld world = radar(20, 0.5, 1, 0, 1, 13);
+		assertFalse(world.aircraft.isEmpty());
+		for (RadarWorld.Aircraft a : world.aircraft)
+			assertEquals(1, a.track.size());
+		assertEquals(world.aircraft.size(), world.blips.size());
+		for (RadarWorld.Blip b : world.blips)
+			assertEquals(b.source.entryTime, b.time);
+		// with a detection probability of 0 and no false alarms nothing is seen
+		RadarWorld unseen = radar(20, 0.5, 0, 0, 0, 14);
+		assertFalse(unseen.aircraft.isEmpty());
+		assertTrue(unseen.blips.isEmpty());
+		// an aircraft that never exits stays until the end
+		for (RadarWorld.Aircraft a : unseen.aircraft)
+			assertEquals(20 - a.entryTime, a.track.size());
+	}
+
+	@Test
+	public void testNoLetters() {
+		// lambda = 0 gives no letters, and the image of no letters is blank
+		assertTrue(GenerateImage.generateLetters(0, new Random(15)).isEmpty());
+		for (double[] row : GenerateImage.render(Collections.emptyList(), 32, 128, 10, 10))
+			for (double v : row)
+				assertEquals(0, v, 0);
+		GenerateMarkovLetters english = new GenerateMarkovLetters(Arrays.asList("the", "fox"));
+		assertTrue(english.generateMarkovLetters(0, new Random(16)).isEmpty());
+		// without words there is no initial distribution: no letters can be
+		// generated, but asking for none is fine
+		GenerateMarkovLetters nothing = new GenerateMarkovLetters(Collections.emptyList());
+		assertTrue(nothing.markovInitial().isEmpty());
+		assertTrue(nothing.generateMarkovLetters(0, new Random(17)).isEmpty());
+		try {
+			nothing.generateMarkovLetters(5, new Random(17));
+			fail("letters drawn from an empty distribution");
+		} catch (IllegalArgumentException expected) {
+		}
+	}
+
+	@Test
+	public void testMarkovLettersFromSingleLetterWords() {
+		// words of one letter have no bigrams: every letter is drawn from the
+		// initial distribution, which here has a single letter
+		GenerateMarkovLetters model = new GenerateMarkovLetters(Arrays.asList("a", "a"));
+		assertEquals(Collections.singletonMap('a', 1.0), model.markovInitial());
+		assertSame(model.markovInitial(), model.markovTransition('a'));
+		List<Character> letters = model.generateMarkovLetters(10, new Random(18));
+		assertFalse(letters.isEmpty());
+		for (char c : letters)
+			assertEquals('a', c);
 	}
 }
