@@ -734,4 +734,57 @@ public class Exercises07Test {
 		Assert.assertEquals(0, unsafeEntries[1]);
 		Assert.assertTrue(unsafeEntries[0] > 0);
 	}
+	/** True if the sentence holds in every model. */
+	private static boolean valid(String sentence) {
+		return new TTEntails().isEntailed(new KnowledgeBase(), new PLParser().parse(sentence));
+	}
+
+	// 7-Logical-Agents/ex_10
+	@Test
+	public void testCh07Ex10() {
+		// the 16 truth tables of two inputs, as in the community answer; 6 of them do not
+		// depend on both inputs (the constants, A, ~A, B, ~B), so 10 are binary connectives
+		int degenerate = 0;
+		for (int table = 0; table < 16; table++) {
+			boolean onA = false, onB = false;
+			for (int row = 0; row < 4; row++) {
+				onA |= (table >> row & 1) != (table >> (row ^ 2) & 1);
+				onB |= (table >> row & 1) != (table >> (row ^ 1) & 1);
+			}
+			if (!(onA && onB))
+				degenerate++;
+		}
+		Assert.assertEquals(6, degenerate); // as in the community answer
+		Assert.assertEquals(10, 16 - degenerate); // as in the community answer
+		// A <== B, A and not B, and the exclusive or, written with the connectives of
+		// this library, as in the community answer
+		Assert.assertTrue(valid("(B => A) <=> (A | ~B)"));
+		Assert.assertTrue(valid("(A & ~B) <=> ~(A => B)"));
+		Assert.assertTrue(valid("((A | B) & ~(A & B)) <=> ~(A <=> B)"));
+	}
+
+	// 7-Logical-Agents/ex_22
+	@Test
+	public void testCh07Ex22() {
+		PLResolution resolution = new PLResolution(false);
+		PropositionSymbol p = new PropositionSymbol("P"), q = new PropositionSymbol("Q"),
+				r = new PropositionSymbol("R"), s = new PropositionSymbol("S");
+		// two complementary pairs: every resolvent is a tautology, as in the community answer
+		Set<Clause> resolvents = resolution.plResolve(new Clause(new Literal(p), new Literal(q), new Literal(r)),
+				new Clause(new Literal(p, false), new Literal(q, false), new Literal(s)));
+		Assert.assertEquals(2, resolvents.size());
+		for (Clause c : resolvents)
+			Assert.assertTrue(c.isTautology());
+		// one complementary pair: a single resolvent
+		Assert.assertEquals(1, resolution.plResolve(new Clause(new Literal(p), new Literal(r)),
+				new Clause(new Literal(p, false), new Literal(s))).size());
+		// a clause resolved with itself gives back the clause, a tautology, as in the community answer
+		Clause tautology = new Clause(new Literal(p), new Literal(p, false), new Literal(q));
+		for (Clause c : resolution.plResolve(tautology, tautology)) {
+			Assert.assertEquals(tautology.getLiterals(), c.getLiterals());
+			Assert.assertTrue(c.isTautology());
+		}
+		Clause noPair = new Clause(new Literal(p, false), new Literal(q, false));
+		Assert.assertTrue(resolution.plResolve(noPair, noPair).isEmpty());
+	}
 }
