@@ -1,8 +1,10 @@
 package aima.core.learning.inductive;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Set;
 
 import aima.core.learning.framework.DataSet;
 import aima.core.learning.framework.Example;
@@ -76,6 +78,21 @@ public class DecisionTree {
 			}
 		}
 		return trees;
+	}
+
+	/**
+	 * @return the values of the attribute tested at this node, which lead to
+	 *         its subtrees (none for a leaf).
+	 */
+	public Set<String> getAttributeValues() {
+		return nodes == null ? Collections.<String>emptySet() : Collections.unmodifiableSet(nodes.keySet());
+	}
+
+	/**
+	 * @return the subtree for the value of the attribute tested at this node.
+	 */
+	public DecisionTree getSubtree(String attributeValue) {
+		return nodes.get(attributeValue);
 	}
 
 	/**
