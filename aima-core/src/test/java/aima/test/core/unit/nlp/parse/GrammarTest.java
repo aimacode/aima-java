@@ -99,5 +99,7 @@ public class GrammarTest {
 		assertTrue(  ProbUnrestrictedGrammar.isTerminal("xxxxx"));
 		assertFalse( ProbUnrestrictedGrammar.isTerminal("X"));
 		assertFalse( ProbUnrestrictedGrammar.isTerminal("XXXXXX"));
+		// digits are words too, as in the lexicon of E0
+		assertTrue(  ProbUnrestrictedGrammar.isTerminal("0"));
 	}
 }

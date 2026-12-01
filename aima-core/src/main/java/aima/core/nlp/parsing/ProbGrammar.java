@@ -4,10 +4,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import aima.core.nlp.parsing.grammars.ProbCNFGrammar;
 import aima.core.nlp.parsing.grammars.Rule;
@@ -152,18 +155,44 @@ public class ProbGrammar {
 	 * @return the grammar in Chomsky normal form as the ProbCNFGrammar of
 	 *         {@link CYK}, whose variables are written in uppercase, so that
 	 *         the categories become uppercase (e.g., Article becomes ARTICLE)
-	 *         and the words lowercase.
+	 *         and the words lowercase; a category with characters other than
+	 *         letters (e.g., NP_VP or S', as made by {@link GrammarCNF}) gets a
+	 *         fresh name of uppercase letters.
 	 */
 	public ProbCNFGrammar toProbCNFGrammar() {
+		Map<String, String> names = new HashMap<>();
+		Set<String> used = new HashSet<>();
+		for (String c : symbols())
+			if (c.chars().allMatch(Character::isLetter))
+				used.add(c.toUpperCase());
+		int counter = 0;
+		for (String c : symbols()) {
+			if (c.chars().allMatch(Character::isLetter)) {
+				names.put(c, c.toUpperCase());
+				continue;
+			}
+			String name;
+			do {
+				name = "";
+				for (int k = counter++; ; k = k / 26 - 1) {
+					name = (char) ('A' + k % 26) + name;
+					if (k < 26)
+						break;
+				}
+				name = "X" + name;
+			} while (used.contains(name));
+			used.add(name);
+			names.put(c, name);
+		}
 		List<Rule> cnf = new ArrayList<>();
 		for (Pair<List<String>, Double> r : cnfRules()) {
 			List<String> xyz = r.getFirst();
-			cnf.add(new Rule(xyz.get(0).toUpperCase(), xyz.get(1).toUpperCase() + "," + xyz.get(2).toUpperCase(),
+			cnf.add(new Rule(names.get(xyz.get(0)), names.get(xyz.get(1)) + "," + names.get(xyz.get(2)),
 					r.getSecond().floatValue()));
 		}
 		for (Map.Entry<String, List<Pair<String, Double>>> e : lexicon.entrySet()) {
 			for (Pair<String, Double> w : e.getValue()) {
-				cnf.add(new Rule(e.getKey().toUpperCase(), w.getFirst().toLowerCase(), w.getSecond().floatValue()));
+				cnf.add(new Rule(names.get(e.getKey()), w.getFirst().toLowerCase(), w.getSecond().floatValue()));
 			}
 		}
 		ProbCNFGrammar g = new ProbCNFGrammar();
@@ -171,6 +200,16 @@ public class ProbGrammar {
 			throw new IllegalStateException("The grammar " + name + " is not a valid ProbCNFGrammar.");
 		}
 		return g;
+	}
+
+	/** The categories of the rules and of the lexicon. */
+	private Set<String> symbols() {
+		Set<String> symbols = new LinkedHashSet<>(rules.keySet());
+		for (List<Pair<List<String>, Double>> alts : rules.values())
+			for (Pair<List<String>, Double> r : alts)
+				symbols.addAll(r.getFirst());
+		symbols.addAll(lexicon.keySet());
+		return symbols;
 	}
 
 	/**

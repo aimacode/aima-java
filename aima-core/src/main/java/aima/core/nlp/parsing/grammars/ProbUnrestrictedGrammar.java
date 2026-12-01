@@ -165,13 +165,17 @@ public class ProbUnrestrictedGrammar implements ProbabilisticGrammar {
 	}
 	
 	/** 
-	 * Check if we have a terminal, as they are lowercase strings
+	 * Check if we have a terminal, as they are strings without uppercase
+	 * letters (lowercase words, but also digits such as the 0 of the lexicon
+	 * of E0).
 	 * @param s
 	 * @return true, if string must be a terminal. false, otherwise
 	 */
 	public static boolean isTerminal(String s) {
+		if (s.isEmpty())
+			return false;
 		for (int i=0; i < s.length(); i++ ) {
-			if( !Character.isLowerCase(s.charAt(i)))
+			if( Character.isUpperCase(s.charAt(i)))
 				return false;
 		}
 		return true;
