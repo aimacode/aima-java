@@ -26,9 +26,10 @@ import aima.core.util.datastructure.Pair;
  * of the plaintext; each action maps the most frequent (in the training
  * text) unmapped letter of the ciphertext to an unused letter, and the goal
  * is a map of all of them. Best-first graph search orders the states by the
- * opposite of the likelihood of the text they decode, the product of the
+ * opposite of the log-likelihood of the text they decode, the product of the
  * probabilities of its words, of its characters and of its character
- * bigrams, the letters not yet mapped standing for themselves.<br>
+ * bigrams, the letters not yet mapped standing for themselves (the
+ * likelihood itself underflows to 0 on long texts).<br>
  * <br>
  * Note: aima-python looks up the bigrams of characters in a model of the
  * bigrams of words, where they are never found; here the bigrams are those
@@ -75,13 +76,19 @@ public class PermutationDecoder {
 	}
 
 	/**
-	 * @return minus the probability of the text decoded by the (partial)
-	 *         code, as the product of the probabilities of its words, of its
-	 *         characters and of its bigrams; computed with logarithms, each
-	 *         probability increased by a small constant against log(0).
+	 * @return minus the log-probability of the text decoded by the (partial)
+	 *         code (see {@link #score(String)}).
 	 */
 	public double score(Map<Character, Character> code) {
-		String text = TextUtils.translate(ciphertext, c -> String.valueOf(code.getOrDefault(c, c)));
+		return score(TextUtils.translate(ciphertext, c -> String.valueOf(code.getOrDefault(c, c))));
+	}
+
+	/**
+	 * @return minus the log-probability of the text, as the product of the
+	 *         probabilities of its words, of its characters and of its
+	 *         bigrams, each increased by a small constant against log(0).
+	 */
+	public double score(String text) {
 		double logP = 0;
 		for (String w : TextUtils.words(text)) {
 			logP += Math.log(Pwords.probability(w) + 1e-20);
@@ -92,7 +99,7 @@ public class PermutationDecoder {
 		for (String b : TextUtils.bigrams(text)) {
 			logP += Math.log(P2.probability(new NGram(b.substring(0, 1), b.substring(1))) + 1e-10);
 		}
-		return -Math.exp(logP);
+		return -logP;
 	}
 
 	private List<Pair<Character, Character>> actions(Map<Character, Character> state) {

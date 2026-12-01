@@ -59,4 +59,16 @@ public class CiphersTest {
 				"tat", "tit").contains(decoded));
 		assertEquals("ere", decoded);
 	}
+
+	@Test
+	public void testPermutationDecoderScoreOfLongText() {
+		String text = TextUtils.canonicalize(FLATLAND);
+		PermutationDecoder pd = new PermutationDecoder(text);
+		// the likelihood of a long text underflows, its logarithm does not:
+		// the text scores better (lower) than the text with e and t swapped
+		String swapped = TextUtils.translate(text, c -> String.valueOf(c == 'e' ? 't' : c == 't' ? 'e' : c));
+		double identity = pd.score(text);
+		assertTrue(identity != 0 && !Double.isInfinite(identity));
+		assertTrue(identity < pd.score(swapped));
+	}
 }
