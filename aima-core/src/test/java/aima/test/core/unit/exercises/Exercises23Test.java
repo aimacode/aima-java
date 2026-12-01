@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Collections;
 
 /**
  * Tests for the exercises of chapter 23 (Natural Language for Communication).
@@ -394,5 +395,139 @@ public class Exercises23Test {
 		}
 		// six times the 1 in 24 of a random order
 		Assert.assertTrue(recovered >= 25);
+	}
+
+	/** The grammar with probability 1 for every rule and word: the CYK parser then recognises its sentences. */
+	private static ProbCNFGrammar recogniser(Grammar g) {
+		Map<String, List<Pair<List<String>, Double>>> rules = new java.util.LinkedHashMap<>();
+		g.getRules().forEach((lhs, alts) -> {
+			for (List<String> rhs : alts)
+				rules.computeIfAbsent(lhs, k -> new ArrayList<>()).add(new Pair<>(rhs, 1.0));
+		});
+		Map<String, List<Pair<String, Double>>> lexicon = new java.util.LinkedHashMap<>();
+		g.getLexicon().forEach((cat, words) -> {
+			for (String w : words)
+				lexicon.computeIfAbsent(cat, k -> new ArrayList<>()).add(new Pair<>(w, 1.0));
+		});
+		return new ProbGrammar(g.getName(), rules, lexicon).toProbCNFGrammar();
+	}
+
+	private static boolean cykAccepts(ProbCNFGrammar g, List<String> s) {
+		List<String> lower = new ArrayList<>();
+		for (String w : s)
+			lower.add(w.toLowerCase());
+		return new CYK().parse(lower, g)[g.vars.indexOf("S")][0][s.size() - 1] > 0;
+	}
+
+	/** A random sentence of E0 from the symbol, or null if it gets deeper than depth. */
+	private static List<String> generate(Grammar g, String symbol, int depth, java.util.Random random) {
+		List<String> words = g.getLexicon().get(symbol);
+		if (words != null && (!g.getRules().containsKey(symbol) || random.nextDouble() < 0.5))
+			return new ArrayList<>(Collections.singletonList(words.get(random.nextInt(words.size()))));
+		if (depth == 0)
+			return null;
+		List<List<String>> alts = g.getRules().get(symbol);
+		List<String> out = new ArrayList<>();
+		for (String s : alts.get(random.nextInt(alts.size()))) {
+			List<String> part = generate(g, s, depth - 1, random);
+			if (part == null)
+				return null;
+			out.addAll(part);
+		}
+		return out;
+	}
+
+	// 23-Natural-Language-For-Communication/ex_10
+	@Test
+	public void testCh23Ex10() {
+		Grammar e0 = aima.core.nlp.data.grammars.GrammarExamples.E0();
+		Grammar cnf = aima.core.nlp.parsing.GrammarCNF.toCNF(e0);
+		for (List<List<String>> alts : cnf.getRules().values())
+			for (List<String> rhs : alts) {
+				Assert.assertEquals(2, rhs.size());
+				Assert.assertFalse(rhs.contains("S"));
+				for (String s : rhs)
+					Assert.assertTrue(cnf.getRules().containsKey(s) || cnf.getLexicon().containsKey(s));
+			}
+		ProbCNFGrammar cyk = recogniser(cnf);
+		// words with the same categories are interchangeable: one of each kind, all strings up to 4
+		Map<Set<String>, String> kinds = new java.util.LinkedHashMap<>();
+		Set<String> words = new java.util.TreeSet<>();
+		for (List<String> ws : e0.getLexicon().values())
+			words.addAll(ws);
+		for (String w : words)
+			kinds.putIfAbsent(new HashSet<>(e0.categoriesOf(w)), w);
+		List<String> kindWords = new ArrayList<>(kinds.values());
+		Chart original = new Chart(e0), converted = new Chart(cnf);
+		int sentences = 0;
+		for (int n = 1; n <= 4; n++)
+			for (int code = 0; code < Math.pow(kindWords.size(), n); code++) {
+				List<String> s = new ArrayList<>();
+				for (int i = 0, c = code; i < n; i++, c /= kindWords.size())
+					s.add(kindWords.get(c % kindWords.size()));
+				boolean accepted = !original.parses(s, "S").isEmpty();
+				Assert.assertEquals(s.toString(), accepted, !converted.parses(s, "S").isEmpty());
+				Assert.assertEquals(s.toString(), accepted, cykAccepts(cyk, s));
+				sentences += accepted ? 1 : 0;
+			}
+		Assert.assertTrue(sentences > 100);
+		// longer sentences of E0, generated with a depth bound, are accepted too
+		java.util.Random random = new java.util.Random(10);
+		int longer = 0;
+		for (int k = 0; k < 500 && longer < 10; k++) {
+			List<String> s = generate(e0, "S", 6, random);
+			if (s == null || s.size() < 5 || s.size() > 8)
+				continue;
+			longer++;
+			Assert.assertFalse(s.toString(), converted.parses(s, "S").isEmpty());
+			Assert.assertTrue(s.toString(), cykAccepts(cyk, s));
+		}
+		Assert.assertEquals(10, longer);
+	}
+
+	// 23-Natural-Language-For-Communication/ex_21
+	@Test
+	public void testCh23Ex21() {
+		// the phone HMM for [m]; the HMM starts from X_0, so a silent Start state enters Onset
+		String[] states = { "Start", "Onset", "Mid", "End", "Final" };
+		double[][] transition = { { 0, 1, 0, 0, 0 }, { 0, 0.3, 0.7, 0, 0 }, { 0, 0, 0.9, 0.1, 0 }, { 0, 0, 0, 0.4, 0.6 },
+				{ 0, 0, 0, 0, 1 } };
+		double[][] emission = { { 0, 0, 0, 0, 0, 0, 0 }, { 0.5, 0.2, 0.3, 0, 0, 0, 0 }, { 0, 0, 0.2, 0.7, 0.1, 0, 0 },
+				{ 0, 0, 0, 0.1, 0, 0.5, 0.4 }, { 0, 0, 0, 0, 0, 0, 0 } };
+		Map<Object, aima.core.util.math.Matrix> sensor = new java.util.LinkedHashMap<>();
+		for (int k = 0; k < 7; k++) {
+			aima.core.util.math.Matrix o = new aima.core.util.math.Matrix(5, 5);
+			for (int i = 0; i < 5; i++)
+				o.set(i, i, emission[i][k]);
+			sensor.put("C" + (k + 1), o);
+		}
+		aima.core.probability.util.RandVar phone = new aima.core.probability.util.RandVar("Phone",
+				new aima.core.probability.domain.ArbitraryTokenDomain(true, (Object[]) states));
+		aima.core.probability.hmm.impl.HMM hmm = new aima.core.probability.hmm.impl.HMM(phone,
+				new aima.core.util.math.Matrix(transition), sensor,
+				new aima.core.util.math.Matrix(new double[] { 1, 0, 0, 0, 0 }, 5));
+		int[] ev = { 1, 2, 3, 4, 4, 6, 7 };
+		List<List<aima.core.probability.proposition.AssignmentProposition>> evidence = new ArrayList<>();
+		for (int e : ev)
+			evidence.add(Collections.singletonList(new aima.core.probability.proposition.AssignmentProposition(phone, "C" + e)));
+		double[] probabilities = new double[ev.length];
+		List<Object> path = new aima.core.probability.hmm.exact.Viterbi(hmm).mostLikelySequence(evidence, probabilities);
+		// the best path by enumeration of the 5^7 sequences
+		double best = 0;
+		for (int code = 0; code < Math.pow(5, ev.length); code++) {
+			double p = 1;
+			int previous = 0;
+			for (int t = 0, c = code; t < ev.length && p > 0; t++, c /= 5) {
+				p *= transition[previous][c % 5] * emission[c % 5][ev[t] - 1];
+				previous = c % 5;
+			}
+			best = Math.max(best, p);
+		}
+		Assert.assertEquals(Arrays.<Object>asList("Onset", "Onset", "Mid", "Mid", "Mid", "End", "End"), path);
+		double expected = (0.5 * 0.2 * 0.2 * 0.7 * 0.7 * 0.5 * 0.4) * (0.3 * 0.7 * 0.9 * 0.9 * 0.1 * 0.4);
+		Assert.assertEquals(expected, best, 1e-15);
+		Assert.assertEquals(1.33358e-5, expected, 1e-10);
+		// the probability of the best path divided by P(C1) = 0.5
+		Assert.assertEquals(expected, probabilities[ev.length - 1] * 0.5, 1e-15);
 	}
 }
