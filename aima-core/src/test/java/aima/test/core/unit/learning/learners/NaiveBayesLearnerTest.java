@@ -71,4 +71,17 @@ public class NaiveBayesLearnerTest {
 		Assert.assertEquals("Second", nb.predict(chars("bb")));
 		Assert.assertEquals("Third", nb.predict(chars("ccbcc")));
 	}
+
+	// edge cases
+
+	@Test
+	public void testSingleExampleAndSingleClass() throws Exception {
+		DataSet all = DataSetFactory.getRestaurantDataSet();
+		DataSet one = all.emptyDataSet();
+		one.add(all.getExample(0));
+		NaiveBayesLearner nb = new NaiveBayesLearner();
+		nb.train(one);
+		// only the class of the example has a positive probability
+		Assert.assertEquals(all.getExample(0).targetValue(), nb.predict(all.getExample(5)));
+	}
 }
