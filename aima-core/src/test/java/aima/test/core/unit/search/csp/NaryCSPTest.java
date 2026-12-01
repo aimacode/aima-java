@@ -2,6 +2,7 @@ package aima.test.core.unit.search.csp;
 
 import aima.core.search.csp.Assignment;
 import aima.core.search.csp.CSP;
+import aima.core.search.csp.Constraint;
 import aima.core.search.csp.Domain;
 import aima.core.search.csp.NaryCSP;
 import aima.core.search.csp.NaryConstraint;
@@ -269,6 +270,85 @@ public class NaryCSPTest {
         NaryCSP<Integer> csp = new NaryCSP<>();
         csp.addVariable("X", 1, 2, 3);
         csp.addConstraint(new NaryConstraint<>(csp.getVariables(), v -> v.get(0) > 3));
+        for (Function<CSP<Variable, Integer>, Optional<Assignment<Variable, Integer>>> solver : NaryCSPTest.<Integer>solvers())
+            Assert.assertFalse(solver.apply(csp).isPresent());
+    }
+    @Test
+    public void testNoVariables() {
+        // the empty assignment is a solution of the CSP without variables
+        for (Function<CSP<Variable, Integer>, Optional<Assignment<Variable, Integer>>> solver : NaryCSPTest.<Integer>solvers()) {
+            Optional<Assignment<Variable, Integer>> result = solver.apply(new NaryCSP<>());
+            Assert.assertTrue(result.isPresent());
+            Assert.assertTrue(result.get().getVariables().isEmpty());
+        }
+    }
+
+    @Test
+    public void testAnEmptyDomain() {
+        NaryCSP<Integer> csp = new NaryCSP<>();
+        csp.addVariable("X");
+        csp.addVariable("Y", 1, 2);
+        csp.addConstraint(new NaryConstraint<>(csp.getVariables(), v -> true));
+        for (Function<CSP<Variable, Integer>, Optional<Assignment<Variable, Integer>>> solver : NaryCSPTest.<Integer>solvers())
+            Assert.assertFalse(solver.apply(csp).isPresent());
+    }
+
+    @Test
+    public void testPartitionDomainOfOneAndOfNoValues() {
+        Pair<Domain<Integer>, Domain<Integer>> one = ACSolver.partitionDomain(new Domain<>(7));
+        Assert.assertTrue(one.getFirst().isEmpty());
+        Assert.assertEquals(new Domain<>(7), one.getSecond());
+        Pair<Domain<Integer>, Domain<Integer>> none = ACSolver.partitionDomain(new Domain<Integer>(new ArrayList<>()));
+        Assert.assertTrue(none.getFirst().isEmpty());
+        Assert.assertTrue(none.getSecond().isEmpty());
+    }
+
+    @Test
+    public void testSatUpTiesOnScopesOfTheSameSize() {
+        // the two binary constraints of the crossword get the same priority
+        NaryCSP<String> csp = NaryCSPExamples.crossword();
+        List<Constraint<Variable, String>> binary = new ArrayList<>();
+        for (Constraint<Variable, String> c : csp.getConstraints())
+            if (c.getScope().size() == 2)
+                binary.add(c);
+        Assert.assertTrue(binary.size() >= 2);
+        GacHeuristic<Variable, String> satUp = GacHeuristic.satUp();
+        Assert.assertEquals(satUp.priority(binary.get(0).getScope().get(0), binary.get(0)),
+                satUp.priority(binary.get(1).getScope().get(0), binary.get(1)));
+    }
+
+    @Test
+    public void testCrosswordsWithoutSolutionAndOfASingleWord() {
+        // no word of three letters for the run of three cells
+        Assert.assertFalse(new ACSolver<Variable, String>()
+                .solve(new CrosswordCSP(Collections.singletonList("___"), Arrays.asList("at", "be"))).isPresent());
+        // a single run of two cells and a single word
+        CrosswordCSP single = new CrosswordCSP(Collections.singletonList("__"), Collections.singletonList("at"));
+        Optional<Assignment<Variable, String>> result = new ACSolver<Variable, String>().solve(single);
+        Assert.assertTrue(result.isPresent());
+        Assert.assertEquals("a", result.get().getValue(CrosswordCSP.cell(0, 0)));
+        Assert.assertEquals("t", result.get().getValue(CrosswordCSP.cell(0, 1)));
+    }
+
+    @Test
+    public void testKakurosWithoutSolutionAndOfASingleCell() {
+        // two different digits cannot add up to 1
+        Assert.assertFalse(new ACSolver<Variable, Integer>()
+                .solve(new KakuroCSP(new String[][] { { "\\1", "_", "_" } })).isPresent());
+        // a single cell whose run adds up to 3
+        KakuroCSP single = new KakuroCSP(new String[][] { { "\\3", "_" } });
+        Optional<Assignment<Variable, Integer>> result = new ACSolver<Variable, Integer>().solve(single);
+        Assert.assertTrue(result.isPresent());
+        Assert.assertEquals(Integer.valueOf(3), result.get().getValue(KakuroCSP.cell(0, 1)));
+    }
+
+    @Test
+    public void testCryptarithmeticWithoutSolution() {
+        // A + B = 19 with two digits: at most 9 + 9 = 18
+        NaryCSP<Integer> csp = new NaryCSP<>();
+        csp.addVariable("A", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+        csp.addVariable("B", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+        csp.addConstraint(new NaryConstraint<>(csp.getVariables(), v -> v.get(0) + v.get(1) == 19));
         for (Function<CSP<Variable, Integer>, Optional<Assignment<Variable, Integer>>> solver : NaryCSPTest.<Integer>solvers())
             Assert.assertFalse(solver.apply(csp).isPresent());
     }

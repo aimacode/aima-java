@@ -11,6 +11,7 @@ import aima.core.search.csp.examples.ZebraCSP;
 import aima.core.search.csp.solver.CspHeuristics;
 import aima.core.search.csp.solver.FlexibleBacktrackingSolver;
 import aima.core.search.csp.solver.MinConflictsSolver;
+import aima.core.search.csp.solver.TreeCspSolver;
 import aima.core.search.csp.solver.inference.AC3Strategy;
 import aima.core.search.csp.solver.inference.AC3bStrategy;
 import aima.core.search.csp.solver.inference.AC4Strategy;
@@ -324,5 +325,75 @@ public class CspExtrasTest {
         Assert.assertTrue(result.isPresent());
         Assert.assertEquals(2, (int) result.get().getValue(a));
         Assert.assertEquals(1, (int) result.get().getValue(b));
+    }
+    @Test
+    public void testTreeCspSolverFailsOnAnEmptyDomain() {
+        CSP<Variable, Integer> csp = twoVariables(Collections.emptyList(), ZERO_TO_FOUR, (a, b) -> !a.equals(b));
+        Assert.assertFalse(new TreeCspSolver<Variable, Integer>().solve(csp).isPresent());
+    }
+
+    private static final String SOLVED_EASY1 =
+            "483921657967345821251876493548132976729564138136798245372689514814253769695417382";
+
+    @Test
+    public void testAnAlreadySolvedSudokuIsKept() {
+        SudokuCSP sudoku = new SudokuCSP(SOLVED_EASY1);
+        Assert.assertEquals(81, sudoku.inferAssignment().getVariables().size());
+        Assert.assertTrue(sudoku.inferAssignment().isSolution(sudoku));
+        Optional<Assignment<Variable, Integer>> result = new FlexibleBacktrackingSolver<Variable, Integer>()
+                .set(CspHeuristics.mrv()).set(new ForwardCheckingStrategy<>()).solve(sudoku);
+        Assert.assertTrue(result.isPresent());
+        for (int i = 0; i < 81; i++)
+            Assert.assertEquals(Integer.valueOf(SOLVED_EASY1.charAt(i) - '0'),
+                    result.get().getValue(SudokuCSP.cell(i / 9, i % 9)));
+    }
+
+    @Test
+    public void testASudokuWithoutSolution() {
+        // a second 3 in the first row of EASY1
+        String grid = "3" + SudokuCSP.EASY1.substring(1);
+        Assert.assertTrue(new AC3Strategy<Variable, Integer>().apply(new SudokuCSP(grid)).inconsistencyFound());
+        Assert.assertFalse(new FlexibleBacktrackingSolver<Variable, Integer>().set(CspHeuristics.mrv())
+                .set(new ForwardCheckingStrategy<>()).solve(new SudokuCSP(grid)).isPresent());
+    }
+
+    @Test
+    public void testMrvKeepsTheOrderOnTiesAndSelectsASingleVariable() {
+        CSP<Variable, Integer> csp = twoVariables(ZERO_TO_FOUR, ZERO_TO_FOUR, (a, b) -> true);
+        // both domains have 5 values: both are kept, in their order
+        Assert.assertEquals(Arrays.asList(A, B), CspHeuristics.<Variable, Integer>mrv().apply(csp, Arrays.asList(A, B)));
+        Assert.assertEquals(Arrays.asList(B, A), CspHeuristics.<Variable, Integer>mrv().apply(csp, Arrays.asList(B, A)));
+        Assert.assertEquals(Collections.singletonList(B),
+                CspHeuristics.<Variable, Integer>mrv().apply(csp, Collections.singletonList(B)));
+        // the least constraining values keep their order when they rule out as
+        // many values of the neighbors
+        Assignment<Variable, Integer> none = new Assignment<>();
+        Assert.assertEquals(ZERO_TO_FOUR, CspHeuristics.<Variable, Integer>lcv().apply(csp, none, A));
+    }
+
+    @Test
+    public void testForwardCheckingEmptiesTheDomainOfANeighbor() {
+        // A = 1 rules out the only value of B
+        CSP<Variable, Integer> csp = twoVariables(ZERO_TO_FOUR, Collections.singletonList(1), (a, b) -> !a.equals(b));
+        Assignment<Variable, Integer> assignment = new Assignment<>();
+        assignment.add(A, 1);
+        Assert.assertTrue(new ForwardCheckingStrategy<Variable, Integer>().apply(csp, assignment, A)
+                .inconsistencyFound());
+        // a single variable has no neighbor to check
+        CSP<Variable, Integer> single = new CSP<>(Collections.singletonList(A));
+        single.setDomain(A, new Domain<>(ZERO_TO_FOUR));
+        Assignment<Variable, Integer> a = new Assignment<>();
+        a.add(A, 3);
+        InferenceLog<Variable, Integer> log = new ForwardCheckingStrategy<Variable, Integer>().apply(single, a, A);
+        Assert.assertFalse(log.inconsistencyFound());
+        Assert.assertEquals(5, single.getDomain(A).size());
+    }
+
+    @Test
+    public void testDomJUpKeepsTheQueueOrderOnTies() {
+        // A and B have domains of the same size: the first arc in the queue
+        CSP<Variable, Integer> csp = twoVariables(ZERO_TO_FOUR, ZERO_TO_FOUR, (a, b) -> true);
+        Assert.assertEquals(0, ArcHeuristic.<Variable, Integer>domJUp().select(csp, Arrays.asList(B, A)));
+        Assert.assertEquals(0, ArcHeuristic.<Variable, Integer>domJUp().select(csp, Arrays.asList(A, B)));
     }
 }
