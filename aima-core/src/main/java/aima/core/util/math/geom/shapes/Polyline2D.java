@@ -7,6 +7,7 @@ import aima.core.util.Util;
  * The polyline is represented by a starting point represented by {@link Point2D} and all edges as {@link Vector2D}.<br/>
  * If the last side ends in the starting point the polyline is a closed polygon.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

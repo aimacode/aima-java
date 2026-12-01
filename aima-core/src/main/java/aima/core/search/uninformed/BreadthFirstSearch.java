@@ -32,8 +32,8 @@ import aima.core.search.framework.qsearch.QueueSearch;
  * provide an instance of the desired QueueSearch implementation to the
  * constructor!
  *
- * @author Ruediger Lunde
  * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  */
 public class BreadthFirstSearch<S, A> extends QueueBasedSearch<S, A> {
 

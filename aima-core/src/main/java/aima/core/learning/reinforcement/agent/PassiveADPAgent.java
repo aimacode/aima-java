@@ -46,8 +46,8 @@ import java.util.*;
  *            the action type.
  *
  * @author Ciaran O'Reilly
- * @author Ravi Mohan
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  *
  */
 public class PassiveADPAgent<S, A extends Action> extends ReinforcementAgent<S, A> {

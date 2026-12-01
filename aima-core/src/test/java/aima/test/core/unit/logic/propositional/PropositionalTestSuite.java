@@ -29,6 +29,9 @@ import aima.test.core.unit.logic.propositional.visitors.SymbolCollectorTest;
 		ConvertToCNFTest.class, ClauseTest.class,
 		ConvertToConjunctionOfClausesTest.class, LiteralTest.class,
 		SymbolCollectorTest.class, SatSolverTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class PropositionalTestSuite {
 
 }

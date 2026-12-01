@@ -11,6 +11,8 @@ import aima.core.search.csp.Assignment;
 import aima.core.search.csp.Variable;
 
 /**
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * 
  */

@@ -16,6 +16,7 @@ import aima.core.learning.neural.RabbitEyeDataSet;
 import aima.core.util.datastructure.Pair;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

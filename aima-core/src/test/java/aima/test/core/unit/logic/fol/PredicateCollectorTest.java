@@ -13,6 +13,7 @@ import aima.core.logic.fol.parsing.ast.Predicate;
 import aima.core.logic.fol.parsing.ast.Sentence;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

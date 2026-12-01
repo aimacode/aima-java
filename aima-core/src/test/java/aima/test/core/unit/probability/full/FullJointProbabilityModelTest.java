@@ -9,6 +9,9 @@ import aima.core.probability.example.FullJointDistributionToothacheCavityCatchMo
 import aima.core.probability.example.FullJointDistributionToothacheCavityCatchWeatherModel;
 import aima.test.core.unit.probability.CommonFiniteProbabilityModelTests;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class FullJointProbabilityModelTest extends
 		CommonFiniteProbabilityModelTests {
 

@@ -13,6 +13,7 @@ import aima.core.util.Util;
 import aima.core.util.datastructure.Pair;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

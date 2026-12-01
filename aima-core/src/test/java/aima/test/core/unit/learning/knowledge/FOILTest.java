@@ -18,6 +18,10 @@ import org.junit.Test;
 
 import java.util.*;
 
+/**
+ * @author Samagra Sharma
+ * @author jsuyash1514
+ */
 public class FOILTest {
 	FOLKnowledgeBase kb;
 	Variable x, y;

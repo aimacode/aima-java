@@ -11,6 +11,7 @@ import aima.core.util.math.Vector;
  * Feed-forward networks are usually arranged in layers, such that each unit
  * receives input only from units in the immediately preceding layer.
  * 
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  */

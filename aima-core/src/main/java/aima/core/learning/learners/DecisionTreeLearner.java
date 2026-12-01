@@ -16,6 +16,8 @@ import aima.core.learning.inductive.SplitPointDecisionTree;
 import aima.core.util.Util;
 
 /**
+ * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  * @author Mike Stampone
  */

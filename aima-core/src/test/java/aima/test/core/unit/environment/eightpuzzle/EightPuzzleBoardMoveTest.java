@@ -7,6 +7,7 @@ import org.junit.Test;
 import aima.core.environment.eightpuzzle.EightPuzzleBoard;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

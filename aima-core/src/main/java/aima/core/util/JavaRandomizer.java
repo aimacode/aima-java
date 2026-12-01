@@ -6,6 +6,7 @@ import java.util.Random;
  * Implementation of the Randomizer Interface using Java's java.util.Random
  * class.
  * 
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

@@ -10,8 +10,8 @@ import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
  * Utility class for collecting propositional symbols from sentences. Will
  * exclude the always false and true symbols.
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class SymbolCollector extends BasicGatherer<PropositionSymbol> {
 

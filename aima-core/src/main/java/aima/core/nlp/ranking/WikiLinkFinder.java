@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 /**
  * 
+ * @author Ciaran O'Reilly
  * @author Jonathon Belotti (thundergolfer)
  *
  */

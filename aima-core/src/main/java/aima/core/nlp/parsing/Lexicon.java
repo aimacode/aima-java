@@ -11,6 +11,7 @@ import aima.core.nlp.parsing.grammars.Rule;
  * Defining and using a lexicon saves us from listing out a large number of rules to
  * derive terminal strings in a grammar.
  * 
+ * @author Ciaran O'Reilly
  * @author Jonathon
  *
  */

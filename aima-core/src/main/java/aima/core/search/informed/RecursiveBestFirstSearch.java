@@ -42,9 +42,9 @@ import java.util.stream.Collectors;
  * This version additionally provides an option to avoid loops. States on the
  * current path are stored in a hash set if the loop avoidance option is enabled.
  *
+ * @author Ruediger Lunde
  * @author Ciaran O'Reilly
  * @author Mike Stampone
- * @author Ruediger Lunde
  */
 public class RecursiveBestFirstSearch<S, A> implements SearchForActions<S, A>, Informed<S, A> {
 

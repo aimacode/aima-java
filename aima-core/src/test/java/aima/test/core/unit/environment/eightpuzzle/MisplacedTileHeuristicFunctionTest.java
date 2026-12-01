@@ -11,6 +11,8 @@ import aima.core.environment.eightpuzzle.EightPuzzleBoard;
 import java.util.function.ToDoubleFunction;
 
 /**
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * 
  */

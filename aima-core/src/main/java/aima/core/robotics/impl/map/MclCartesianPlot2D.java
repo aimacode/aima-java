@@ -24,6 +24,7 @@ import aima.core.util.math.geom.shapes.Vector2D;
  * The second group specifies areas on the map. If a position is in one of these areas it is a valid position.<br/>
  * This functionality is implemented by {@code isPoseValid} which in addition tests whether the heading of that pose is valid and the position is inside an obstacle which makes it an invalid position.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

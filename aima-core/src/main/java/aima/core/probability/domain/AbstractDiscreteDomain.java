@@ -1,5 +1,8 @@
 package aima.core.probability.domain;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public abstract class AbstractDiscreteDomain implements DiscreteDomain {
 
 	//

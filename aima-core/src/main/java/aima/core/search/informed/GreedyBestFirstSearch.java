@@ -13,6 +13,7 @@ import java.util.function.ToDoubleFunction;
  * it evaluates nodes by using just the heuristic function; that is, f(n) = h(n)
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  */

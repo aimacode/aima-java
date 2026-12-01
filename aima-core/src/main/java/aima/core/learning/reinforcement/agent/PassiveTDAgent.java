@@ -37,8 +37,8 @@ import java.util.Optional;
  *            the action type.
  * 
  * @author Ciaran O'Reilly
- * @author Ravi Mohan
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  * 
  */
 public class PassiveTDAgent<S, A> extends ReinforcementAgent<S, A> {

@@ -3,6 +3,9 @@ package aima.core.logic.propositional.inference;
 import aima.core.logic.propositional.kb.KnowledgeBase;
 import aima.core.logic.propositional.parsing.ast.Sentence;
 
+/**
+ * @author Ruediger Lunde
+ */
 public interface EntailmentChecker {
 
     /**

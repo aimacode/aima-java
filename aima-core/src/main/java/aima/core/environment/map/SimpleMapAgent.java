@@ -17,8 +17,8 @@ import java.util.Optional;
  * never changed, estimates for the second (or randomly created goal) will be
  * wrong.
  * 
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public class SimpleMapAgent extends SimpleProblemSolvingAgent<DynamicPercept, String, MoveToAction> {

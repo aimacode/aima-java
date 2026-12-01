@@ -4,6 +4,7 @@ import aima.core.learning.framework.DataSet;
 import aima.core.learning.inductive.DecisionTree;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

@@ -7,6 +7,9 @@ import aima.core.environment.map.MoveToAction;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * @author jsuyash1514
+ */
 public class TwoPlyGameTree {
 	Map aima3eFig5_2;
 	

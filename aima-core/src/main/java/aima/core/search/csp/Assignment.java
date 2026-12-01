@@ -6,6 +6,7 @@ import java.util.*;
  * An assignment assigns values to some or all variables of a CSP.
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class Assignment<VAR extends Variable, VAL> implements Cloneable {
     /**

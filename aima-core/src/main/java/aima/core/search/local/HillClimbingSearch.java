@@ -31,9 +31,10 @@ import java.util.function.ToDoubleFunction;
  * but if a heuristic cost estimate h is used, we would find the neighbor with
  * the lowest h.
  *
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
  */
 public class HillClimbingSearch<S, A> implements SearchForActions<S, A>, SearchForStates<S, A> {
 

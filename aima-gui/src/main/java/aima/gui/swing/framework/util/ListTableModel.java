@@ -7,6 +7,7 @@ import javax.swing.table.AbstractTableModel;
 /**
  * This class extends the {@link AbstractTableModel} for a one dimensional {@link ArrayList} of strings.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

@@ -26,8 +26,8 @@ import java.util.function.Consumer;
  * that no solution exists.
  *
  * @author Ruediger Lunde
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class IterativeDeepeningSearch<S, A> implements SearchForActions<S, A>, SearchForStates<S, A> {
 	public static final String METRIC_NODES_EXPANDED = "nodesExpanded";

@@ -16,6 +16,9 @@ import aima.core.search.csp.solver.TreeCspSolver;
 import aima.core.search.csp.Variable;
 import aima.core.search.csp.examples.NotEqualConstraint;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class TreeCspSolverTest {
 	private static final Variable WA = new Variable("wa");
 	private static final Variable NT = new Variable("nt");

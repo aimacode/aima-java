@@ -7,6 +7,7 @@ import java.util.function.Function;
  * @param <S> The type used to represent states.
  *
  * @author Ciaran O'Reilly
+ * @author guptavaibhav18197
  * @author Ravi Mohan
  */
 public interface RewardFunction<S> extends Function<S, Double> {

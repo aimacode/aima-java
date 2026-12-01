@@ -8,6 +8,7 @@ import aima.core.robotics.datatypes.IMclVector;
 /**
  * This interface defines functionality for a map of an environment for a robot (agent) to perform Monte-Carlo-Localization in.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

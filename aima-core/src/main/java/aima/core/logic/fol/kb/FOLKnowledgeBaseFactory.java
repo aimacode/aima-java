@@ -6,6 +6,7 @@ import aima.core.logic.fol.inference.InferenceProcedure;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Samagra Sharma
  * 
  */
 public class FOLKnowledgeBaseFactory {

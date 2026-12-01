@@ -13,6 +13,9 @@ import org.junit.Test;
 import aima.core.nlp.ranking.Page;
 import aima.core.nlp.ranking.WikiLinkFinder;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class WikiLinkFinderTest {
 	
 	Page testPage; Hashtable<String,Page> pageTable;

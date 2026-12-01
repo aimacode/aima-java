@@ -3,6 +3,7 @@ package aima.gui.demo.logic;
 import aima.core.logic.propositional.kb.KnowledgeBase;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

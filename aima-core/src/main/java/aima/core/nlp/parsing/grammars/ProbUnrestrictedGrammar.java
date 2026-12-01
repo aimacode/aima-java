@@ -9,6 +9,7 @@ import java.util.List;
  * the Unrestricted (or Recrusively Enumerable) Grammar.
  * All other grammars can derive from this grammar, imposing extra
  * restrictions.
+ * @author Ciaran O'Reilly
  * @author Jonathon
  *
  */

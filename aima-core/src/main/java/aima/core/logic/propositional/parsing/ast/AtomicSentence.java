@@ -5,8 +5,8 @@ package aima.core.logic.propositional.parsing.ast;
  * <br>
  * The <b>atomic sentences</b> consist of a single proposition symbol.
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * 
  */
 public abstract class AtomicSentence extends Sentence {

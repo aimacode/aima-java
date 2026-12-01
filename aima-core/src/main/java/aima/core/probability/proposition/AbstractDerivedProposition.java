@@ -1,5 +1,8 @@
 package aima.core.probability.proposition;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public abstract class AbstractDerivedProposition extends AbstractProposition
 		implements DerivedProposition {
 

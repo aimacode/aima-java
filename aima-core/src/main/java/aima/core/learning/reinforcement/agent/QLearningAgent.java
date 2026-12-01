@@ -62,8 +62,8 @@ import aima.core.util.datastructure.Pair;
  *            the action type.
  * 
  * @author Ciaran O'Reilly
- * @author Ravi Mohan
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  * 
  */
 public class QLearningAgent<S, A extends Action> extends ReinforcementAgent<S, A> {

@@ -7,6 +7,7 @@ import aima.core.robotics.datatypes.RobotException;
 /**
  * This interface defines functionality a robotic agent has to implement in order to localize itself via {@link MonteCarloLocalization}. 
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

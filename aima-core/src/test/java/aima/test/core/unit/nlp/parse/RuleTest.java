@@ -6,6 +6,9 @@ import org.junit.Test;
 
 import aima.core.nlp.parsing.grammars.Rule;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class RuleTest {
 
 	Rule testR;

@@ -17,6 +17,10 @@ import org.junit.Test;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
+/**
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
+ */
 public class LRTAStarAgentTest {
 	private ExtendableMap aMap;
 	private StringBuffer envChanges;

@@ -5,6 +5,7 @@ package aima.core.environment.map;
  * environment, and the agents initial location. It can be used to specify
  * settings for route planning agent applications.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class Scenario {

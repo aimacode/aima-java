@@ -14,8 +14,8 @@ import aima.core.logic.propositional.parsing.ast.Sentence;
 /**
  * Utility class for collecting clauses from CNF Sentences.
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class ClauseCollector extends BasicGatherer<Clause> {
 

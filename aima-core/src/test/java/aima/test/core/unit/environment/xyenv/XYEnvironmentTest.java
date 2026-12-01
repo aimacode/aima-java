@@ -16,6 +16,7 @@ import aima.core.util.datastructure.XYLocation;
 import aima.test.core.unit.agent.impl.MockAgent;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

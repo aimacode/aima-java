@@ -34,6 +34,7 @@ import java.util.Set;
  * of all pages' scores (separately for both the authority and hubs scores.<br>
  * <br>
  * 
+ * @author Ciaran O'Reilly
  * @author Jonathon Belotti (thundergolfer)
  *
  */

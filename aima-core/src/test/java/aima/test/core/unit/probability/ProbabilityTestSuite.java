@@ -34,6 +34,9 @@ import aima.test.core.unit.probability.util.ProbabilityTableTest;
 		PolicyIterationTest.class, ValueIterationTest.class,
 		ForwardBackwardTest.class, ProbUtilTest.class,
 		ProbabilityTableTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ProbabilityTestSuite {
 
 }

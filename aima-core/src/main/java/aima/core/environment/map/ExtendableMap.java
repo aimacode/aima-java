@@ -16,6 +16,7 @@ import aima.core.util.math.geom.shapes.Point2D;
  * enables to read maps from file or to modify them with respect to newly
  * obtained knowledge.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class ExtendableMap implements Map {

@@ -8,6 +8,7 @@ import aima.core.environment.nqueens.NQueensBoard;
 import aima.core.util.datastructure.XYLocation;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

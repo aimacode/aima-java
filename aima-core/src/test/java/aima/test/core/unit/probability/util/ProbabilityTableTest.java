@@ -16,6 +16,9 @@ import aima.core.probability.proposition.AssignmentProposition;
 import aima.core.probability.util.ProbabilityTable;
 import aima.core.probability.util.RandVar;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ProbabilityTableTest {
 	public static final double DELTA_THRESHOLD = ProbabilityModel.DEFAULT_ROUNDING_THRESHOLD;
 

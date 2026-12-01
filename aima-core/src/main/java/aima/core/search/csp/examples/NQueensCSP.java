@@ -7,6 +7,9 @@ import aima.core.search.csp.Variable;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * @author Ruediger Lunde
+ */
 public class NQueensCSP extends CSP<Variable, Integer> {
 
 	public NQueensCSP(int size) {

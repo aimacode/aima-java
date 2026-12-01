@@ -15,6 +15,10 @@ import org.junit.Test;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
+ */
 public class DepthFirstSearchTest {
 
 	@Test

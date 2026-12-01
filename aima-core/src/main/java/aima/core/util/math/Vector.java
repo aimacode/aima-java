@@ -3,6 +3,7 @@ package aima.core.util.math;
 import java.util.List;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  */

@@ -4,9 +4,10 @@ package aima.core.util.datastructure;
  * Note: If looking at a rectangle - the coordinate (x=0, y=0) will be the top
  * left hand corner. This corresponds with Java's AWT coordinate system.
  * 
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
  */
 public class XYLocation {
 	public enum Direction {

@@ -6,6 +6,7 @@ import java.util.List;
 import aima.core.learning.framework.DataSet;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

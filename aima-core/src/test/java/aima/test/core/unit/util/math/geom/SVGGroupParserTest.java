@@ -25,6 +25,7 @@ import aima.core.util.math.geom.shapes.Rect2D;
  * Test case for the {@code aima.core.util.math.geometry} package.
  * Tests valid implementation of the {@link IGroupParser} interface by {@link SVGGroupParser}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno v. Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

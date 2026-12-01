@@ -9,8 +9,8 @@ import aima.gui.swing.applications.robotics.components.Settings;
  * It applies all setting changes in the settings GUI on the corresponding parameters except the particle count which is managed internally in the {@link GenericMonteCarloLocalization2DApp}.
  * It is extending the {@link AbstractSettingsListener}.
  * 
- * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
+ * @author Arno von Borries
  * @author Andreas Walscheid
  *
  */

@@ -13,8 +13,8 @@ import org.junit.Test;
 import java.util.Random;
 
 /**
- * @author samagra
  * @author Donato Meoli
+ * @author samagra
  */
 public class CrossValidationWrapperTest {
     @Test

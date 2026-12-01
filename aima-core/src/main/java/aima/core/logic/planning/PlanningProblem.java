@@ -20,9 +20,9 @@ import java.util.*;
  * is to have any plane at SFO. The problem is solved when we can find a sequence of actions
  * that end in a state s that entails the goal.
  *
+ * @author Donato Meoli
  * @author samagra
  * @author Ruediger Lunde
- * @author Donato Meoli
  */
 public class PlanningProblem {
     private final State initialState;

@@ -17,6 +17,7 @@ import aima.test.core.unit.learning.framework.MockDataSetSpecification;
 import aima.test.core.unit.learning.inductive.MockDLTestFactory;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

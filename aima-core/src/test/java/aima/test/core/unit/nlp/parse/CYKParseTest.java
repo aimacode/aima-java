@@ -12,6 +12,9 @@ import aima.core.nlp.data.grammars.ProbCNFGrammarExamples;
 import aima.core.nlp.parsing.CYK;
 import aima.core.nlp.parsing.grammars.ProbCNFGrammar;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class CYKParseTest {
 
 	CYK parser;

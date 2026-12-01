@@ -5,6 +5,7 @@ package aima.core.robotics.datatypes;
  * In a two-dimensional environment this would be an position represented through a point with {@code (x,y)} and an angle.<br/>
  * In an n-dimensional environment the angle is represented through a vector.<br/>
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

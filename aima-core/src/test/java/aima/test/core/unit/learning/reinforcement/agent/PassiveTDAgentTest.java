@@ -17,6 +17,9 @@ import aima.core.learning.reinforcement.example.CellWorldEnvironment;
 import aima.core.probability.example.MDPFactory;
 import aima.core.util.JavaRandomizer;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class PassiveTDAgentTest extends ReinforcementLearningAgentTest {
 	//
 	private CellWorld<Double> cw = null;

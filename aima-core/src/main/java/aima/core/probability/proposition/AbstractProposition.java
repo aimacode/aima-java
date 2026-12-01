@@ -7,6 +7,9 @@ import java.util.Set;
 
 import aima.core.probability.RandomVariable;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public abstract class AbstractProposition implements Proposition {
 
 	private LinkedHashSet<RandomVariable> scope = new LinkedHashSet<RandomVariable>();

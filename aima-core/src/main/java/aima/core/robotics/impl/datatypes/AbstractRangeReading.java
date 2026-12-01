@@ -6,6 +6,7 @@ import aima.core.robotics.datatypes.IMclRangeReading;
  * This class implements a single linear reading of a range.<br/>
  * In addition to the range it stores an {@link Angle} by which the heading was rotated for the measurement of the range.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

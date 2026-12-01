@@ -54,9 +54,9 @@ import aima.core.util.SetOps;
  * @see Clause#isTautology()
  * 
  * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
  */
 public class PLResolution implements EntailmentChecker {
 	/**

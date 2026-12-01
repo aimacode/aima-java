@@ -6,6 +6,7 @@ import aima.core.util.Util;
  * This class implements a circle in a two-dimensional Cartesian plot.<br/>
  * The circle is represented by a {@link Point2D} center and a {@code double} radius.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

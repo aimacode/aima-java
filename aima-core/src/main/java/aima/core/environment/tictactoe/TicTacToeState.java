@@ -12,6 +12,7 @@ import aima.core.util.datastructure.XYLocation;
  * symbols X and O, the next player to move, and an utility information.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public class TicTacToeState implements Cloneable {

@@ -6,6 +6,7 @@ import aima.core.robotics.impl.map.IRangeReadingFactory;
 /**
  * Implements {@link IRangeReadingFactory} for the {@link SimpleRangeReading}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

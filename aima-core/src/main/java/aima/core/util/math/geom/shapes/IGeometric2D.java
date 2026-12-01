@@ -5,6 +5,7 @@ package aima.core.util.math.geom.shapes;
  * If pre-calculations can speed up the functions {@code isInside},{@code isInsideBorder} and {@code rayCast} these calculations should be made.<br/>
  * The reason being that these functions will be called more frequently than the constructor of the shapes.
  *
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

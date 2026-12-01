@@ -6,8 +6,8 @@ import aima.core.logic.common.ParseTreeNode;
 import aima.core.logic.fol.parsing.FOLVisitor;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public interface FOLNode extends ParseTreeNode {
 	String getSymbolicName();

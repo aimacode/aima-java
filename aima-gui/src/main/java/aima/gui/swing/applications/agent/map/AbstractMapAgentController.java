@@ -23,6 +23,7 @@ import java.util.function.ToDoubleFunction;
  * abstract methods. See {@link RouteFindingAgentApp} for an example.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public abstract class AbstractMapAgentController extends AgentAppController {
 	/** A scenario. */

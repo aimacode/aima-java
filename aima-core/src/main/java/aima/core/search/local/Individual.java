@@ -11,6 +11,7 @@ import java.util.List;
  * population.
  * 
  * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * 
  * @param <A>
  *            the type of the alphabet used in the representation of the

@@ -42,8 +42,8 @@ import aima.core.util.datastructure.TwoKeyHashMap;
  * @param <P> The type used to represent percepts
  * @param <S> The type used to represent states
  * @param <A> The type of the actions to be used to navigate through the state space
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public class OnlineDFSAgent<P, S, A extends Action> extends SimpleAgent<P, A> {

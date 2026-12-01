@@ -9,6 +9,7 @@ import java.util.Objects;
  * A derivation rule that is contained within a grammar. This rule is probabilistic, in that it 
  * has an associated probability representing the likelihood that the RHS follows from the LHS, given 
  * the presence of the LHS.
+ * @author Ciaran O'Reilly
  * @author Jonathon (thundergolfer)
  *
  */

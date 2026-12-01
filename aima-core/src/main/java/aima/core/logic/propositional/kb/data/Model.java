@@ -22,9 +22,9 @@ import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
  * Models as implemented here can represent partial assignments 
  * to the set of proposition symbols in a Knowledge Base (i.e. a partial model).
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  */
 public class Model implements PLVisitor<Boolean, Boolean> {
 

@@ -1,6 +1,7 @@
 package aima.core.util;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

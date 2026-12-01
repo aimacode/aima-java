@@ -23,10 +23,10 @@ package aima.core.search.framework;
  * @param <S> The type used to represent states
  * @param <A> The type of the actions to be used to navigate through the state space
  *
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
- * @author Mike Stampone
  * @author Ruediger Lunde
+ * @author Ravi Mohan
+ * @author Mike Stampone
  */
 public class Node<S, A> {
 

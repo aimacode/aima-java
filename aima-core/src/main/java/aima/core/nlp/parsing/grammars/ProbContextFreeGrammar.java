@@ -3,6 +3,9 @@ package aima.core.nlp.parsing.grammars;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ProbContextFreeGrammar extends ProbContextSensitiveGrammar implements ProbabilisticGrammar {
 	
 	// default constructor

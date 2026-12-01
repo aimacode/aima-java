@@ -6,6 +6,7 @@ import java.util.List;
 import aima.core.util.math.Vector;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

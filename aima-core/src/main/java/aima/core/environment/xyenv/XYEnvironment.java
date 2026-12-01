@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class XYEnvironment extends AbstractEnvironment<DynamicPercept, Action> {
 	private XYEnvironmentState envState = null;

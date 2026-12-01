@@ -41,8 +41,8 @@ import aima.core.logic.propositional.kb.KnowledgeBase;
  * Figure 9.6 A simple backward-chaining algorithm for first-order knowledge bases.
  *
  * @author samagra
- * @author Ritwik Sharma
  * @author Ciaran O'Reilly
+ * @author Ritwik Sharma
  * @author Mike Stampone
  */
 public class FOLBCAsk implements InferenceProcedure{

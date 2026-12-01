@@ -8,6 +8,9 @@ import aima.core.probability.bayes.impl.CPT;
 import aima.core.probability.domain.BooleanDomain;
 import aima.core.probability.util.RandVar;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class CPTTest {
 	public static final double DELTA_THRESHOLD = ProbabilityModel.DEFAULT_ROUNDING_THRESHOLD;
 

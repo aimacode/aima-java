@@ -20,6 +20,7 @@ import aima.gui.util.SearchFactory;
  * code template for creating new applications with different specialised kinds
  * of agents and environments.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class RouteFindingAgentApp extends SimpleAgentApp {

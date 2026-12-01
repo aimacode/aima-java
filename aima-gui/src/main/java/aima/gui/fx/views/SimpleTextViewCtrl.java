@@ -7,6 +7,9 @@ import javafx.scene.layout.Pane;
 import javafx.scene.text.Font;
 
 
+/**
+ * @author Ruediger Lunde
+ */
 public class SimpleTextViewCtrl implements Notifier {
 
     private final TextArea textArea;

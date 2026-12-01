@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * @author Mike Stampone
  */
 public abstract class ObjectWithDynamicAttributes implements Cloneable {

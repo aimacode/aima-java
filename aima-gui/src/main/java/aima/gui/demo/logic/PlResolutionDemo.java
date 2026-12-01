@@ -5,6 +5,7 @@ import aima.core.logic.propositional.kb.KnowledgeBase;
 import aima.core.logic.propositional.parsing.PLParser;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

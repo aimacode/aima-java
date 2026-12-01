@@ -11,6 +11,7 @@ import java.util.Set;
 
 /**
  * 
+ * @author Ciaran O'Reilly
  * @author Jonathon Belotti (thundergolfer)
  *
  */

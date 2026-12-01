@@ -9,8 +9,8 @@ import aima.core.logic.propositional.kb.KnowledgeBase;
 import aima.core.logic.propositional.parsing.PLParser;
 import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * 
  */
 public class PLFCEntailsTest {

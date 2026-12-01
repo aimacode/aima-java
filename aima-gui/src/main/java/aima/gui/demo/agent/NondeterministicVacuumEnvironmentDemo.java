@@ -9,8 +9,9 @@ import aima.core.search.nondeterministic.NondeterministicProblem;
 
 /**
  * Applies AND-OR-GRAPH-SEARCH to a non-deterministic version of the Vacuum World.
- * @author Andrew Brown
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
+ * @author Andrew Brown
  */
 public class NondeterministicVacuumEnvironmentDemo {
 	public static void main(String[] args) {

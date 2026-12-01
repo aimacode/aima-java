@@ -1,8 +1,8 @@
 package aima.core.logic.fol.parsing.ast;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public interface Sentence extends FOLNode {
 	Sentence copy();

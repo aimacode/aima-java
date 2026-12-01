@@ -8,6 +8,9 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
+/**
+ * @author jsuyash1514
+ */
 public class MonteCarloTreeSearchTest {
 	Game game;
 	MonteCarloTreeSearch monteCarloTreeSearch;

@@ -47,6 +47,7 @@ import aima.core.util.math.geom.shapes.TransformMatrix2D;
  * During the process of parsing most of the time is spent in the {@link XMLStreamReader}.
  * A known issue is a <code><!DOCTYPE ></code> element in the file. Removing this element can speed up the parsing significantly.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

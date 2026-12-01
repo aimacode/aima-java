@@ -5,6 +5,7 @@ package aima.core.robotics.datatypes;
  * It represents an angle between two headings or directions in the environment.<br/>
  * This vector is used as a transfer between an {@link IMclRangeReading} and an {@link IMclPose}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

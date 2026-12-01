@@ -11,6 +11,7 @@ import aima.core.learning.data.DataResource;
 import aima.core.util.Util;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

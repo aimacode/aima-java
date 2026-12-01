@@ -9,6 +9,9 @@ import aima.core.search.csp.solver.MinConflictsSolver;
 
 import java.util.Optional;
 
+/**
+ * @author Ruediger Lunde
+ */
 public class NQueensCspDemo {
 	public static void main(String[] args) {
 		int size = 64;

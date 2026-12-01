@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 
 /**
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public class BidirectionalMapProblem extends GeneralProblem<String, MoveToAction>

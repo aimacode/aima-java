@@ -7,6 +7,9 @@ import org.junit.Test;
 
 import aima.core.util.DisjointSets;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class DisjointSetsTest {
 	
 	@Test

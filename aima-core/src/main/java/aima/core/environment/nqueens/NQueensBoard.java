@@ -10,8 +10,9 @@ import aima.core.util.datastructure.XYLocation;
  * Represents a quadratic board with a matrix of squares on which queens can be
  * placed (only one per square) and moved.
  * 
- * @author Ravi Mohan
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class NQueensBoard {
 

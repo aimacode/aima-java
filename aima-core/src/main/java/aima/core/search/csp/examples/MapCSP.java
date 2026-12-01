@@ -14,6 +14,7 @@ import java.util.Arrays;
  * colors to each region so that no neighboring regions have the same color.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Mike Stampone
  */
 public class MapCSP extends CSP<Variable, String> {

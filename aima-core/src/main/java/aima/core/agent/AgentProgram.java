@@ -11,8 +11,9 @@ import java.util.function.Function;
  *
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
+ * @author Ravi Mohan
  */
 public interface AgentProgram<P, A> extends Function<P, Optional<A>> {
 	/**

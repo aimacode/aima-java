@@ -16,8 +16,9 @@ import aima.core.util.datastructure.Pair;
  * A version of DPLL (Figure 7.17) that drops the clauses already true in the
  * model on each call and updates the model in place.
  * 
- * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Donato Meoli
+ * @author Ruediger Lunde
  */
 public class OptimizedDPLL extends DPLL {
 

@@ -10,6 +10,7 @@ import java.util.List;
  * {@code aima.util.Table}. This version is more dynamic, it requires no
  * initialization and can add new items whenever needed.
  * 
+ * @author Ciaran O'Reilly
  * @author R. Lunde
  * @author Mike Stampone
  */

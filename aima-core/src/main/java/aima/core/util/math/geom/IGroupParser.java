@@ -12,6 +12,7 @@ import aima.core.util.math.geom.shapes.Rect2D;
  * and their boundaries represented through {@link Rect2D} out of a given file.<br/>
  * The parser uses a {@link File} as an input and a {@code String} representing the ID of a group of shapes.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

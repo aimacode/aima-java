@@ -14,6 +14,7 @@ import aima.gui.swing.framework.util.GuiBase;
 /**
  * A button panel is a {@link SpecialSetting} containing a single button on which a {@link ActionListener} can be registered.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

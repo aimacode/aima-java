@@ -65,8 +65,8 @@ import aima.gui.swing.framework.util.ListTableModel;
  * to be able to change the particle cloud's size while "Auto Locate" is running. Thus one should not register another listener to manage the particle cloud size.<br/>
  * Additionally, the key {@link AbstractSettingsListener}{@code .MAP_FILE_KEY} is used to store the last used map path in the settings.<br/>
  * 
- * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
+ * @author Arno von Borries
  * @author Andreas Walscheid
  * 
  * @param <P> a pose implementing {@link IPose2D}.

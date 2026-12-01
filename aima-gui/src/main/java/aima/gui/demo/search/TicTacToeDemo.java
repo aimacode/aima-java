@@ -12,6 +12,7 @@ import aima.core.util.datastructure.XYLocation;
  * Tic-tac-toe game.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class TicTacToeDemo {
 	public static void main(String[] args) {

@@ -5,6 +5,9 @@ import org.junit.Test;
 
 import aima.core.environment.connectfour.ConnectFourGame;
 
+/**
+ * @author Donato Meoli
+ */
 public class ConnectFourGameTest {
 
 	private final ConnectFourGame game = new ConnectFourGame();

@@ -10,8 +10,8 @@ import aima.gui.swing.framework.util.GuiBase;
  * An implementation of {@link IRobotGui} for {@link VirtualRobot}.<br/>
  * As the virtual robot does not need a graphical user interface, this class is a minimalist implementation.
  * 
- * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
+ * @author Arno von Borries
  * @author Andreas Walscheid
  *
  */

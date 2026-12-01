@@ -10,6 +10,7 @@ import aima.core.logic.fol.domain.FOLDomain;
 import aima.core.logic.fol.parsing.FOLLexer;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

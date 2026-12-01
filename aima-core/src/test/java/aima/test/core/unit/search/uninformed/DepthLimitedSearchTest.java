@@ -17,6 +17,7 @@ import java.util.Optional;
 /**
  * Tests depth-limited search.
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class DepthLimitedSearchTest {
 

@@ -8,6 +8,7 @@ import aima.core.learning.framework.Example;
 import aima.core.util.datastructure.Pair;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

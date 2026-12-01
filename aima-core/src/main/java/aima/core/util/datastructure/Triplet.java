@@ -1,6 +1,7 @@
 package aima.core.util.datastructure;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  * 

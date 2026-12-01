@@ -17,6 +17,7 @@ import aima.core.util.math.geom.shapes.Point2D;
  *
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class EmptyEnvironmentView<P, A> extends AgentAppEnvironmentView<P, A> {

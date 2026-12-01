@@ -17,6 +17,7 @@ import java.util.function.ToDoubleFunction;
  * estimated cost of the cheapest path from n to the goal, we have<br>
  * f(n) = estimated cost of the cheapest solution through n.
  *
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  * @author Ravi Mohan
  * @author Mike Stampone

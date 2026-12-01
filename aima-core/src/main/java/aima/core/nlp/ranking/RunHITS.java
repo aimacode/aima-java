@@ -5,6 +5,7 @@ import java.util.Map;
 
 /**
  * 
+ * @author Ciaran O'Reilly
  * @author Jonathon Belotti (thundergolfer)
  *
  */

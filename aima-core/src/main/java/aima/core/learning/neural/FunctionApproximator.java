@@ -3,6 +3,7 @@ package aima.core.learning.neural;
 import aima.core.util.math.Vector;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  */

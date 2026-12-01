@@ -11,8 +11,9 @@ import java.util.function.Predicate;
  * action; this class handles these results by mimicking Problem and replacing
  * ResultFunction (one result) with ResultsFunction (a set of results).
  * 
- * @author Andrew Brown
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Andrew Brown
  */
 public class NondeterministicProblem<S, A> {
 

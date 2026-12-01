@@ -30,6 +30,7 @@ import java.util.Random;
  * of time, and return the move that led to the node with the highest number of playouts.
  *
  *
+ * @author jsuyash1514
  * @author Suyash Jain
  *
  * @param <S>

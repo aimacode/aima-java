@@ -21,10 +21,10 @@ import java.util.Random;
  * and <em>Suck</em>. Assume for the moment, that sucking is 100% effective. The
  * goal is to clean up all the dirt.
  *
- * @author Ravi Mohan
- * @author Ciaran O'Reilly
- * @author Mike Stampone
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
+ * @author Ravi Mohan
+ * @author Mike Stampone
  */
 public class VacuumEnvironment extends AbstractEnvironment<VacuumPercept, Action> {
 	// Allowable Actions within the Vacuum Environment

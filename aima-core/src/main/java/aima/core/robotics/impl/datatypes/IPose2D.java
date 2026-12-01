@@ -6,6 +6,7 @@ import aima.core.robotics.datatypes.IMclPose;
 /**
  * This interface describes functionality for a pose in a two-dimensional Cartesian plot.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

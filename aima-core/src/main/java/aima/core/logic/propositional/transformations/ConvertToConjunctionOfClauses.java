@@ -26,9 +26,9 @@ import aima.core.logic.propositional.parsing.ast.Sentence;
  * allow any legal java identifier to stand in for a proposition symbol.<br>
  * 
  * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
  */
 public class ConvertToConjunctionOfClauses {
 

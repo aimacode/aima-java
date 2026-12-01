@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class FOLDomain {
 	private Set<String> constants, functions, predicates;

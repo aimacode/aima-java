@@ -13,6 +13,7 @@ import aima.core.util.datastructure.XYLocation;
 
 /**
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public class TicTacToeTest {

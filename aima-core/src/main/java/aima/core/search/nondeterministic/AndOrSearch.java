@@ -48,8 +48,9 @@ import java.util.Optional;
  * (core.search.framework.SearchForActions) because SearchForActions.search() returns a list of
  * Actions to perform, whereas a nondeterministic search must return a Plan.
  * 
- * @author Andrew Brown
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Andrew Brown
  */
 public class AndOrSearch<S, A> {
 

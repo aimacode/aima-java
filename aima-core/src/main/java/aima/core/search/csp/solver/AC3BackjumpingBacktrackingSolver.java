@@ -10,6 +10,9 @@ import aima.core.util.Tasks;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * @author Judith S
+ */
 public class AC3BackjumpingBacktrackingSolver<VAR extends Variable, VAL> extends CspSolver<VAR, VAL> {
 
     private CspHeuristics.VariableSelectionStrategy<VAR, VAL> varSelectionStrategy;

@@ -54,6 +54,7 @@ import java.util.Locale;
  * </DD>
  * </DL>
  * 
+ * @author Ciaran O'Reilly
  * @author The MathWorks, Inc. and the National Institute of Standards and
  *         Technology.
  * @version 5 August 1998

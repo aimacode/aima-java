@@ -5,6 +5,7 @@ package aima.core.robotics.datatypes;
  * It has to contain an {@link IMclVector} by which the robot was rotated from its original facing direction to receive the measurement.<br/>
  * In addition it describes a method for using a range sensor noise model on the measurement.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

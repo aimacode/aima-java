@@ -14,8 +14,8 @@ import java.util.*;
 /**
  * A Knowledge base tailored to the Wumpus World environment.
  *
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Federico Baron
  * @author Alessandro Daniele
  */

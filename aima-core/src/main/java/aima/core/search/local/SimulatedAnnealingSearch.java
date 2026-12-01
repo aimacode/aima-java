@@ -34,9 +34,10 @@ import java.util.function.ToDoubleFunction;
  * goes on. The schedule input determines the value of the temperature T as a
  * function of time.
  * 
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
  */
 public class SimulatedAnnealingSearch<S, A> implements SearchForActions<S, A>, SearchForStates<S, A> {
 

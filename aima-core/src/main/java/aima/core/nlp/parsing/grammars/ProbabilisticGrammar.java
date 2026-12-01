@@ -2,6 +2,9 @@ package aima.core.nlp.parsing.grammars;
 
 import java.util.List;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public interface ProbabilisticGrammar {
 	
 	public boolean addRules(List<Rule> ruleList);

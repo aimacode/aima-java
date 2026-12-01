@@ -9,6 +9,7 @@ import aima.core.logic.propositional.parsing.ast.Sentence;
 import aima.core.logic.propositional.transformations.ConvertToCNF;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

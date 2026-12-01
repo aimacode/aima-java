@@ -6,6 +6,7 @@ import aima.core.logic.propositional.kb.data.Model;
 import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClauses;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

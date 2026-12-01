@@ -9,6 +9,7 @@ import org.junit.Test;
 import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

@@ -13,8 +13,8 @@ import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
  * here have a Object visit(ConcreteNode, Object arg) signature. This simplifies
  * testing and allows some recursive code that is hard with the former .
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * 
  * @param <A>
  *            the argument type to be passed to the visitor methods.

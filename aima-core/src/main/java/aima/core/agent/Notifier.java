@@ -1,8 +1,8 @@
 package aima.core.agent;
 
 /**
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public interface Notifier {

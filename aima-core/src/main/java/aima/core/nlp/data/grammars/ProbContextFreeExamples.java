@@ -7,6 +7,9 @@ import aima.core.nlp.parsing.Lexicon;
 import aima.core.nlp.parsing.grammars.ProbContextFreeGrammar;
 import aima.core.nlp.parsing.grammars.Rule;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ProbContextFreeExamples {
 
 	public static ProbContextFreeGrammar buildWumpusGrammar() {

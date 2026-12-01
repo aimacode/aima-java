@@ -18,6 +18,9 @@ import aima.core.probability.example.MDPFactory;
 import aima.core.probability.mdp.impl.ModifiedPolicyEvaluation;
 import aima.core.util.JavaRandomizer;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class PassiveADPAgentTest extends ReinforcementLearningAgentTest {
 	//
 	private CellWorld<Double> cw = null;

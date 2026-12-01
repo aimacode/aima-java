@@ -6,6 +6,7 @@ import aima.core.util.Util;
  * This class implements an ellipse in a two-dimensional Cartesian plot.<br/>
  * As an ellipse can be rotated around its center it is represented by a center {@link Point2D} and two {@link Vector2D} that are the horizontal and vertical radius.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

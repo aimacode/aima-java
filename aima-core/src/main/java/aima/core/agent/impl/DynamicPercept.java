@@ -3,8 +3,8 @@ package aima.core.agent.impl;
 import aima.core.agent.Percept;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * @author Mike Stampone
  */
 public class DynamicPercept extends ObjectWithDynamicAttributes implements Percept {

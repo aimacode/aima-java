@@ -12,6 +12,9 @@ import org.junit.Test;
 import aima.core.nlp.ranking.Page;
 import aima.core.nlp.ranking.PagesDataset;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class PagesDatasetTest {
 	
 	Map<String,Page> pageTable;

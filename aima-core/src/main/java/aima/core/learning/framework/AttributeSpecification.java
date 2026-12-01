@@ -1,6 +1,7 @@
 package aima.core.learning.framework;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

@@ -5,6 +5,9 @@ import aima.core.search.csp.*;
 import aima.core.search.csp.examples.SudokuCSP;
 import aima.core.search.csp.solver.*;
 
+/**
+ * @author Judith S
+ */
 public class SudokuCspDemo {
 
     private static int stepCounterOverall = 0;

@@ -3,6 +3,7 @@ package aima.core.learning.framework;
 import java.util.Hashtable;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

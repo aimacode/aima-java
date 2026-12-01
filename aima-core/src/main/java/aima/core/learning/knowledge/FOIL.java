@@ -54,8 +54,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * Figure 19.12 Sketch of the FOIL algorithm for learning sets of first-order Horn clauses
  * from examples.
  *
- * @author Ciaran O'Reilly
+ * @author jsuyash1514
  * @author samagra
+ * @author Ciaran O'Reilly
  * @author Suyash Jain
  */
 

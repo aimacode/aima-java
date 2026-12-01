@@ -2,6 +2,9 @@ package aima.core.probability.proposition;
 
 import aima.core.probability.RandomVariable;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public abstract class AbstractTermProposition extends AbstractProposition
 		implements TermProposition {
 

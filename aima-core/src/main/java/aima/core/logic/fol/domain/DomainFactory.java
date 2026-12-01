@@ -1,6 +1,7 @@
 package aima.core.logic.fol.domain;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

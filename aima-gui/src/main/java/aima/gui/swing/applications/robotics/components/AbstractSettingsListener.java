@@ -13,6 +13,7 @@ import aima.gui.swing.applications.robotics.components.Settings.ISettingsListene
  * <li>{@code MIN_WEIGHT_KEY}</li>
  * </ul>
  * have to be registered when using this settings listener. Keep in mind that {@code PARTICLE_COUNT_KEY} and {@code MAX_DISTANCE_KEY} may have to be set, too, for {@link GenericMonteCarloLocalization2DApp}.
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

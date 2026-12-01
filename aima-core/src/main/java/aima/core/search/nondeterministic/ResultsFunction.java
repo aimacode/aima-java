@@ -10,8 +10,9 @@ import java.util.List;
  * single result. This class implements the functionality of RESULTS(s, a), page
  * 136, returning the states resulting from doing action a in state s.
  * 
- * @author Andrew Brown
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Andrew Brown
  */
 public interface ResultsFunction<S, A> {
 

@@ -15,6 +15,7 @@ import java.util.List;
  * 3. S -> null, where B,C are non-start variables (V - {S}), 
  * and a is a terminal.
  * 
+ * @author Ciaran O'Reilly
  * @author Jonathon
  *
  */

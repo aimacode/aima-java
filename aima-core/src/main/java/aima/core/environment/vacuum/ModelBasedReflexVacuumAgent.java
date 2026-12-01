@@ -14,8 +14,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class ModelBasedReflexVacuumAgent extends SimpleAgent<VacuumPercept, Action> {
 

@@ -11,6 +11,7 @@ import aima.core.util.SetOps;
  * Super class of Visitors that are "read only" and gather information from an
  * existing parse tree .
  * 
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  * @param <T>

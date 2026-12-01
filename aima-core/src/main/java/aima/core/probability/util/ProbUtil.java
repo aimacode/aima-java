@@ -14,6 +14,9 @@ import aima.core.util.Randomizer;
 import aima.core.util.Util;
 import aima.core.util.math.MixedRadixNumber;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ProbUtil {
 	private static final Pattern LEGAL_RAND_VAR_NAME_PATTERN              = Pattern.compile("[A-Za-z0-9-_]+");
 	private static final Pattern LEGAL_LEADING_CHAR_RAND_VAR_NAME_PATTERN = Pattern.compile("^[A-Z].*");

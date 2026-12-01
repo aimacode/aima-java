@@ -9,8 +9,8 @@ import org.junit.Test;
 import java.util.List;
 
 /**
- * @author samagra
  * @author Ruediger Lunde
+ * @author samagra
  */
 public class LevelTest {
     PlanningProblem problem;

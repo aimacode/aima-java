@@ -17,5 +17,8 @@ import aima.test.core.unit.nlp.rank.WikiLinkFinderTest;
 @Suite.SuiteClasses({ HITSTest.class, PagesDatasetTest.class, WikiLinkFinderTest.class, CYKParseTest.class,
 		GrammarTest.class, LexiconTest.class, ProbCNFGrammarTest.class, ProbContextFreeGrammarTest.class,
 		RuleTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class NLPTestSuite {
 }

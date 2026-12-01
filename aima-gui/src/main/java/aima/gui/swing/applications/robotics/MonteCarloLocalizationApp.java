@@ -31,6 +31,7 @@ import aima.gui.swing.applications.robotics.components.Settings;
  * This environment is intended for a {@link VirtualRobot}.<br/>
  * It can be used for other 2D environments by overriding {@code initialize()} and using a main method with the inheriting class.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

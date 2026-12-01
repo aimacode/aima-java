@@ -7,8 +7,9 @@ import java.util.TreeMap;
 /**
  * Stores key-value pairs for efficiency analysis.
  * 
- * @author Ravi Mohan
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  */
 public class Metrics {
 	private Hashtable<String, String> hash;

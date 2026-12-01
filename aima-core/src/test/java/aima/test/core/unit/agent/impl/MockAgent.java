@@ -4,8 +4,9 @@ import aima.core.agent.AgentProgram;
 import aima.core.agent.impl.SimpleAgent;
 
 /**
- * @author Ravi Mohan
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  * 
  */
 public class MockAgent<P, A> extends SimpleAgent<P, A> {

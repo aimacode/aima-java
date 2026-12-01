@@ -9,8 +9,9 @@ import aima.core.agent.impl.DynamicAction;
 import aima.core.util.datastructure.XYLocation;
 
 /**
- * @author Ravi Mohan
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  */
 public class EightPuzzleBoard implements Cloneable {
 

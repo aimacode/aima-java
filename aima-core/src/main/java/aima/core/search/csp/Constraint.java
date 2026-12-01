@@ -11,6 +11,7 @@ import java.util.List;
  * <b>Note:</b> Implementations of this interface define the different kinds of
  * relations that constraints can represent.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public interface Constraint<VAR extends Variable, VAL> {

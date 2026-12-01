@@ -9,8 +9,8 @@ import java.io.StringReader;
  * (derived from an appropriate lexer) into a syntactically correct abstract
  * syntax tree of the representation language.
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * 
  * @param <S> the root type of the abstract syntax tree being parsed.
  */

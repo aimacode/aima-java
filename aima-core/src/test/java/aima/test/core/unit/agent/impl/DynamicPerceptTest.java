@@ -5,6 +5,9 @@ import org.junit.Test;
 
 import aima.core.agent.impl.DynamicPercept;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class DynamicPerceptTest {
 
 	@Test

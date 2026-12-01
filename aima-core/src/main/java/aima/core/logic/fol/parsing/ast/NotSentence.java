@@ -8,8 +8,8 @@ import aima.core.logic.fol.Connectors;
 import aima.core.logic.fol.parsing.FOLVisitor;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class NotSentence implements Sentence {
 	private Sentence negated;
