@@ -38,6 +38,8 @@ import aima.core.probability.example.ExampleRV;
 import aima.core.probability.example.DynamicBayesNetExampleFactory;
 import aima.core.probability.hmm.exact.Viterbi;
 import aima.core.probability.util.ProbabilityTable;
+import aima.core.probability.example.MazeHMMFactory;
+import aima.core.util.datastructure.Pair;
 
 /**
  * Tests for the exercises of chapter 15 (Probabilistic Reasoning over Time).
@@ -651,5 +653,128 @@ public class Exercises15Test {
 				Assert.assertTrue(largest[0] <= 3);
 			}
 		}
+	}
+
+	// A maze for exercises 7-9, of the kind of Figure 15.7.
+	private static final String[] ROOM = { "##################", "#....#.....##....#", "#.##...#.#....#..#",
+			"#..#.#...#.##...##", "#....#.#......#..#", "##################" };
+
+	/** The mean Manhattan distance between the cells of two state sequences. */
+	private static double pathError(List<Object> path, List<Object> truth) {
+		double total = 0;
+		for (int i = 0; i < path.size(); i++) {
+			List<Integer> a = MazeHMMFactory.cell(path.get(i)), b = MazeHMMFactory.cell(truth.get(i));
+			total += Math.abs(a.get(0) - b.get(0)) + Math.abs(a.get(1) - b.get(1));
+		}
+		return total / path.size();
+	}
+
+	/** The mean error of the most likely cell of the filtered distribution, step by step. */
+	private static double localisationError(HMM model, List<Object> truth, List<Object> evidence) {
+		HMMForwardBackward fb = new HMMForwardBackward(model);
+		Matrix f = model.getPrior();
+		List<Object> states = model.getStates(), best = new ArrayList<>();
+		for (Object e : evidence) {
+			f = fb.forward(f, model.getSensorModel().get(e));
+			int argmax = 0;
+			for (int i = 1; i < states.size(); i++)
+				if (f.get(i, 0) > f.get(argmax, 0))
+					argmax = i;
+			best.add(states.get(argmax));
+		}
+		return pathError(best, truth);
+	}
+
+	private static List<Object> viterbi(HMM model, List<Object> evidence) {
+		List<List<AssignmentProposition>> ev = new ArrayList<>();
+		for (Object e : evidence)
+			ev.add(Collections.singletonList(new AssignmentProposition(model.getStateVariable(), e)));
+		return new Viterbi(model).mostLikelySequence(ev);
+	}
+
+	/**
+	 * The mean localisation error of the fixed HMM (uniform prior, random walk)
+	 * minus that of the true model, for a robot that starts in the northwest
+	 * quadrant and moves southeast with the given bias.
+	 */
+	private static double excessLocalisationError(double bias, int seeds) {
+		HMM fixed = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.RANDOM, 0);
+		HMM robot = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.SOUTHEAST, bias);
+		List<Object> states = robot.getStates();
+		double[] northwest = new double[states.size()];
+		double mass = 0;
+		for (int i = 0; i < northwest.length; i++) {
+			List<Integer> c = MazeHMMFactory.cell(states.get(i));
+			mass += northwest[i] = c.get(0) <= 2 && c.get(1) <= 8 ? 1 : 0;
+		}
+		double[] prior = new double[northwest.length];
+		for (int i = 0; i < prior.length; i++)
+			prior[i] = northwest[i] / mass;
+		HMM trueModel = new HMM(robot.getStateVariable(), robot.getTransitionModel(), robot.getSensorModel(),
+				new Matrix(prior, prior.length));
+		double excess = 0;
+		for (int seed = 0; seed < seeds; seed++) {
+			Pair<List<Object>, List<Object>> run = robot.sample(30, new Random(seed), northwest);
+			excess += localisationError(fixed, run.getFirst(), run.getSecond())
+					- localisationError(trueModel, run.getFirst(), run.getSecond());
+		}
+		return excess / seeds;
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_7
+	@Test
+	public void testCh15Ex07() {
+		Assert.assertTrue(excessLocalisationError(0.9, 150) > excessLocalisationError(0, 150));
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_8
+	@Test
+	public void testCh15Ex08() {
+		HMM bump = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.BUMP, 0);
+		HMM randomWalk = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.RANDOM, 0);
+		double withHeading = 0, without = 0;
+		for (int seed = 0; seed < 20; seed++) {
+			Pair<List<Object>, List<Object>> run = bump.sample(30, new Random(seed), null);
+			withHeading += pathError(viterbi(bump, run.getSecond()), run.getFirst());
+			without += pathError(viterbi(randomWalk, run.getSecond()), run.getFirst());
+		}
+		Assert.assertTrue(withHeading < 0.5 * without);
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_9
+	@Test
+	public void testCh15Ex09() {
+		List<HMM> policies = Arrays.asList(MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.RANDOM, 0),
+				MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.SOUTHEAST, 0.9),
+				MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.BUMP, 0));
+		HMM observer = HMM.mixture("Policy", policies, null);
+		HMMForwardBackward fb = new HMMForwardBackward(observer);
+		List<Object> states = observer.getStates();
+		double known = 0, guessed = 0;
+		int runs = 0;
+		for (int k = 0; k < policies.size(); k++) {
+			int identified = 0;
+			for (int seed = 0; seed < 20; seed++) {
+				Pair<List<Object>, List<Object>> run = policies.get(k).sample(40, new Random(seed), null);
+				// the filtered distribution of the mixture, summed over each policy, is its posterior
+				Matrix f = observer.getPrior();
+				for (Object e : run.getSecond())
+					f = fb.forward(f, observer.getSensorModel().get(e));
+				double[] posterior = new double[policies.size()];
+				for (int i = 0; i < states.size(); i++)
+					posterior[(Integer) ((List<?>) states.get(i)).get(0)] += f.get(i, 0);
+				int best = 0;
+				for (int j = 1; j < posterior.length; j++)
+					if (posterior[j] > posterior[best])
+						best = j;
+				identified += best == k ? 1 : 0;
+				known += pathError(viterbi(policies.get(k), run.getSecond()), run.getFirst());
+				guessed += pathError(viterbi(policies.get(best), run.getSecond()), run.getFirst());
+				runs++;
+			}
+			Assert.assertTrue(identified >= 0.8 * 20);
+		}
+		// tracking with the policy the observer picks costs little more than knowing it
+		Assert.assertTrue(guessed / runs <= known / runs + 0.5);
 	}
 }
