@@ -1,5 +1,6 @@
 package aima.core.logic.propositional.inference;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -92,11 +93,12 @@ public class PLFCEntails {
 				return true;
 			}
 			// if inferred[p] = false then
-			if (inferred.get(p).equals(Boolean.FALSE)) {
+			// (a symbol in no premise, as True for an empty KB, is not in the tables)
+			if (!Boolean.TRUE.equals(inferred.get(p))) {
 				// inferred[p] <- true
 				inferred.put(p, true);
 				// for each clause c in KB where p is in c.PREMISE do
-				for (Clause c : pToClausesWithPInPremise.get(p)) {
+				for (Clause c : pToClausesWithPInPremise.getOrDefault(p, Collections.emptySet())) {
 					// decrement count[c]
 					decrement(count, c);
 					// if count[c] = 0 then add c.CONCLUSION to agenda

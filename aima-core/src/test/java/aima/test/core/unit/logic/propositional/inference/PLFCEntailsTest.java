@@ -52,4 +52,35 @@ public class PLFCEntailsTest {
 		
 		Assert.assertEquals(true, plfce.isEntailed(kb, q));
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptyKBEntailsNothing() {
+		Assert.assertFalse(plfce.isEntailed(new KnowledgeBase(), new PropositionSymbol("Q")));
+	}
+
+	@Test
+	public void testQueryIsAFact() {
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell("Q");
+		Assert.assertTrue(plfce.isEntailed(kb, new PropositionSymbol("Q")));
+	}
+
+	@Test
+	public void testPremiseNeverProved() {
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell("A & B => Q");
+		kb.tell("A");
+		Assert.assertFalse(plfce.isEntailed(kb, new PropositionSymbol("Q")));
+	}
+
+	@Test
+	public void testCycleOfRules() {
+		// P and Q only imply each other: neither is derived
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell("P => Q");
+		kb.tell("Q => P");
+		Assert.assertFalse(plfce.isEntailed(kb, new PropositionSymbol("Q")));
+	}
 }
