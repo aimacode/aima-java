@@ -280,6 +280,10 @@ public class HITS {
 	public double getAveDelta(double[] curr, double[] prev) {
 		double aveDelta = 0;
 		assert (curr.length == prev.length);
+		// no pages, no change (rather than 0 / 0, which never converges)
+		if (curr.length == 0) {
+			return 0;
+		}
 		for (int j = 0; j < curr.length; j++) {
 			aveDelta += Math.abs(curr[j] - prev[j]);
 		}

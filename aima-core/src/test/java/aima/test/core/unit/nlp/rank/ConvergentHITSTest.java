@@ -162,6 +162,25 @@ public class ConvergentHITSTest {
 		assertEquals(1, authorities, 1e-9);
 	}
 
+	// edge cases
+
+	@Test(timeout = 10000)
+	public void testHITSWithoutRelevantPagesReturnsNoPages() {
+		// the loop over the empty set of pages converges at once
+		assertTrue(hits.hits("philosophy").isEmpty());
+	}
+
+	@Test
+	public void testHITSOnASinglePageWithoutLinks() {
+		// a lone page has no inlinks and no outlinks, so both its scores drop
+		// to 0, and NORMALIZE leaves the zeros as they are
+		page("Z", Arrays.<String>asList(), Arrays.<String>asList(), 0, 0, "zebra");
+		List<Page> result = hits.hits("zebra");
+		assertEquals(Arrays.asList("Z"), locations(result));
+		assertEquals(0, result.get(0).authority, 1e-12);
+		assertEquals(0, result.get(0).hub, 1e-12);
+	}
+
 	@Test
 	public void testHITSConvergesOnTheQueryPages() {
 		List<Page> result = hits.hits("inherit");
