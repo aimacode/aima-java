@@ -229,7 +229,10 @@ public class PerceptionTest {
 	public void testIdenticalFramesHaveNoFlow() {
 		double[][] frame = { { 0, 1, 0 }, { 1, 2, 1 }, { 0, 1, 0 } };
 		ImageProcessing.FlowEstimate flow = ImageProcessing.sumSquaredDifference(frame, frame);
-		Assert.assertNotNull(flow);
+		// every shift by a multiple of 3 matches as well, and no motion is preferred
+		Assert.assertEquals(0, flow.getDx());
+		Assert.assertEquals(0, flow.getDy());
+		Assert.assertEquals(0, flow.getSsd(), DELTA);
 	}
 
 	@Test
