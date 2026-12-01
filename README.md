@@ -4,7 +4,7 @@ Java code for the book *[Artificial Intelligence: A Modern Approach](https://aim
 
 ## Installation
 
-The library lives in `aima-core` and is built with Maven on JDK 17:
+The library is in `aima-core` and is built with Maven on JDK 17:
 
 ```
 git clone --recurse-submodules https://github.com/aimacode/aima-java.git
@@ -22,7 +22,7 @@ This runs the tests and installs the package `aima` in the local Maven repositor
 </dependency>
 ```
 
-The tests alone run with `mvn -B -f aima-core/pom.xml -Dtarget.jdk.version=17 test`.
+The tests can also be run without installing the package, with `mvn -B -f aima-core/pom.xml -Dtarget.jdk.version=17 test`.
 The demos with a graphical interface are in `aima-gui`, built with Ant.
 
 ### Notebooks
@@ -41,7 +41,7 @@ The [notebooks](notebooks) (which can be run online on Binder) cover
 
 ## Index of algorithms
 
-One row per algorithm, in the order of the book, with the same rows in every [aimacode](https://github.com/aimacode) repository. Figure is the figure of the 4th edition, or "(3e)" after the figure of an algorithm whose pseudocode is only in the 3rd edition; § gives the section of the 4th edition for an algorithm described in the text, and — marks an algorithm that is not in the book. The names link to the pseudocode in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode).
+The table has one row per algorithm, in the order of the book, and the same rows in all the [aimacode](https://github.com/aimacode) repositories. The column Figure gives the figure of the 4th edition or, followed by "(3e)", the one of the 3rd edition when the pseudocode of the algorithm is only there; § gives the section of the 4th edition of an algorithm described in the text, and — marks an algorithm that is not in the book. The names link to the pseudocode in [aima-pseudocode](https://github.com/aimacode/aima-pseudocode).
 
 | Figure | Name (in 4th edition) | Code | Tests |
 |:------:|:----------------------|:-----|:------|
@@ -289,7 +289,7 @@ One row per algorithm, in the order of the book, with the same rows in every [ai
 
 ### Exercises
 
-The exercises of [aima-exercises](https://aimacode.github.io/aima-exercises/) that a program can check, with the same tests in every repository; the chapters are those of the 3rd edition, as on that site.
+This table lists the exercises of [aima-exercises](https://aimacode.github.io/aima-exercises/) whose answer a program can check, with the same tests in all the repositories; the chapters are those of the 3rd edition, as on that site.
 
 | Chapter | Exercises | Tests |
 |:--------|:----------|:------|
@@ -326,7 +326,7 @@ The exercises of [aima-exercises](https://aimacode.github.io/aima-exercises/) th
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md): every change comes with its tests, the tests must pass, and each pull request holds one change.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Authors
 
