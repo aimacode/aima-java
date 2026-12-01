@@ -36,5 +36,9 @@ import org.junit.runners.Suite;
 		SolutionTesterTest.class, AlphaBetaCutoffSearchTest.class, ExpectiminimaxSearchTest.class,
 		CspExtrasTest.class, NaryCSPTest.class, IterativeDeepeningAStarSearchTest.class, SMAStarSearchTest.class,
 		LocalSearchVariantsTest.class, BidirectionalBestFirstSearchTest.class })
+/**
+ * @author Ciaran O'Reilly
+ * @author Donato Meoli
+ */
 public class SearchTestSuite {
 }

@@ -29,8 +29,8 @@ import java.util.function.ToDoubleFunction;
  * evidence and may influence the chance nodes) or a variable known only to
  * the utility function.
  *
- * @author samagra
  * @author Donato Meoli
+ * @author samagra
  */
 public class DecisionNetwork {
 

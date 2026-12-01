@@ -12,6 +12,9 @@ import aima.core.nlp.data.grammars.ProbContextFreeExamples;
 import aima.core.nlp.parsing.grammars.ProbUnrestrictedGrammar;
 import aima.core.nlp.parsing.grammars.Rule;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ProbContextFreeGrammarTest {
 
 	ProbUnrestrictedGrammar g;

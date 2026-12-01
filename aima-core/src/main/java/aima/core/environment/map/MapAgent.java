@@ -23,6 +23,7 @@ import java.util.function.ToDoubleFunction;
  * sure, that a heuristic function factory is provided!
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class MapAgent extends ProblemSolvingAgent<DynamicPercept, String, MoveToAction> {
 

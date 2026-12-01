@@ -17,10 +17,10 @@ import aima.core.agent.Percept;
  * anywhere in the cave.</li>
  * </ul>
  * 
- * @author Federico Baron
- * @author Alessandro Daniele
  * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Federico Baron
+ * @author Alessandro Daniele
  */
 public class WumpusPercept implements Percept {
 	private boolean stench;

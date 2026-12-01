@@ -13,8 +13,8 @@ import java.util.List;
 /**
  * A problem factory to generate planning problems.
  *
- * @author samagra
  * @author Donato Meoli
+ * @author samagra
  */
 public class PlanningProblemFactory {
 

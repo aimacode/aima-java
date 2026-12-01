@@ -18,6 +18,7 @@ package aima.gui.swing.framework;
  * </p>
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class SimpleAgentApp<P, A> {
 	/**

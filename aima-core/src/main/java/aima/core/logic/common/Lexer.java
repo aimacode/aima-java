@@ -10,8 +10,8 @@ import java.io.StringReader;
  * of characters to a sequence of tokens that are meaningful in the
  * representation language of interest.
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * @author Mike Stampone
  */
 public abstract class Lexer {

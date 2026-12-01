@@ -12,6 +12,9 @@ import aima.core.environment.vacuum.ReflexVacuumAgent;
 import aima.core.environment.vacuum.VacuumEnvironment;
 import aima.core.environment.vacuum.VacuumEnvironment.LocationState;
 
+/**
+ * @author Donato Meoli
+ */
 public class EnvironmentSimulatorTest {
 
 	// the even environments have both squares dirty, the odd ones both clean,

@@ -7,6 +7,7 @@ import aima.core.util.Util;
  * This is based on the svg standard, but does not implement the {@code skewX} and {@code skewY} operations.
  * See <a href="https://www.w3.org/TR/SVG/coords.html#TransformMatrixDefined">w3c&reg; SVG TransformMatrix definition</a> for more information about these matrices.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

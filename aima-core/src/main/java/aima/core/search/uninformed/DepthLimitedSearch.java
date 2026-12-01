@@ -36,8 +36,8 @@ import java.util.stream.Collectors;
  * Figure 3.17 A recursive implementation of depth-limited search.
  *
  * @author Ruediger Lunde
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * @author Mike Stampone
  */
 public class DepthLimitedSearch<S, A> implements SearchForActions<S, A>, SearchForStates<S, A> {

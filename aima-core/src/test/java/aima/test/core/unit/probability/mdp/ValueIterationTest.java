@@ -15,8 +15,8 @@ import aima.core.probability.mdp.MarkovDecisionProcess;
 import aima.core.probability.mdp.search.ValueIteration;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * 
  */
 public class ValueIterationTest {

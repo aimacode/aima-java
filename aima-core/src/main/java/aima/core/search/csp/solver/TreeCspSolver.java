@@ -35,6 +35,7 @@ import java.util.*;
  * previous loop, this will only happen if n == 1.
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Anurag Rai
  */
 public class TreeCspSolver<VAR extends Variable, VAL> extends CspSolver<VAR, VAL> {

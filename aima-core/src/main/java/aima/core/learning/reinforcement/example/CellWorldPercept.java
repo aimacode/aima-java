@@ -10,6 +10,7 @@ import aima.core.learning.reinforcement.PerceptStateReward;
  * tracks its perceived percepts it will need to explicitly copy the relevant
  * information.
  * 
+ * @author Ciaran O'Reilly
  * @author oreilly
  * 
  */

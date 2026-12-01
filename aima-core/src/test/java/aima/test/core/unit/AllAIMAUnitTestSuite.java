@@ -17,5 +17,8 @@ import aima.test.core.unit.util.math.geom.GeometryTestSuite;
 @Suite.SuiteClasses({ AgentTestSuite.class, EnvironmentTestSuite.class, SearchTestSuite.class,
 		LearningTestSuite.class, NLPTestSuite.class,
 		ProbabilityTestSuite.class, UtilTestSuite.class, GeometryTestSuite.class, LogicTestSuite.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class AllAIMAUnitTestSuite {
 }

@@ -6,6 +6,7 @@ import aima.core.logic.fol.inference.FOLBCAsk;
 import aima.test.core.unit.logic.fol.CommonFOLInferenceProcedureTests;
 
 /**
+ * @author Ruediger Lunde
  * @author Ciaran O'Reilly
  * 
  */

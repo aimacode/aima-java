@@ -9,6 +9,7 @@ import aima.core.util.math.geom.shapes.Vector2D;
  * Implementation of {@link IPose2D} for {@link SimpleMove}.<br/>
  * This class is used in the context of the virtual robot. 
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

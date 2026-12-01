@@ -4,6 +4,7 @@ import aima.core.learning.framework.Example;
 import aima.core.util.Util;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

@@ -7,6 +7,7 @@ import aima.core.util.math.geom.shapes.Point2D;
 /**
  * This interface defines a factory for the class implementing {@link IPose2D} in the context of the {@link MclCartesianPlot2D}.
  *  
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

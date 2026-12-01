@@ -4,6 +4,9 @@ import java.util.Map;
 
 import aima.core.probability.RandomVariable;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class NotProposition extends AbstractProposition implements
 		UnarySentenceProposition {
 

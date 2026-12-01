@@ -6,6 +6,7 @@ import java.util.Hashtable;
  * A holder for config data for neural networks and possibly for other learning
  * systems.
  * 
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

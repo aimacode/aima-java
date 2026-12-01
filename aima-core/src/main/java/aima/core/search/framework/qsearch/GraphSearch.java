@@ -44,6 +44,7 @@ import aima.core.search.framework.problem.Problem;
  * @param <A> The type of the actions to be used to navigate through the state space
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class GraphSearch<S, A> extends TreeSearch<S, A> {
 

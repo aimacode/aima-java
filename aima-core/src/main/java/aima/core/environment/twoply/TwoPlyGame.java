@@ -5,6 +5,9 @@ import aima.core.search.adversarial.Game;
 
 import java.util.List;
 
+/**
+ * @author jsuyash1514
+ */
 public class TwoPlyGame implements Game<TwoPlyGameState, MoveToAction, String> {
 	
 	@Override

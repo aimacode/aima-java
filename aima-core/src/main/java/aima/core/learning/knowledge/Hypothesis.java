@@ -8,8 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * @author Ciaran O'Reilly
  * @author samagra
+ * @author Ciaran O'Reilly
  */
 public class Hypothesis {
     private String goal;

@@ -5,6 +5,9 @@ import java.util.Map;
 
 import aima.core.probability.RandomVariable;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class EquivalentProposition extends AbstractDerivedProposition {
 	//
 	private String toString = null;

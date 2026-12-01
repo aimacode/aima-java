@@ -4,6 +4,7 @@ package aima.core.util.math.geom.shapes;
  * This class implements a ray in a two-dimensional Cartesian plot.<br/>
  * A ray is represented by a {@link Point2D} and a directional {@link Vector2D}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

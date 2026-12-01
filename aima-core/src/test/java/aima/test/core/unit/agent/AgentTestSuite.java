@@ -11,6 +11,9 @@ import aima.test.core.unit.agent.impl.aprog.simplerule.RuleTest;
 @RunWith(Suite.class)
 @Suite.SuiteClasses({ RuleTest.class, TableDrivenAgentProgramTest.class,
 		DynamicPerceptTest.class, PerceptSequenceTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class AgentTestSuite {
 
 }

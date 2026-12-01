@@ -9,6 +9,9 @@ import aima.core.probability.bayes.model.FiniteBayesModel;
 import aima.core.probability.example.BayesNetExampleFactory;
 import aima.test.core.unit.probability.CommonFiniteProbabilityModelTests;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class FiniteBayesModelTest extends CommonFiniteProbabilityModelTests {
 
 	//

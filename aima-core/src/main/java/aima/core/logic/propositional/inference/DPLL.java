@@ -61,11 +61,11 @@ import aima.core.util.datastructure.Pair;
  * (FIRST(symbols), tried true), the others are in {@link BranchingHeuristics}.
  * As a {@link SATSolver}, DPLL returns a (possibly partial) satisfying model.
  * 
+ * @author Ruediger Lunde
+ * @author Donato Meoli
  * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
- * @author Donato Meoli
  */
 public class DPLL implements SatisfiabilityChecker, EntailmentChecker, SATSolver {
 

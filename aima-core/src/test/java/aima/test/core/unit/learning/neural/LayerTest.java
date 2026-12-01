@@ -11,6 +11,9 @@ import aima.core.learning.neural.PureLinearActivationFunction;
 import aima.core.util.math.Matrix;
 import aima.core.util.math.Vector;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class LayerTest {
 
 	@Test

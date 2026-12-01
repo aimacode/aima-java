@@ -15,6 +15,7 @@ import aima.core.learning.learners.DecisionTreeLearner;
 import aima.core.util.Util;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

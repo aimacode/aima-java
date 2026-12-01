@@ -14,10 +14,10 @@ import java.util.function.Function;
 
 /**
  * 
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Federico Baron
  * @author Alessandro Daniele
- * @author Ciaran O'Reilly
- * @author Ruediger Lunde
  */
 public class WumpusFunctionsTest {
 	

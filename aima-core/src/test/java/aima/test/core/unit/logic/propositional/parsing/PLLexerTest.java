@@ -10,8 +10,8 @@ import aima.core.logic.common.Token;
 import aima.core.logic.propositional.parsing.PLLexer;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * 
  */
 public class PLLexerTest {

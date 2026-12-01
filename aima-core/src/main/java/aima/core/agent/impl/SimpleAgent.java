@@ -8,10 +8,10 @@ import java.util.Optional;
 /**
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
- * @author Mike Stampone
  * @author Ruediger Lunde
+ * @author Ravi Mohan
+ * @author Mike Stampone
  */
 public class SimpleAgent<P, A> implements Agent<P, A> {
 

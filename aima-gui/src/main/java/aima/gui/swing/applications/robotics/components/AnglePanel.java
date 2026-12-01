@@ -37,6 +37,7 @@ import aima.gui.swing.framework.util.ListTableModel;
  * This class is a panel where the user can set angles for whatever use you may find entertaining and/or productive.
  * One can add to, edit and delete these angles.
  *  
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

@@ -10,6 +10,7 @@ import aima.core.util.math.geom.shapes.Vector2D;
  * This class implements functionality for a robot in a virtual environment.<br/>
  * It implements {@link IMclRobot}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

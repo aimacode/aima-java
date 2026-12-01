@@ -11,6 +11,8 @@ import java.util.*;
  *
  * @param <VAR> Variable
  * @param <VAL> Value, e.g. Integer or String
+ *
+ * @author Judith S
  */
 public class AllDiffConstraint<VAR extends Variable, VAL> implements Constraint<VAR, VAL> {
 

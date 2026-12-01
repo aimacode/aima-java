@@ -13,6 +13,7 @@ import aima.core.nlp.parsing.grammars.Rule;
 
 /**
  * Test the class representing the Chomsky Normal Form grammar
+ * @author Ciaran O'Reilly
  * @author Jonathon
  *
  */

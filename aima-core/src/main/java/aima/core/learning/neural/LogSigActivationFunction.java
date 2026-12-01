@@ -1,6 +1,7 @@
 package aima.core.learning.neural;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

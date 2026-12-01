@@ -8,9 +8,9 @@ import java.util.*;
 /**
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
- * @author Ravi Mohan
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public abstract class AbstractEnvironment<P, A> implements Environment<P, A>,
 		Notifier {

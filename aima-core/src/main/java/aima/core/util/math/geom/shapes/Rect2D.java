@@ -6,6 +6,7 @@ import aima.core.util.Util;
  * This class implements a rectangle in a two-dimensional Cartesian plot that has its edges parallel to the axis of the plot.<br/>
  * With this condition fast operations are possible for ray-casting and point-inside-testing.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

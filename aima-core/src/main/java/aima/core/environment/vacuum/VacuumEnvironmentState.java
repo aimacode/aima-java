@@ -10,8 +10,8 @@ import java.util.Map;
  * Represents a state in the Vacuum World
  * 
  * @author Ciaran O'Reilly
- * @author Andrew Brown
  * @author Ruediger Lunde
+ * @author Andrew Brown
  */
 public class VacuumEnvironmentState implements EnvironmentState, Cloneable {
 

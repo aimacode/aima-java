@@ -23,6 +23,10 @@ import aima.core.search.informed.GreedyBestFirstSearch;
 
 import java.util.function.Predicate;
 
+/**
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
+ */
 public class GreedyBestFirstSearchTest {
 
 	@Test

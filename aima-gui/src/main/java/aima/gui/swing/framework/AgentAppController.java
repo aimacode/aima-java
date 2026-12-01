@@ -6,6 +6,7 @@ package aima.gui.swing.framework;
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public abstract class AgentAppController<P, A> {
 	protected AgentAppFrame<P, A> frame;

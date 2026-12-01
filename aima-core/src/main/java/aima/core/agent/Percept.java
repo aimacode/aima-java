@@ -8,8 +8,8 @@ package aima.core.agent;
  * This implementation serves as marker interface but the framework does
  * not require to use it.
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  */
 public interface Percept {}

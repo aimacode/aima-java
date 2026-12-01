@@ -11,6 +11,7 @@ import aima.gui.swing.framework.SimpleAgentApp;
  * Simple graphical application for experiments with vacuum cleaner agents. It
  * can be used as a template for creating other graphical agent applications.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class VacuumApp extends SimpleAgentApp<VacuumPercept, Action> {

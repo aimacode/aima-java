@@ -30,6 +30,7 @@ import javax.swing.JToolBar;
  *
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class AgentAppFrame<P, A> extends JFrame {

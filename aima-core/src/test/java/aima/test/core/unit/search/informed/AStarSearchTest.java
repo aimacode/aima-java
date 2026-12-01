@@ -22,6 +22,10 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
+/**
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
+ */
 public class AStarSearchTest {
 
 	@Test

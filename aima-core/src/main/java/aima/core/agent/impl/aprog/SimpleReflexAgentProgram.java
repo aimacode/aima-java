@@ -27,8 +27,8 @@ import java.util.Set;
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
  * @author Ciaran O'Reilly
- * @author Mike Stampone
  * @author Ruediger Lunde
+ * @author Mike Stampone
  */
 public abstract class SimpleReflexAgentProgram<P, A> implements AgentProgram<P, A> {
 	// persistent: rules, a set of condition-action rules

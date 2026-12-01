@@ -27,8 +27,8 @@ import java.util.Optional;
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
  * @author Ciaran O'Reilly
- * @author Mike Stampone
  * @author Ruediger Lunde
+ * @author Mike Stampone
  */
 public class TableDrivenAgentProgram<P, A> implements AgentProgram<P, A> {
 	private List<P> percepts = new ArrayList<>();

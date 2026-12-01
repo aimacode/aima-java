@@ -9,6 +9,7 @@ import aima.core.nlp.parsing.grammars.ProbCNFGrammar;
 
 /**
  * A simple runner class to test out one parsing scenario on CYK.
+ * @author Ciaran O'Reilly
  * @author Jonathon
  *
  */

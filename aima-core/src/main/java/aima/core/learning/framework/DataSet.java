@@ -8,6 +8,7 @@ import java.util.List;
 import aima.core.util.Util;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

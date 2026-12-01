@@ -10,6 +10,7 @@ import aima.core.learning.framework.DataSetFactory;
 import aima.core.util.Util;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

@@ -7,7 +7,7 @@ package aima.core.logic.propositional.parsing.ast;
  * parentheses (and square brackets) and logical connectives.
  *
  * @author Ciaran O'Reilly
- * @author Ravi Mohan 
+ * @author Ravi Mohan
  */
 public class ComplexSentence extends Sentence {
 

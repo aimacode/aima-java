@@ -39,8 +39,8 @@ import aima.core.probability.util.ProbabilityTable;
 import aima.core.util.MockRandomizer;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class ProbabilityDemo {
 	// Note: You should increase this to 1000000+

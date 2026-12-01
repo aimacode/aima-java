@@ -20,6 +20,7 @@ import aima.core.util.math.geom.shapes.Vector2D;
  * Test case for the {@code aima.core.util.math.geom} package.
  * Tests valid implementation of the {@link IGeometric2D} interface by {@link Line2D}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno v. Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

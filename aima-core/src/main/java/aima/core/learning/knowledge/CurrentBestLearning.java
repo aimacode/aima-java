@@ -32,8 +32,8 @@ import java.util.List;
  * algorithm, any hypothesis can be passed in; it will be specialized or
  * generalized as needed.
  *
- * @author Ciaran O'Reilly
  * @author samagra
+ * @author Ciaran O'Reilly
  */
 public class CurrentBestLearning {
 

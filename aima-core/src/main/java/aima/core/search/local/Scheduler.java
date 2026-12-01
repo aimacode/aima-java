@@ -1,6 +1,7 @@
 package aima.core.search.local;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

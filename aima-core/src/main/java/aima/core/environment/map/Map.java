@@ -7,6 +7,7 @@ import aima.core.util.math.geom.shapes.Point2D;
 /**
  * Provides a general interface for maps.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public interface Map {

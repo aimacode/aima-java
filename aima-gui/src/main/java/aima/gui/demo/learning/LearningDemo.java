@@ -36,6 +36,9 @@ import aima.core.probability.mdp.impl.ModifiedPolicyEvaluation;
 import aima.core.util.JavaRandomizer;
 import aima.core.util.Util;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class LearningDemo {
 	public static void main(String[] args) {
 

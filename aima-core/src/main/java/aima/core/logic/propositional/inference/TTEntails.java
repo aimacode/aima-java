@@ -44,9 +44,9 @@ import aima.core.util.Util;
  * logical operation on its two arguments, returning true or false.
  *
  * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
  */
 public class TTEntails implements EntailmentChecker {
 

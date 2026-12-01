@@ -4,6 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public abstract class AbstractFiniteDomain implements FiniteDomain {
 
 	private String toString = null;

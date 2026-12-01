@@ -11,6 +11,9 @@ import aima.core.probability.proposition.ConjunctiveProposition;
 import aima.core.probability.proposition.EquivalentProposition;
 import aima.core.probability.proposition.IntegerSumProposition;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public abstract class CommonFiniteProbabilityModelTests extends
 		CommonProbabilityModelTests {
 

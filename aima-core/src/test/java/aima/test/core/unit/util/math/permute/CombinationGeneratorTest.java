@@ -7,6 +7,9 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * @author Samagra Sharma
+ */
 public class CombinationGeneratorTest {
 
     @Test

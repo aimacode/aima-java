@@ -12,8 +12,9 @@ import aima.core.search.csp.examples.MapCSP;
 import java.util.Optional;
 
 /**
- * @author Ravi Mohan
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ravi Mohan
  * 
  */
 public class MapCSPTest {

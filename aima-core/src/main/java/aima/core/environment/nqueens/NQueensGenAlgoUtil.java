@@ -17,8 +17,8 @@ import aima.core.util.datastructure.XYLocation;
  * translating between between an NQueensBoard representation and the Integer list
  * representation used by the GeneticAlgorithm.
  * 
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public class NQueensGenAlgoUtil {

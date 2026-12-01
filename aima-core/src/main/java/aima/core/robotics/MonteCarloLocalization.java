@@ -48,8 +48,8 @@ import aima.core.util.Util;
  * <br/><br/>
  * It is possible to reduce the steps needed for the localization by tweaking the  sample count and the parameter {@code cutOff}.
  * <br/><br/>
- * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
+ * @author Arno von Borries
  * @author Andreas Walscheid
  * 
  * @param <P> a pose implementing {@link IMclPose}.

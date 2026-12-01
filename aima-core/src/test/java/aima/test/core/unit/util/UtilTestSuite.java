@@ -11,6 +11,9 @@ import aima.test.core.unit.util.math.MixedRadixNumberTest;
 @Suite.SuiteClasses({
 		TableTest.class, XYLocationTest.class, MixedRadixNumberTest.class,
 		DisjointSetsTest.class, SetOpsTest.class, UtilTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class UtilTestSuite {
 
 }

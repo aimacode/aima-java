@@ -16,8 +16,8 @@ import aima.core.probability.mdp.search.PolicyIteration;
 
 /**
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class PolicyIterationTest {
 	private CellWorld<Double> cw = null;

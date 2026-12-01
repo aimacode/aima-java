@@ -26,6 +26,9 @@ import aima.test.core.unit.logic.fol.parsing.FOLParserTest;
 		CNFConverterTest.class, PredicateCollectorTest.class,
 		SubstVisitorTest.class, SubsumptionEliminationTest.class,
 		UnifierTest.class, VariableCollectorTest.class, MartelliMontanariUnifierTest.class, AppendTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class FOLTestSuite {
 
 }

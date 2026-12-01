@@ -6,6 +6,7 @@ import aima.core.util.Util;
  * This class represents a vector in a two-dimensional Cartesian plot.<br/>
  * Simple arithmetic operations are supported.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

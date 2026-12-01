@@ -18,8 +18,8 @@ import java.util.Queue;
  * @param <A> The type of the actions to be used to navigate through the state space
  *
  * @author Ruediger Lunde
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * @author Mike Stampone
  */
 public abstract class QueueSearch<S, A> {

@@ -12,6 +12,10 @@ PlanningProblemTest.class, StateTest.class, UtilsTest.class, HierarchicalSearchT
 StateSpacePlanningTest.class, PartialOrderPlannerTest.class, CSPlanTest.class, AngelicSearchTest.class,
 JobShopSchedulingProblemTest.class, SATPlannerTest.class})
 
+/**
+ * @author Ruediger Lunde
+ * @author Donato Meoli
+ */
 public class PlanningTestSuite {
 
 }

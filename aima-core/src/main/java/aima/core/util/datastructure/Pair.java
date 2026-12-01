@@ -3,9 +3,10 @@ package aima.core.util.datastructure;
 import java.util.Objects;
 
 /**
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * @author Mike Stampone
- * @author Ruediger Lunde
  * 
  */
 public class Pair<X, Y> {

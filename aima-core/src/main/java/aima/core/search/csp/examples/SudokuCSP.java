@@ -37,6 +37,8 @@ import java.util.*;
  * 8 | 81 82 83 | 84 85 86 | 87 88 88 |
  * 9 | 91 92 93 | 94 95 96 | 97 98 98 |
  *   ----------------------------------
+ *
+ * @author Judith S
  */
 public class SudokuCSP extends CSP<Variable, Integer> {
 

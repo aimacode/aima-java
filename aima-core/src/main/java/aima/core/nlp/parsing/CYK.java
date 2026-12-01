@@ -39,6 +39,7 @@ import aima.core.nlp.parsing.grammars.Rule;
  * location, the probability is 0.<br>
  * <br>
  * 
+ * @author Ciaran O'Reilly
  * @author Jonathon Belotti (thundergolfer)
  *
  */

@@ -12,6 +12,8 @@ package aima.core.util.math;
  * singular, so the constructor will never fail. The primary use of the LU
  * decomposition is in the solution of square systems of simultaneous linear
  * equations. This will fail if isNonsingular() returns false.
+ *
+ * @author Ciaran O'Reilly
  */
 public class LUDecomposition implements java.io.Serializable {
 	private static final long serialVersionUID = 1L;

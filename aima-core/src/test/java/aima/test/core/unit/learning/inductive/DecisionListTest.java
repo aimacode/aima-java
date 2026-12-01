@@ -9,6 +9,7 @@ import aima.core.learning.inductive.DLTest;
 import aima.core.learning.inductive.DecisionList;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

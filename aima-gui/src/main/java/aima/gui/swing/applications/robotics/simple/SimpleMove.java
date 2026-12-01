@@ -7,6 +7,7 @@ import aima.core.util.Util;
  * This class implements a basic movement in a two dimensional setting. It implements {@link IMclMove}.<br/>
  * It contains a rotation, a forward distance and another rotation. With these three elements, every pose can be reached from any other pose.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

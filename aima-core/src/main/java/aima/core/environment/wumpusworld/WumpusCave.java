@@ -10,9 +10,9 @@ import java.util.*;
  * an example.
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Federico Baron
  * @author Alessandro Daniele
- * @author Ciaran O'Reilly
  */
 public class WumpusCave {
 

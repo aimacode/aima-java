@@ -5,6 +5,7 @@ import java.util.Random;
 import aima.core.environment.eightpuzzle.EightPuzzleBoard;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

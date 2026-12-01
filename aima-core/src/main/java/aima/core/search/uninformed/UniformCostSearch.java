@@ -41,8 +41,8 @@ import aima.core.search.framework.qsearch.QueueSearch;
  * BidirectionalSearch by delegating search execution to an instance
  * of type {@link QueueSearch}.
  *
- * @author Ruediger Lunde
  * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  */
 public class UniformCostSearch<S, A> extends QueueBasedSearch<S, A> {
 

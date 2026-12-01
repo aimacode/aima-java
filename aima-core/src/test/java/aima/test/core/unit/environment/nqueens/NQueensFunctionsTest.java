@@ -16,9 +16,9 @@ import org.junit.Test;
 import aima.core.environment.nqueens.NQueensBoard;
 
 /**
+ * @author Ruediger Lunde
  * @author Ravi Mohan
  * @author Ciaran O'Reilly
- * @author Ruediger Lunde
  */
 public class NQueensFunctionsTest {
 	private Function<NQueensBoard, List<QueenAction>> actionsFn;

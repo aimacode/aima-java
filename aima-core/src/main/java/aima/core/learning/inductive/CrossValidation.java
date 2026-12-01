@@ -46,6 +46,7 @@ import java.util.function.Supplier;
  * </p>
  *
  * @author samagra
+ * @author Donato Meoli
  */
 public class CrossValidation {
     double minErrT;

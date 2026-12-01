@@ -41,6 +41,19 @@
 			<name>Ruediger Lunde</name>
 			<email>Ruediger.Lunde@gmail.com</email>
 		</developer>
+		<developer>
+			<id>dmeoli</id>
+			<name>Donato Meoli</name>
+			<email>donato.meoli@outlook.com</email>
+		</developer>
+		<developer>
+			<id>samagra14</id>
+			<name>Samagra Sharma</name>
+		</developer>
+		<developer>
+			<id>janphkre</id>
+			<name>Jan Phillip Kretzschmar</name>
+		</developer>
 	</developers>
 
 	<properties>

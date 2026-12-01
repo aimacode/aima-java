@@ -12,6 +12,7 @@ import aima.core.logic.fol.parsing.FOLParser;
 import aima.core.logic.fol.parsing.ast.Variable;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

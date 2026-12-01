@@ -43,6 +43,9 @@ import aima.test.core.unit.environment.xyenv.XYEnvironmentTest;
 		WumpusFunctionsTest.class,
 		WumpusKnowledgeBaseTest.class, XYEnvironmentTest.class,
 		GridProblemTest.class, PourProblemTest.class, TravelingSalesmanProblemTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class EnvironmentTestSuite {
 
 }

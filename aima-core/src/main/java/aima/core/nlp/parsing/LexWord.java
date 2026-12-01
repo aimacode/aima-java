@@ -1,5 +1,8 @@
 package aima.core.nlp.parsing;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class LexWord {
 	String word;
 	Float  prob;

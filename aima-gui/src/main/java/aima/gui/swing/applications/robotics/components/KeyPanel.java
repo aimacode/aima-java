@@ -10,6 +10,7 @@ import aima.gui.swing.framework.util.GuiBase;
 /**
  * A GUI panel that allows the user to set a value for a given key.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

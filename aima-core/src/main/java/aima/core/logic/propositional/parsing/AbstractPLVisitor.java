@@ -8,8 +8,8 @@ import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
  * Abstract implementation of the PLVisitor interface that provides default
  * behavior for each of the methods.
  * 
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  * 
  * @param <A>
  *            the argument type to be passed to the visitor methods.

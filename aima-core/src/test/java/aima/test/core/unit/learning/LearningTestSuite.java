@@ -24,6 +24,9 @@ import aima.test.core.unit.learning.reinforcement.agent.QLearningAgentTest;
 		BackPropagationTest.class, LayerTest.class,
 		PassiveADPAgentTest.class, PassiveTDAgentTest.class,
 		QLearningAgentTest.class })
+/**
+ * @author Ciaran O'Reilly
+ */
 public class LearningTestSuite {
 
 }

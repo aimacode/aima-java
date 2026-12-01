@@ -7,8 +7,8 @@ import aima.core.agent.impl.ObjectWithDynamicAttributes;
  *
  * @param <A> Type which is used to represent actions
  * @author Ciaran O'Reilly
- * @author Mike Stampone
  * @author Ruediger Lunde
+ * @author Mike Stampone
  */
 public class Rule<A> {
 	private Condition con;

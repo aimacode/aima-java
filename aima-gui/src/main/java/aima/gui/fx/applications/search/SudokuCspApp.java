@@ -21,6 +21,9 @@ import javafx.scene.layout.StackPane;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * @author Judith S
+ */
 public class SudokuCspApp extends IntegrableApplication {
 
     public static void main(String[] args) {

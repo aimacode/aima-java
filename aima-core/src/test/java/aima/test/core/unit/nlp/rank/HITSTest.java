@@ -15,6 +15,10 @@ import aima.core.nlp.ranking.HITS;
 import aima.core.nlp.ranking.Page;
 import aima.core.nlp.ranking.PagesDataset;
 
+/**
+ * @author Ciaran O'Reilly
+ * @author Donato Meoli
+ */
 public class HITSTest {
 	
 	HITS hits;

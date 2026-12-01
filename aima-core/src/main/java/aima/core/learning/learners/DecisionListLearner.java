@@ -10,6 +10,7 @@ import aima.core.learning.inductive.DLTestFactory;
 import aima.core.learning.inductive.DecisionList;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  */

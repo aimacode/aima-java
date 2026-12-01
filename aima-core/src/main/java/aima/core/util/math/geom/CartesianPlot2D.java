@@ -14,6 +14,7 @@ import aima.core.util.math.geom.shapes.Rect2D;
  * This class is a simple implementation of a Cartesian plot.<br/>
  * It uses a {@link IGroupParser} that generates a set of {@link IGeometric2D}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

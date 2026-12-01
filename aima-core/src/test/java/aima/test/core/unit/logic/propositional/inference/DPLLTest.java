@@ -24,8 +24,8 @@ import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClaus
 import aima.core.logic.propositional.transformations.SymbolCollector;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 @RunWith(Parameterized.class)
 public class DPLLTest {

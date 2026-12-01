@@ -5,6 +5,7 @@ import aima.core.util.math.Matrix;
 import aima.core.util.math.Vector;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

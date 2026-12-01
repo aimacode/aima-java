@@ -6,6 +6,7 @@ import aima.core.learning.framework.DataSet;
 import aima.core.learning.framework.Example;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

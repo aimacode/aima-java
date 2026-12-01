@@ -7,6 +7,7 @@ import aima.core.util.Util;
  * Every line consists of a starting point and an ending point represented by a {@link Point2D}.<br/>
  * In addition the line between these two points can be represented as a {@link Vector2D}. 
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

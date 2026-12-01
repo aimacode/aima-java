@@ -5,6 +5,9 @@ import java.util.Map;
 import aima.core.probability.RandomVariable;
 import aima.core.probability.domain.FiniteDomain;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class SubsetProposition extends AbstractDerivedProposition {
 
 	private FiniteDomain subsetDomain = null;

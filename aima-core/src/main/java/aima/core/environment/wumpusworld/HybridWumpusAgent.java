@@ -64,10 +64,10 @@ import java.util.*;
  * combination of problem-solving search and domain-specific code to decide what
  * actions to take
  * 
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * @author Federico Baron
  * @author Alessandro Daniele
- * @author Ciaran O'Reilly
- * @author Ruediger Lunde
  */
 public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> {
 

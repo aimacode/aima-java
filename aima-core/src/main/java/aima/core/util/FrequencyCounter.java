@@ -8,6 +8,7 @@ import java.util.Set;
  * A utility class for keeping counts of objects. Will return 0 for any object
  * for which it has not recorded a count against.
  * 
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  */

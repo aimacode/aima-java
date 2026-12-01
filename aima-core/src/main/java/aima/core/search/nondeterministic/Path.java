@@ -6,8 +6,9 @@ import java.util.LinkedList;
  * Represents the path the agent travels through the AND-OR tree (see figure
  * 4.10, page 135, AIMA3e).
  * 
- * @author Andrew Brown
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Andrew Brown
  */
 public class Path<S> extends LinkedList<S> {
 

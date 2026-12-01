@@ -4,6 +4,7 @@ package aima.core.util;
  * Mock implementation of the Randomizer interface so that the set of Random
  * numbers returned are in fact predefined.
  * 
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

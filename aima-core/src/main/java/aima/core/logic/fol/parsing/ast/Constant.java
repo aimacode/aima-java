@@ -5,8 +5,8 @@ import java.util.List;
 import aima.core.logic.fol.parsing.FOLVisitor;
 
 /**
- * @author Ravi Mohan
  * @author Ciaran O'Reilly
+ * @author Ravi Mohan
  */
 public class Constant implements Term {
 	private String value;

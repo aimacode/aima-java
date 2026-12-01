@@ -16,6 +16,7 @@ import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClaus
 import aima.core.logic.propositional.transformations.SymbolCollector;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * @author Mike Stampone
  */

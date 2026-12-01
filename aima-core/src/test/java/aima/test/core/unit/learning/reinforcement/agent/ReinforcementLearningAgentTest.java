@@ -16,6 +16,9 @@ import aima.core.learning.reinforcement.example.CellWorldEnvironment;
 import aima.core.probability.example.MDPFactory;
 import aima.core.util.JavaRandomizer;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public abstract class ReinforcementLearningAgentTest {
 
 	public static void test_RMSeiu_for_1_1(

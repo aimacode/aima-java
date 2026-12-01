@@ -16,6 +16,9 @@ import aima.core.learning.neural.Perceptron;
 import aima.core.util.math.Matrix;
 import aima.core.util.math.Vector;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class BackPropagationTest {
 
 	@Test

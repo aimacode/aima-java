@@ -15,6 +15,10 @@ import org.junit.Test;
 
 import java.util.function.Predicate;
 
+/**
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
+ */
 public class OnlineDFSAgentTest {
 
 	private ExtendableMap aMap;

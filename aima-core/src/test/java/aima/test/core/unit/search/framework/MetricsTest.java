@@ -7,6 +7,9 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class MetricsTest {
 
     private Metrics metrics;

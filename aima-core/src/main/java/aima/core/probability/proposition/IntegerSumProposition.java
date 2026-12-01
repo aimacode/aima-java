@@ -7,6 +7,9 @@ import java.util.Map;
 import aima.core.probability.RandomVariable;
 import aima.core.probability.domain.FiniteIntegerDomain;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class IntegerSumProposition extends AbstractDerivedProposition {
 
 	private FiniteIntegerDomain sumsDomain = null;

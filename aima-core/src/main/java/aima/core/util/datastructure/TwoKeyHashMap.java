@@ -14,6 +14,7 @@ import java.util.HashMap;
  * @param <V>
  *            Result value
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  * @author Mike Stampone
  */

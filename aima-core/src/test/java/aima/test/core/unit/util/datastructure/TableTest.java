@@ -10,6 +10,7 @@ import org.junit.Test;
 import aima.core.util.datastructure.Table;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

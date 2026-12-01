@@ -11,6 +11,9 @@ import aima.core.nlp.data.lexicons.LexiconExamples;
 import aima.core.nlp.parsing.Lexicon;
 import aima.core.nlp.parsing.grammars.Rule;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class LexiconTest {
 
 	Lexicon l;

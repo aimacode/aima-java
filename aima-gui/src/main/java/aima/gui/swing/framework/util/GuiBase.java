@@ -25,6 +25,7 @@ import javax.swing.border.Border;
  * to prevent different looks in any part of the GUI which's construction may be missed otherwise.
  * These functions only have to be called once. 
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

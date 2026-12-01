@@ -7,6 +7,9 @@ import aima.core.logic.propositional.parsing.ast.Connective;
 import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
 import aima.core.logic.propositional.parsing.ast.Sentence;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ComplexSentenceTest {
 	@Test(expected = IllegalArgumentException.class)
 	public void test_IllegalArgumentOnConstruction_1() {

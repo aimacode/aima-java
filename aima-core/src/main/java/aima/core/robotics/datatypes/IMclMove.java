@@ -4,6 +4,7 @@ package aima.core.robotics.datatypes;
  * This interface represents a movement or a sequence of movements that the robot performed.<br/>
  * In addition it describes a method for using a movement noise model on the move.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

@@ -5,6 +5,7 @@ import aima.gui.swing.applications.robotics.GenericMonteCarloLocalization2DApp;
 /**
  * This interface defines functionality for a GUI that manages the robot associated with the {@link GenericMonteCarloLocalization2DApp}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

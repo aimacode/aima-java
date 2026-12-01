@@ -14,8 +14,8 @@ import aima.core.util.math.geom.shapes.Point2D;
 import java.util.function.ToDoubleFunction;
 
 /**
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  * 
  */
 public class RecursiveBestFirstSearchTest {

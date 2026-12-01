@@ -32,6 +32,7 @@ import java.util.List;
  * @param <A> Type which is used for actions in the game.
  * @param <P> Type which is used for players in the game.
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public interface Game<S, A, P> {
 

@@ -11,6 +11,7 @@ import aima.core.util.datastructure.Pair;
  * to the neural network, and the second represents the desired output. See
  * <code>IrisDataSetNumerizer</code> for a concrete example
  * 
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

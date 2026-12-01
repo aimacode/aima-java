@@ -3,6 +3,7 @@ package aima.core.learning.neural;
 import java.util.ArrayList;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

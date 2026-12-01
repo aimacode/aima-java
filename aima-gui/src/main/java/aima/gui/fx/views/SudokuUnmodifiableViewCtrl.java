@@ -15,6 +15,9 @@ import javafx.scene.text.*;
 
 import java.util.*;
 
+/**
+ * @author Judith S
+ */
 public class SudokuUnmodifiableViewCtrl {
 
     private SudokuCSP csp;

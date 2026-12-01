@@ -46,8 +46,8 @@ import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClaus
  * {@link #satPlan(Object, Map, Object, int, SATSolver)} is SAT_plan of
  * aima-python, for a problem given as a transition system.
  * 
- * @author Ciaran O'Reilly
  * @author Donato Meoli
+ * @author Ciaran O'Reilly
  */
 public class SATPlan {	
 	

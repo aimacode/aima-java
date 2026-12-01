@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 /**
  * Useful functions for solving EightPuzzle problems.
  * @author Ruediger Lunde
+ * @author Donato Meoli
  */
 public class EightPuzzleFunctions {
 

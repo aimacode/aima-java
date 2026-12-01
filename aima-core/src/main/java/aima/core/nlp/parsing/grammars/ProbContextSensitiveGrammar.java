@@ -5,6 +5,7 @@ import java.util.ArrayList;
 /**
  * A context-sensitive grammar is less restrictive than context-free and more powerful, but
  * more restrictive than an unrestricted grammar (an less powerfull).
+ * @author Ciaran O'Reilly
  * @author Jonathon
  *
  */

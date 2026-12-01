@@ -12,8 +12,8 @@ import java.util.*;
  * of nodes for each ground action that might be applicable in S 0 ; then alternating levels S i
  * followed by A i ; until we reach a termination condition.
  *
- * @author samagra
  * @author Ruediger Lunde
+ * @author samagra
  */
 public class Graph {
     private final List<Level<Literal, ActionSchema>> literalLevels; // size: numLevels()

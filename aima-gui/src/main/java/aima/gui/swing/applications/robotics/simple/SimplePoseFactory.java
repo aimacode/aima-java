@@ -8,6 +8,7 @@ import aima.core.util.math.geom.shapes.Point2D;
  * Implements {@link IPoseFactory} for the {@link SimplePose}.<br/>
  * As a specific limitation for the heading does not exist, that check always returns {@code true}.
  * 
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

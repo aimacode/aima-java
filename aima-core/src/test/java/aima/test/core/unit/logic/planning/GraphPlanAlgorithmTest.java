@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * @author Ruediger Lunde
  * @author Donato Meoli
+ * @author Ruediger Lunde
  */
 public class GraphPlanAlgorithmTest {
     @Test

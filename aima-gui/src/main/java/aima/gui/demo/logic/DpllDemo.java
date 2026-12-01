@@ -4,6 +4,7 @@ import aima.core.logic.propositional.inference.DPLL;
 import aima.core.logic.propositional.parsing.PLParser;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

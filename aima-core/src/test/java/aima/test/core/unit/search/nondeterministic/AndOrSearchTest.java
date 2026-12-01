@@ -28,8 +28,9 @@ import static aima.core.environment.vacuum.VacuumEnvironment.*;
  * (1) cleans the square, (2) cleans both squares, or (3) dirties the square it
  * meant to clean.
  *
- * @author Andrew Brown
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Andrew Brown
  */
 public class AndOrSearchTest {
 

@@ -12,6 +12,9 @@ import aima.core.probability.domain.BooleanDomain;
 import aima.core.probability.util.ProbUtil;
 import aima.core.probability.util.RandVar;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class ProbUtilTest {
 
 	@Test

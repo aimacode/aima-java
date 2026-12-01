@@ -13,6 +13,7 @@ import aima.gui.util.SearchFactory;
  * are application specific, this general implementation provides items only
  * for search strategy and mode selection.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class MapAgentFrame extends AgentAppFrame<DynamicPercept, MoveToAction> {

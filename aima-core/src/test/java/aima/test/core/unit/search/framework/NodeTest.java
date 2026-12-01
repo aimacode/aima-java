@@ -9,6 +9,7 @@ import org.junit.Test;
 import aima.core.search.framework.Node;
 
 /**
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

@@ -10,6 +10,7 @@ import aima.core.util.Util;
  * Please note, that all classes that are interacting with the MCL somehow should use radian angles, too.<br/>
  * Use {@code degreeAngle()}, {@code getDegreeValue()}, {@code Math.toDegrees()} and {@code Math.toRadians()} if you need or have degree angles.
  *  
+ * @author Ciaran O'Reilly
  * @author Arno von Borries
  * @author Jan Phillip Kretzschmar
  * @author Andreas Walscheid

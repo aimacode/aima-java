@@ -15,8 +15,8 @@ import aima.core.environment.map.ExtendableMap;
 import aima.core.environment.map.MoveToAction;
 
 /**
- * @author Ciaran O'Reilly
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class MapFunctionsTest {
 	private Function<String, List<MoveToAction>> actionsFn;

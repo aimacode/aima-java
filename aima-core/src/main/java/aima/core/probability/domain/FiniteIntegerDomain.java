@@ -4,6 +4,9 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+/**
+ * @author Ciaran O'Reilly
+ */
 public class FiniteIntegerDomain extends AbstractFiniteDomain {
 
 	private Set<Integer> possibleValues = null;
