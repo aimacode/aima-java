@@ -12,24 +12,37 @@ import aima.core.learning.framework.DataSet;
  */
 public class DLTestFactory {
 
+	/**
+	 * Returns every test on i distinct attributes, i.e., every conjunction of
+	 * i attribute-value pairs over different non-target attributes (none when
+	 * i exceeds their number).
+	 */
 	public List<DLTest> createDLTestsWithAttributeCount(DataSet ds, int i) {
-		if (i != 1) {
-			throw new RuntimeException(
-					"For now DLTests with only 1 attribute can be craeted , not"
-							+ i);
+		if (i < 1) {
+			throw new IllegalArgumentException("A DLTest needs at least 1 attribute, not " + i);
 		}
-		List<String> nonTargetAttributes = ds.getNonTargetAttributes();
 		List<DLTest> tests = new ArrayList<DLTest>();
-		for (String ntAttribute : nonTargetAttributes) {
-			List<String> ntaValues = ds.getPossibleAttributeValues(ntAttribute);
-			for (String ntaValue : ntaValues) {
+		addTests(ds, ds.getNonTargetAttributes(), 0, i, new ArrayList<String[]>(), tests);
+		return tests;
+	}
 
-				DLTest test = new DLTest();
-				test.add(ntAttribute, ntaValue);
-				tests.add(test);
-
+	private void addTests(DataSet ds, List<String> attributes, int from, int count, List<String[]> chosen,
+			List<DLTest> tests) {
+		if (count == 0) {
+			DLTest test = new DLTest();
+			for (String[] pair : chosen) {
+				test.add(pair[0], pair[1]);
+			}
+			tests.add(test);
+			return;
+		}
+		for (int a = from; a <= attributes.size() - count; a++) {
+			String attribute = attributes.get(a);
+			for (String value : ds.getPossibleAttributeValues(attribute)) {
+				chosen.add(new String[] { attribute, value });
+				addTests(ds, attributes, a + 1, count - 1, chosen, tests);
+				chosen.remove(chosen.size() - 1);
 			}
 		}
-		return tests;
 	}
 }

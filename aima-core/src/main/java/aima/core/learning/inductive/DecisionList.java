@@ -37,6 +37,11 @@ public class DecisionList {
 		return negative;
 	}
 
+	/** Returns true if the list has no test, so that it predicts the same outcome for every example. */
+	public boolean isEmpty() {
+		return tests.isEmpty();
+	}
+
 	public void add(DLTest test, String outcome) {
 		tests.add(test);
 		testOutcomes.put(test, outcome);
