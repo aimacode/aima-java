@@ -73,6 +73,10 @@ public class PLResolution implements EntailmentChecker {
 		// clauses <- the set of clauses in the CNF representation
 		// of KB & ~alpha
 		Set<Clause> clauses = convertKBAndNotAlphaIntoCNF(kb, alpha);
+		// KB & ~alpha is already unsatisfiable when it contains the empty clause
+		// (e.g., KB = False or alpha = True), which no resolvent would reveal
+		if (clauses.contains(Clause.EMPTY))
+			return true;
 		// new <- {}
 		Set<Clause> newClauses = new LinkedHashSet<>();
 		// loop do

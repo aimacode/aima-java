@@ -17,6 +17,7 @@ import aima.core.logic.propositional.parsing.PLParser;
 import aima.core.logic.propositional.parsing.ast.Sentence;
 import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClauses;
 import aima.core.util.SetOps;
+import aima.core.logic.propositional.inference.OptimizedPLResolution;
 
 /**
  * @author Ciaran O'Reilly
@@ -205,5 +206,50 @@ public class PLResolutionTest {
 		Sentence alpha = parser.parse("P00");
 		boolean b = resolution.isEntailed(kb, alpha);
 		Assert.assertTrue(b);
+	}
+
+	// edge cases
+
+	@Test
+	public void testFalseKBEntailsAnything() {
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell("False");
+		Assert.assertTrue(resolution.isEntailed(kb, parser.parse("A")));
+		Assert.assertTrue(resolution.isEntailed(kb, parser.parse("True")));
+	}
+
+	@Test
+	public void testTrueIsEntailedByAnyKB() {
+		Assert.assertTrue(resolution.isEntailed(new KnowledgeBase(), parser.parse("True")));
+	}
+
+	@Test
+	public void testEmptyKBEntailsOnlyValidSentences() {
+		KnowledgeBase kb = new KnowledgeBase();
+		Assert.assertFalse(resolution.isEntailed(kb, parser.parse("A")));
+		Assert.assertTrue(resolution.isEntailed(kb, parser.parse("A | ~A")));
+	}
+
+	@Test
+	public void testKBEntailsItsOwnSentence() {
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell("A => B");
+		Assert.assertTrue(resolution.isEntailed(kb, parser.parse("A => B")));
+	}
+
+	@Test
+	public void testContradictoryKBEntailsAnything() {
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell("A");
+		kb.tell("~A");
+		Assert.assertTrue(resolution.isEntailed(kb, parser.parse("B")));
+		Assert.assertTrue(new OptimizedPLResolution().isEntailed(kb, parser.parse("B")));
+	}
+
+	@Test
+	public void testOptimizedResolutionWithFalseKB() {
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell("False");
+		Assert.assertTrue(new OptimizedPLResolution().isEntailed(kb, parser.parse("A")));
 	}
 }
