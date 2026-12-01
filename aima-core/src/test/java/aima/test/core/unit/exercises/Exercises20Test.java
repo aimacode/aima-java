@@ -132,4 +132,101 @@ public class Exercises20Test {
 			Assert.assertEquals(1.0, sum, 1e-9);
 		}
 	}
+
+	// ---- parity with the other ports ----
+
+	private static final double[] LIMES = { 0, 0.25, 0.5, 0.75, 1 }, PRIORS = { 0.1, 0.2, 0.4, 0.2, 0.1 };
+
+	/** The posterior of the candy hypotheses after the data (true for lime). */
+	private static double[] candyPosterior(List<Boolean> data) {
+		double[] post = PRIORS.clone();
+		for (boolean lime : data) {
+			double sum = 0;
+			for (int i = 0; i < post.length; i++) {
+				post[i] *= lime ? LIMES[i] : 1 - LIMES[i];
+				sum += post[i];
+			}
+			for (int i = 0; i < post.length; i++)
+				post[i] /= sum;
+		}
+		return post;
+	}
+
+	private static double nextLime(double[] post) {
+		double p = 0;
+		for (int i = 0; i < post.length; i++)
+			p += post[i] * LIMES[i];
+		return p;
+	}
+
+	private static List<Boolean> candies(Random r, double lime) {
+		List<Boolean> data = new ArrayList<>();
+		for (int k = 0; k < 100; k++)
+			data.add(r.nextDouble() < lime);
+		return data;
+	}
+
+	// 20-Learning-Probabilistic-Models/ex_1
+	@Test
+	public void testCh20Ex01() {
+		Random r = new Random(201);
+		for (int i = 0; i < LIMES.length; i++) {
+			double[] post = candyPosterior(candies(r, LIMES[i]));
+			Assert.assertTrue(post[i] > 0.9);
+			Assert.assertEquals(1, java.util.Arrays.stream(post).sum(), 1e-9);
+			Assert.assertEquals(LIMES[i], nextLime(post), 0.05);
+		}
+	}
+
+	private static int argmax(double[] v) {
+		int best = 0;
+		for (int i = 1; i < v.length; i++)
+			if (v[i] > v[best])
+				best = i;
+		return best;
+	}
+
+	// 20-Learning-Probabilistic-Models/ex_2
+	@Test
+	public void testCh20Ex02() {
+		Random r = new Random(202);
+		for (int i = 0; i < LIMES.length; i++) {
+			List<Boolean> data = candies(r, LIMES[i]);
+			double[] post = candyPosterior(data);
+			int map = argmax(post);
+			long nl = data.stream().filter(b -> b).count();
+			double[] logLikelihood = new double[LIMES.length];
+			for (int h = 0; h < LIMES.length; h++)
+				logLikelihood[h] = (nl > 0 ? nl * Math.log(LIMES[h]) : 0)
+						+ (data.size() - nl > 0 ? (data.size() - nl) * Math.log(1 - LIMES[h]) : 0);
+			int ml = argmax(logLikelihood);
+			Assert.assertEquals(i, map);
+			Assert.assertEquals(i, ml);
+			Assert.assertEquals(nextLime(post), LIMES[map], 0.05);
+			Assert.assertEquals(nextLime(post), LIMES[ml], 0.05);
+		}
+	}
+
+	private static double errorRate(aima.core.learning.framework.Learner learner, DataSet ds) {
+		int[] result = learner.test(ds);
+		return (double) result[1] / (result[0] + result[1]);
+	}
+
+	// 20-Learning-Probabilistic-Models/ex_5
+	@Test
+	public void testCh20Ex05() throws Exception {
+		DataSet restaurant = DataSetFactory.getRestaurantDataSet();
+		NaiveBayesLearner single = new NaiveBayesLearner();
+		single.train(restaurant);
+		Random r = new Random(205);
+		List<aima.core.learning.framework.Learner> ensemble = new ArrayList<>();
+		for (int k = 0; k < 5; k++)
+			ensemble.add(new aima.core.learning.learners.ReplicatedWeightedLearner(new NaiveBayesLearner(), r));
+		aima.core.learning.learners.AdaBoostLearner boosted = new aima.core.learning.learners.AdaBoostLearner(ensemble,
+				restaurant);
+		boosted.train(restaurant);
+		Assert.assertTrue(errorRate(single, restaurant) < 0.5);
+		Assert.assertTrue(errorRate(boosted, restaurant) < 0.5);
+		Assert.assertTrue(errorRate(boosted, restaurant) <= errorRate(single, restaurant));
+	}
 }
