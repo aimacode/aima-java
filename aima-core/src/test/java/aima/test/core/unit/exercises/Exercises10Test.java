@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import aima.core.logic.fol.parsing.ast.Term;
 
 /**
  * Tests for the exercises of chapter 10 (Classical Planning).
@@ -152,5 +153,167 @@ public class Exercises10Test {
 			else if (plan.isPresent())
 				Assert.assertTrue(atom.toString(), graph.getFirstLevelOfOccurrence(atom) <= plan.get().size());
 		}
+	}
+
+	// ---- parity with the other ports ----
+
+	private static List<Term> vars(String... names) {
+		List<Term> result = new ArrayList<>();
+		for (String n : names)
+			result.add(new aima.core.logic.fol.parsing.ast.Variable(n));
+		return result;
+	}
+
+	/** The states along the plan, from the initial one, each action applicable when it is taken. */
+	private static List<State> trace(PlanningProblem p, List<ActionSchema> plan) {
+		List<State> states = new ArrayList<>(Arrays.asList(p.getInitialState()));
+		for (ActionSchema a : plan) {
+			State s = states.get(states.size() - 1);
+			Assert.assertTrue(a.toString(), s.isApplicable(a));
+			states.add(s.result(a));
+		}
+		Assert.assertTrue(states.get(states.size() - 1).satisfies(p.getGoal()));
+		return states;
+	}
+
+	// 10-Classical-Planning/ex_1
+	@Test
+	public void testCh10Ex01() {
+		PlanningProblem p = new PlanningProblem(
+				new State("At(Robot,R1)^At(O1,R1)^At(O2,R1)^EmptyHand^Room(R1)^Room(R2)^Obj(O1)^Obj(O2)"),
+				Utils.parse("At(O1,R2)^At(O2,R2)"),
+				new ActionSchema("Go", vars("x", "y"), "At(Robot,x)^Room(x)^Room(y)", "~At(Robot,x)^At(Robot,y)"),
+				new ActionSchema("Pick", vars("o", "x"), "At(Robot,x)^At(o,x)^EmptyHand^Obj(o)^Room(x)",
+						"~At(o,x)^Holding(o)^~EmptyHand"),
+				new ActionSchema("Drop", vars("o", "x"), "At(Robot,x)^Holding(o)^Obj(o)^Room(x)",
+						"At(o,x)^~Holding(o)^EmptyHand"));
+		for (State s : trace(p, forwardPlan(p)))
+			Assert.assertTrue(s.getFluents().stream().filter(l -> l.getAtomicSentence().getSymbolicName().equals("Holding"))
+					.count() <= 1);
+	}
+
+	// 10-Classical-Planning/ex_4
+	@Test
+	public void testCh10Ex04() {
+		PlanningProblem p = new PlanningProblem(
+				new State("At(Monkey,A)^At(Bananas,B)^At(Box,C)^Low^Box(Box)^Banana(Bananas)^Place(A)^Place(B)^Place(C)"),
+				Utils.parse("Have(Bananas)"),
+				new ActionSchema("Go", vars("x", "y"), "At(Monkey,x)^Low^Place(x)^Place(y)",
+						"At(Monkey,y)^~At(Monkey,x)"),
+				new ActionSchema("Push", vars("b", "x", "y"), "At(Monkey,x)^At(b,x)^Low^Box(b)^Place(x)^Place(y)",
+						"At(Monkey,y)^At(b,y)^~At(Monkey,x)^~At(b,x)"),
+				new ActionSchema("ClimbUp", vars("b", "x"), "At(Monkey,x)^At(b,x)^Low^Box(b)^Place(x)", "High^~Low"),
+				new ActionSchema("ClimbDown", vars("b", "x"), "At(Monkey,x)^At(b,x)^High^Box(b)^Place(x)", "Low^~High"),
+				new ActionSchema("Grasp", vars("o", "x"), "At(Monkey,x)^At(o,x)^High^Banana(o)^Place(x)", "Have(o)"));
+		List<ActionSchema> plan = forwardPlan(p);
+		trace(p, plan);
+		List<String> names = new ArrayList<>();
+		for (ActionSchema a : plan)
+			names.add(a.getName());
+		Assert.assertEquals(Arrays.asList("Go", "Push", "ClimbUp", "Grasp"), names);
+	}
+
+	// 10-Classical-Planning/ex_5
+	@Test
+	public void testCh10Ex05() {
+		StringBuilder init = new StringBuilder(
+				"At(Shakey,Room3)^On(Shakey,Floor)^At(Box1,Room1)^At(Box2,Room1)^At(Box3,Room4)^Switch(S2,Room2)"
+						+ "^Box(Box1)^Box(Box2)^Box(Box3)");
+		for (int r = 1; r <= 4; r++)
+			init.append("^Connected(Room").append(r).append(",Corridor)^Connected(Corridor,Room").append(r).append(")");
+		PlanningProblem p = new PlanningProblem(new State(init.toString()), Utils.parse("At(Box2,Room2)"),
+				new ActionSchema("Go", vars("x", "y"), "At(Shakey,x)^Connected(x,y)^On(Shakey,Floor)",
+						"At(Shakey,y)^~At(Shakey,x)"),
+				new ActionSchema("Push", vars("b", "x", "y"), "At(Shakey,x)^At(b,x)^Box(b)^Connected(x,y)^On(Shakey,Floor)",
+						"At(b,y)^At(Shakey,y)^~At(b,x)^~At(Shakey,x)"),
+				new ActionSchema("ClimbUp", vars("b", "x"), "At(Shakey,x)^At(b,x)^Box(b)^On(Shakey,Floor)",
+						"On(Shakey,b)^~On(Shakey,Floor)"),
+				new ActionSchema("ClimbDown", vars("b"), "On(Shakey,b)^Box(b)", "On(Shakey,Floor)^~On(Shakey,b)"),
+				new ActionSchema("TurnOn", vars("s", "b", "x"), "On(Shakey,b)^Box(b)^At(b,x)^Switch(s,x)^~LightOn(s)",
+						"LightOn(s)"));
+		trace(p, forwardPlan(p));
+	}
+
+	// 10-Classical-Planning/ex_16
+	@Test
+	public void testCh10Ex16() {
+		aima.core.logic.propositional.kb.KnowledgeBase kb = new aima.core.logic.propositional.kb.KnowledgeBase();
+		// the successor-state axioms, and an illegal Shoot without the arrow
+		kb.tell("(HaveArrow1 <=> (HaveArrow0 & ~Shoot0)) & (WumpusAlive1 <=> (WumpusAlive0 & ~(Shoot0 & HaveArrow0)))");
+		kb.tell("~HaveArrow0 & Shoot0 & WumpusAlive0");
+		// the state does not change
+		Assert.assertTrue(kb.askWithTTEntails("~HaveArrow1 & WumpusAlive1"));
+	}
+
+	/** One SAT call: states S_s_t and actions A_a_t, with the goal holding at some step up to tMax. */
+	private static List<String> satPlanDisjunctive(java.util.Map<String, java.util.Map<String, String>> transitions,
+			String init, String goal, int tMax) {
+		List<String> states = new ArrayList<>(new java.util.TreeSet<>(transitions.keySet()));
+		java.util.TreeSet<String> actionSet = new java.util.TreeSet<>();
+		transitions.values().forEach(m -> actionSet.addAll(m.keySet()));
+		List<String> actions = new ArrayList<>(actionSet);
+		List<String> clauses = new ArrayList<>(Arrays.asList("S_" + init + "_0"));
+		for (String x : states)
+			if (!x.equals(init))
+				clauses.add("~S_" + x + "_0");
+		for (int t = 0; t < tMax; t++) {
+			List<String> some = new ArrayList<>();
+			for (String a : actions)
+				some.add("A_" + a + "_" + t);
+			clauses.add("(" + String.join(" | ", some) + ")");
+			for (int i = 0; i < actions.size(); i++)
+				for (int j = i + 1; j < actions.size(); j++)
+					clauses.add("(~A_" + actions.get(i) + "_" + t + " | ~A_" + actions.get(j) + "_" + t + ")");
+			for (String x : states)
+				for (String a : actions) {
+					String to = transitions.get(x).get(a);
+					clauses.add("(~S_" + x + "_" + t + " | ~A_" + a + "_" + t
+							+ (to == null ? "" : " | S_" + to + "_" + (t + 1)) + ")");
+				}
+			for (int i = 0; i < states.size(); i++)
+				for (int j = i + 1; j < states.size(); j++)
+					clauses.add("(~S_" + states.get(i) + "_" + (t + 1) + " | ~S_" + states.get(j) + "_" + (t + 1) + ")");
+		}
+		List<String> goals = new ArrayList<>();
+		for (int t = 0; t <= tMax; t++)
+			goals.add("S_" + goal + "_" + t);
+		clauses.add("(" + String.join(" | ", goals) + ")");
+		aima.core.logic.propositional.kb.data.Model model = new aima.core.logic.propositional.inference.DPLL()
+				.solve(aima.core.logic.propositional.transformations.ConvertToConjunctionOfClauses
+						.apply(new aima.core.logic.propositional.parsing.PLParser().parse(String.join(" & ", clauses)))
+						.getClauses());
+		if (model == null)
+			return null;
+		List<String> plan = new ArrayList<>();
+		for (int t = 0; t < tMax; t++)
+			for (String a : actions)
+				if (Boolean.TRUE.equals(model.getValue(new aima.core.logic.propositional.parsing.ast.PropositionSymbol(
+						"A_" + a + "_" + t))))
+					plan.add(a);
+		return plan;
+	}
+
+	// 10-Classical-Planning/ex_18
+	@Test
+	public void testCh10Ex18() {
+		java.util.Map<String, java.util.Map<String, String>> transitions = new java.util.HashMap<>();
+		String[][] t = { { "A", "A", "B" }, { "B", "A", "C" }, { "C", "B", "C" } }; // state, Left, Right
+		for (String[] row : t) {
+			java.util.Map<String, String> m = new java.util.HashMap<>();
+			m.put("Left", row[1]);
+			m.put("Right", row[2]);
+			transitions.put(row[0], m);
+		}
+		List<String> plan = satPlanDisjunctive(transitions, "A", "C", 4);
+		Assert.assertNotNull(plan);
+		Assert.assertEquals(4, plan.size());
+		String state = "A";
+		boolean reached = false;
+		for (String a : plan) {
+			state = transitions.get(state).get(a);
+			reached |= state.equals("C");
+		}
+		Assert.assertTrue(reached);
+		Assert.assertNull(satPlanDisjunctive(transitions, "A", "C", 1));
 	}
 }
