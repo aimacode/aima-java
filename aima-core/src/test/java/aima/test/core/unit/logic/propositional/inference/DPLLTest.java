@@ -147,4 +147,27 @@ public class DPLLTest {
 		Assert.assertFalse(dpll.isEntailed(kb, parser.parse("B")));
 		Assert.assertFalse(dpll.isEntailed(kb, parser.parse("~B")));
 	}
+
+	// edge cases
+
+	@Test
+	public void testSingleLiteral() {
+		Assert.assertTrue(dpll.isSatisfiable(parser.parse("A")));
+		Assert.assertTrue(dpll.isSatisfiable(parser.parse("~A")));
+		Assert.assertFalse(dpll.isSatisfiable(parser.parse("A & ~A")));
+	}
+
+	@Test
+	public void testConstants() {
+		Assert.assertTrue(dpll.isSatisfiable(parser.parse("True")));
+		Assert.assertFalse(dpll.isSatisfiable(parser.parse("False")));
+		Assert.assertTrue(dpll.isSatisfiable(parser.parse("A | False")));
+	}
+
+	@Test
+	public void testEntailmentWithAnEmptyKB() {
+		KnowledgeBase kb = new KnowledgeBase();
+		Assert.assertTrue(dpll.isEntailed(kb, parser.parse("A | ~A")));
+		Assert.assertFalse(dpll.isEntailed(kb, parser.parse("A")));
+	}
 }

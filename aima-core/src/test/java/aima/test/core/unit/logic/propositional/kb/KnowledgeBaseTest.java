@@ -60,4 +60,21 @@ public class KnowledgeBaseTest {
 				"A & B & C & D & E & F",
 				kb.toString());
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptyKnowledgeBase() {
+		Assert.assertEquals(0, kb.size());
+		Assert.assertEquals("True", kb.asSentence().toString());
+		Assert.assertTrue(kb.asCNF().isEmpty());
+		Assert.assertTrue(kb.getSymbols().isEmpty());
+	}
+
+	@Test
+	public void testSingleSymbol() {
+		kb.tell("A");
+		Assert.assertEquals(1, kb.asCNF().size());
+		Assert.assertEquals(1, kb.getSymbols().size());
+	}
 }
