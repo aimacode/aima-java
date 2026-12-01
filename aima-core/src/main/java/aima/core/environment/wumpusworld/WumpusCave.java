@@ -79,6 +79,33 @@ public class WumpusCave {
 	}
 
 	/**
+	 * A random cave as in Figure 7.2: each room other than the start [1,1]
+	 * holds a pit with the given probability, and the wumpus and the gold are in
+	 * random rooms other than the start (the gold may lie in a pit, and the
+	 * wumpus on one).
+	 */
+	public static WumpusCave createRandom(int caveXDimension, int caveYDimension, double pitProbability,
+			Random random) {
+		WumpusCave cave = new WumpusCave(caveXDimension, caveYDimension);
+		Room start = cave.start.getRoom();
+		for (int x = 1; x <= caveXDimension; x++)
+			for (int y = 1; y <= caveYDimension; y++)
+				if (!new Room(x, y).equals(start) && random.nextDouble() < pitProbability)
+					cave.pits.add(new Room(x, y));
+		cave.wumpus = cave.randomRoomOtherThan(start, random);
+		cave.gold = cave.randomRoomOtherThan(start, random);
+		return cave;
+	}
+
+	private Room randomRoomOtherThan(Room excluded, Random random) {
+		while (true) {
+			Room r = new Room(1 + random.nextInt(caveXDimension), 1 + random.nextInt(caveYDimension));
+			if (!r.equals(excluded))
+				return r;
+		}
+	}
+
+	/**
 	 * Limits possible movement within the cave (for search).
 	 * @param allowedRooms
 	 *            the set of legal rooms that can be reached within the cave.
