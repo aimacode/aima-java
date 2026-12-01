@@ -10,6 +10,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import aima.core.logic.planning.State;
+import aima.core.logic.planning.Utils;
+import aima.core.logic.planning.ActionSchema;
+import aima.core.logic.planning.PlanningProblem;
+import aima.core.logic.planning.PlanningProblemFactory;
+import aima.core.logic.planning.ForwardStateSpaceSearchProblem;
 
 /**
  * Ported from aima-python's tests/test_planning.py: the planning problems,
@@ -221,5 +227,28 @@ public class StateSpacePlanningTest {
         // without actions, a goal that does not hold now is unreachable
         Assert.assertEquals(Double.POSITIVE_INFINITY, MaxLevelHeuristic.maxLevel(MaxLevelHeuristic.literalLevels(
                 tire.getClosedWorldLiterals(tire.getInitialState()), new ArrayList<>()), tire.getGoal()), 0);
+    }
+
+    // edge cases
+
+    private static PlanningProblem goalAtTheStart() {
+        return new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+    }
+
+    @Test
+    public void goalSatisfiedInTheInitialState() {
+        Assert.assertTrue(forwardPlan(goalAtTheStart()).isEmpty());
+        Assert.assertTrue(backwardPlan(goalAtTheStart()).isEmpty());
+    }
+
+    @Test
+    public void unsolvableProblemHasNoForwardPlan() {
+        // nothing bakes a cake that is not had
+        PlanningProblem problem = new PlanningProblem(new State("Eaten(Cake)"), Utils.parse("Have(Cake)^Eaten(Cake)"),
+                new ActionSchema("Wait", null, "", "Eaten(Cake)"));
+        ForwardStateSpaceSearchProblem search = new ForwardStateSpaceSearchProblem(problem);
+        Assert.assertFalse(new AStarSearch<>(new GraphSearch<>(), search.getHeuristicFunction()).findActions(search)
+                .isPresent());
     }
 }

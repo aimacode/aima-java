@@ -10,6 +10,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import aima.core.logic.planning.State;
+import aima.core.logic.planning.Utils;
 
 /**
  * Ported from aima-python's tests/test_planning.py: the partial-order planner
@@ -131,5 +133,21 @@ public class PartialOrderPlannerTest {
     public void linearizeTheCakeProblem() {
         Assert.assertEquals(Arrays.asList("Eat(Cake)", "Bake(Cake)"), StateSpacePlanningTest.names(
                 new Linearize(PlanningProblemFactory.haveCakeAndEatCakeTooProblem()).execute()));
+    }
+
+    // edge cases
+
+    @Test
+    public void partialOrderPlanWithTheGoalAtTheStart() {
+        PlanningProblem problem = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+        PartialOrderPlanner pop = new PartialOrderPlanner(problem);
+        Assert.assertTrue(pop.execute());
+        Assert.assertTrue(pop.getPlan().isEmpty());
+    }
+
+    @Test
+    public void linearizeNoSteps() {
+        Assert.assertTrue(Linearize.linearize(new State("Have(Cake)"), new java.util.ArrayList<>()).isEmpty());
     }
 }
