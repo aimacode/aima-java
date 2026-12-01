@@ -12,6 +12,14 @@ import aima.core.probability.example.BayesNetExampleFactory;
 import aima.core.probability.example.ExampleRV;
 import aima.core.probability.proposition.AssignmentProposition;
 import aima.core.util.MockRandomizer;
+import aima.core.probability.CategoricalDistribution;
+import aima.core.probability.bayes.FiniteNode;
+import aima.core.probability.bayes.impl.BayesNet;
+import aima.core.probability.bayes.impl.FullCPTNode;
+import aima.core.probability.domain.BooleanDomain;
+import aima.core.probability.util.RandVar;
+import aima.core.util.JavaRandomizer;
+import java.util.Random;
 
 /**
  * 
@@ -83,5 +91,32 @@ public class RejectionSamplingTest {
 
 		Assert.assertArrayEquals(new double[] { 0.2962962962962963,
 				0.7037037037037037 }, estimate, DELTA_THRESHOLD);
+	}
+
+	// edge cases
+
+	/** X with P(x) = 0.3 and Y, an exact copy of X. */
+	private static RandVar edgeX = new RandVar("EdgeX", new BooleanDomain());
+	private static RandVar edgeY = new RandVar("EdgeY", new BooleanDomain());
+
+	private static BayesianNetwork copyNetwork() {
+		FiniteNode x = new FullCPTNode(edgeX, new double[] { 0.3, 0.7 });
+		new FullCPTNode(edgeY, new double[] { 1, 0, 0, 1 }, x);
+		return new BayesNet(x);
+	}
+
+	@Test
+	public void testEdgeCaseDeterministicEvidence() {
+		CategoricalDistribution d = new RejectionSampling(new PriorSample(new JavaRandomizer(new Random(1)))).rejectionSampling(new RandomVariable[] { edgeX },
+				new AssignmentProposition[] { new AssignmentProposition(edgeY, Boolean.TRUE) }, copyNetwork(), 200);
+		// only samples with x agree with the copy y
+		Assert.assertEquals(1.0, d.getValues()[0], 1e-12);
+	}
+
+	@Test
+	public void testEdgeCaseCertainRoot() {
+		BayesianNetwork single = new BayesNet(new FullCPTNode(edgeX, new double[] { 1.0, 0.0 }));
+		CategoricalDistribution d = new RejectionSampling(new PriorSample(new JavaRandomizer(new Random(1)))).rejectionSampling(new RandomVariable[] { edgeX }, new AssignmentProposition[0], single, 50);
+		Assert.assertEquals(1.0, d.getValues()[0], 1e-12);
 	}
 }
