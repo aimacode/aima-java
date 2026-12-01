@@ -197,4 +197,42 @@ public class DecisionTreeTest {
 		Assert.assertEquals(YES, learner.predict(DataSetFactory.exampleFromString("28,weak,No", spec, ",")));
 		Assert.assertEquals(NO, learner.predict(DataSetFactory.exampleFromString("28,strong,Yes", spec, ",")));
 	}
+
+	// edge cases
+
+	private static DataSet windData(String... rows) {
+		DataSetSpecification spec = new DataSetSpecification();
+		spec.defineStringAttribute("wind", new String[] { "weak", "strong" });
+		spec.defineStringAttribute("play", new String[] { YES, NO });
+		DataSet ds = new DataSet(spec);
+		for (String row : rows)
+			ds.add(DataSetFactory.exampleFromString(row, spec, ","));
+		return ds;
+	}
+
+	@Test
+	public void testSingleExample() {
+		DataSet ds = windData("weak,Yes");
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		Assert.assertEquals(YES, learner.predict(ds.getExample(0)));
+		// an attribute value never seen gets the plurality class too
+		Assert.assertEquals(YES, learner.predict(windData("strong,No").getExample(0)));
+	}
+
+	@Test
+	public void testAllExamplesOfOneClass() {
+		DataSet ds = windData("weak,No", "strong,No");
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		Assert.assertEquals(0, learner.test(ds)[1]);
+	}
+
+	@Test
+	public void testContradictoryExamplesGiveThePlurality() {
+		DataSet ds = windData("weak,No", "weak,No", "weak,Yes");
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		Assert.assertEquals(NO, learner.predict(ds.getExample(2)));
+	}
 }
