@@ -33,6 +33,9 @@ public class RandomPlayer<S, A, P> implements AdversarialSearch<S, A> {
 
 	@Override
 	public A makeDecision(S state) {
+		// the game is over in a terminal state: there is no move to choose
+		if (game.isTerminal(state))
+			throw new IllegalArgumentException("No move can be made in a terminal state.");
 		List<A> actions = game.getActions(state);
 		return actions.get(random.nextInt(actions.size()));
 	}
