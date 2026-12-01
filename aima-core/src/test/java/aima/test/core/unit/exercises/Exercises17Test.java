@@ -467,4 +467,317 @@ public class Exercises17Test {
 		Assert.assertEquals(Collections.singletonList(
 				new Pair<>(survivors.getFirst().get(0), survivors.getSecond().get(0))), nash);
 	}
+
+	// ---- parity with the other ports ----
+
+	// 17-Making-Complex-Decision/ex_6
+	@Test
+	public void testCh17Ex06() {
+		Random random = new Random(176);
+		String[] ss = { "a", "b", "c" };
+		String[] acts = { "x", "y" };
+		double gamma = 0.9;
+		for (int trial = 0; trial < 5; trial++) {
+			double[][][] t = new double[3][2][3], r3 = new double[3][2][3];
+			for (int s = 0; s < 3; s++)
+				for (int a = 0; a < 2; a++) {
+					double sum = 0;
+					for (int n = 0; n < 3; n++) {
+						t[s][a][n] = random.nextDouble() + 0.05;
+						sum += t[s][a][n];
+					}
+					for (int n = 0; n < 3; n++)
+						t[s][a][n] /= sum;
+				}
+			for (int s = 0; s < 3; s++)
+				for (int a = 0; a < 2; a++)
+					for (int n = 0; n < 3; n++)
+						r3[s][a][n] = random.nextDouble() * 2 - 1;
+			double[][] r2 = new double[3][2];
+			for (int s = 0; s < 3; s++)
+				for (int a = 0; a < 2; a++)
+					for (int n = 0; n < 3; n++)
+						r2[s][a] += t[s][a][n] * r3[s][a][n];
+			// R(s, a, s') and R(s, a): value iteration by hand
+			int[] pi3 = solve6(t, (s, a, v) -> {
+				double q = 0;
+				for (int n = 0; n < 3; n++)
+					q += t[s][a][n] * (r3[s][a][n] + gamma * v[n]);
+				return q;
+			});
+			int[] pi2 = solve6(t, (s, a, v) -> {
+				double q = r2[s][a];
+				for (int n = 0; n < 3; n++)
+					q += gamma * t[s][a][n] * v[n];
+				return q;
+			});
+			Assert.assertArrayEquals(pi3, pi2);
+			// R(s): a state s|a after the decision carries R(s, a), each step split in two of discount sqrt(gamma)
+			Set<String> states = new LinkedHashSet<>(Arrays.asList(ss));
+			for (String s : ss)
+				for (String a : acts)
+					states.add(s + "|" + a);
+			java.util.Map<String, DynamicAction> actions = new HashMap<>();
+			for (String a : new String[] { "x", "y", "go" })
+				actions.put(a, new DynamicAction(a));
+			MarkovDecisionProcess<String, DynamicAction> split = new MDP<>(states, "a",
+					s -> s.contains("|") ? Collections.singleton(actions.get("go"))
+							: new LinkedHashSet<>(Arrays.asList(actions.get("x"), actions.get("y"))),
+					(n, s, a) -> {
+						if (!s.contains("|"))
+							return n.equals(s + "|" + a.getName()) ? 1.0 : 0.0;
+						if (n.contains("|"))
+							return 0.0;
+						int si = Arrays.asList(ss).indexOf(s.substring(0, 1)), ai = Arrays.asList(acts).indexOf(s.substring(2));
+						return t[si][ai][Arrays.asList(ss).indexOf(n)];
+					}, s -> {
+						if (!s.contains("|"))
+							return 0.0;
+						return r2[Arrays.asList(ss).indexOf(s.substring(0, 1))][Arrays.asList(acts).indexOf(s.substring(2))];
+					});
+			Map<String, Double> u = new ValueIteration<String, DynamicAction>(Math.sqrt(gamma)).valueIteration(split, 1e-9);
+			Map<String, DynamicAction> pi1 = greedy(split, u);
+			for (int s = 0; s < 3; s++)
+				Assert.assertEquals(acts[pi3[s]], pi1.get(ss[s]).getName());
+		}
+	}
+
+	private interface Q6 {
+		double q(int s, int a, double[] v);
+	}
+
+	private static int[] solve6(double[][][] t, Q6 q) {
+		double[] v = new double[3];
+		for (int it = 0; it < 2000; it++) {
+			double[] next = new double[3];
+			for (int s = 0; s < 3; s++)
+				next[s] = Math.max(q.q(s, 0, v), q.q(s, 1, v));
+			v = next;
+		}
+		int[] pi = new int[3];
+		for (int s = 0; s < 3; s++)
+			pi[s] = q.q(s, 1, v) > q.q(s, 0, v) ? 1 : 0;
+		return pi;
+	}
+
+	/** The line game: (a, b, A to move); a move goes to a neighbouring square, jumping over the other. */
+	private static List<List<Integer>> lineMoves(int n, List<Integer> s) {
+		List<List<Integer>> out = new ArrayList<>();
+		int a = s.get(0), b = s.get(1);
+		boolean aToMove = s.get(2) == 1;
+		if (a == n || b == 1)
+			return out;
+		int me = aToMove ? a : b, other = aToMove ? b : a;
+		for (int d : new int[] { -1, 1 }) {
+			int to = me + d == other ? me + 2 * d : me + d;
+			if (to >= 1 && to <= n)
+				out.add(aToMove ? Arrays.asList(to, b, 0) : Arrays.asList(a, to, 1));
+		}
+		return out;
+	}
+
+	// 17-Making-Complex-Decision/ex_9
+	@Test
+	public void testCh17Ex09() {
+		for (int n = 3; n <= 6; n++) {
+			// value iteration for two players: A maximizes and B minimizes, from the rewards of the end states
+			List<List<Integer>> states = new ArrayList<>();
+			for (int a = 1; a <= n; a++)
+				for (int b = 1; b <= n; b++)
+					if (a != b)
+						for (int turn = 0; turn <= 1; turn++)
+							states.add(Arrays.asList(a, b, turn));
+			Map<List<Integer>, Integer> u = new HashMap<>();
+			for (List<Integer> s : states)
+				u.put(s, s.get(0) == n ? 1 : s.get(1) == 1 ? -1 : 0);
+			for (int it = 0; it < 1000; it++) {
+				Map<List<Integer>, Integer> next = new HashMap<>();
+				for (List<Integer> s : states) {
+					List<List<Integer>> moves = lineMoves(n, s);
+					if (moves.isEmpty())
+						next.put(s, u.get(s));
+					else {
+						int best = s.get(2) == 1 ? Integer.MIN_VALUE : Integer.MAX_VALUE;
+						for (List<Integer> m : moves)
+							best = s.get(2) == 1 ? Math.max(best, u.get(m)) : Math.min(best, u.get(m));
+						next.put(s, best);
+					}
+				}
+				if (next.equals(u))
+					break;
+				u = next;
+			}
+			List<Integer> start = Arrays.asList(1, n, 1);
+			Assert.assertEquals(n % 2 == 0 ? 1 : -1, (int) u.get(start));
+			int best = Integer.MIN_VALUE;
+			for (List<Integer> m : lineMoves(n, start))
+				best = Math.max(best, u.get(m));
+			Assert.assertEquals(u.get(start).intValue(), best);
+		}
+	}
+
+	private static final int[][] DIRECTIONS = { { 0, 1 }, { 0, -1 }, { -1, 0 }, { 1, 0 } };
+
+	/** The 4x3 world as a POMDP whose observation is the number of walls around the cell (an Integer). */
+	private static class WallCountPOMDP implements aima.core.probability.mdp.POMDP<Object, CellWorldAction> {
+		final CellWorld<Double> cw = CellWorldFactory.createCellWorldForFig17_1();
+		final MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = MDPFactory.createMDPForFigure17_3(cw);
+
+		int walls(Cell<Double> c) {
+			int n = 0;
+			for (int[] d : DIRECTIONS)
+				n += cw.getCellAt(c.getX() + d[0], c.getY() + d[1]) == null ? 1 : 0;
+			return n;
+		}
+
+		boolean terminal(Cell<Double> c) {
+			return mdp.actions(c).isEmpty();
+		}
+
+		public double getDiscount() {
+			return 0.95;
+		}
+
+		@SuppressWarnings("unchecked")
+		public double sensorModel(Object observation, Object state) {
+			return observation.equals(walls((Cell<Double>) state)) ? 1 : 0;
+		}
+
+		public Set<CellWorldAction> getAllActions() {
+			return CellWorldAction.actions();
+		}
+
+		public Set<Object> states() {
+			return new LinkedHashSet<>(cw.getCells());
+		}
+
+		public Object getInitialState() {
+			return cw.getCellAt(1, 1);
+		}
+
+		public Set<CellWorldAction> actions(Object s) {
+			return CellWorldAction.actions();
+		}
+
+		@SuppressWarnings("unchecked")
+		public double transitionProbability(Object next, Object s, CellWorldAction a) {
+			Cell<Double> c = (Cell<Double>) s;
+			if (terminal(c))
+				return next.equals(s) ? 1 : 0;
+			return mdp.transitionProbability((Cell<Double>) next, c, a);
+		}
+
+		@SuppressWarnings("unchecked")
+		public double reward(Object s) {
+			return ((Cell<Double>) s).getContent();
+		}
+	}
+
+	// 17-Making-Complex-Decision/ex_15
+	@Test
+	public void testCh17Ex15() {
+		WallCountPOMDP pomdp = new WallCountPOMDP();
+		aima.core.probability.mdp.search.DynamicDecisionNetwork<Object, CellWorldAction> ddn = new aima.core.probability.mdp.search.DynamicDecisionNetwork<>(
+				pomdp);
+		Map<Object, Double> b0 = new HashMap<>();
+		for (Object s : pomdp.states())
+			b0.put(s, pomdp.terminal((Cell<Double>) s) ? 0.0 : 1.0 / 9);
+		Map<Object, Double> b = b0;
+		for (int step = 0; step < 2; step++) {
+			// Bayes' rule by hand: predict with the transition model of Left, weigh by the sensor, normalize
+			Map<Object, Double> want = new HashMap<>();
+			double total = 0;
+			for (Object s1 : pomdp.states()) {
+				double p = 0;
+				for (Object s : pomdp.states())
+					p += b.get(s) * pomdp.transitionProbability(s1, s, CellWorldAction.Left);
+				p *= pomdp.walls((Cell<Double>) s1) == 1 ? 1 : 0;
+				want.put(s1, p);
+				total += p;
+			}
+			Map<Object, Double> got = ddn.updateBelief(b, CellWorldAction.Left, 1);
+			double sum = 0;
+			for (Object s : pomdp.states()) {
+				Assert.assertEquals(want.get(s) / total, got.get(s), 1e-12);
+				if (pomdp.walls((Cell<Double>) s) != 1)
+					Assert.assertEquals(0.0, got.get(s), 0.0);
+				sum += got.get(s);
+			}
+			Assert.assertEquals(1.0, sum, 1e-12);
+			b = got;
+		}
+	}
+
+	/** A two-state POMDP: stay (0) or go (1); the sensor sees state 0 right 90% of the time, state 1 half the time. */
+	private static class TwoStatePOMDP implements aima.core.probability.mdp.POMDP<Integer, DynamicAction> {
+		static final DynamicAction STAY = new DynamicAction("stay"), GO = new DynamicAction("go");
+		final double[][][] t = { { { 0.9, 0.1 }, { 0.1, 0.9 } }, { { 0.1, 0.9 }, { 0.9, 0.1 } } };
+		final double[][] e = { { 0.9, 0.1 }, { 0.5, 0.5 } };
+
+		public double getDiscount() {
+			return 0.8;
+		}
+
+		public double sensorModel(Integer observation, Integer state) {
+			return e[state][observation];
+		}
+
+		public Set<DynamicAction> getAllActions() {
+			return new LinkedHashSet<>(Arrays.asList(STAY, GO));
+		}
+
+		public Set<Integer> states() {
+			return new LinkedHashSet<>(Arrays.asList(0, 1));
+		}
+
+		public Integer getInitialState() {
+			return 0;
+		}
+
+		public Set<DynamicAction> actions(Integer s) {
+			return getAllActions();
+		}
+
+		public double transitionProbability(Integer next, Integer s, DynamicAction a) {
+			return t[a == STAY ? 0 : 1][s][next];
+		}
+
+		public double reward(Integer s) {
+			return s;
+		}
+	}
+
+	// 17-Making-Complex-Decision/ex_17
+	@Test
+	public void testCh17Ex17() {
+		TwoStatePOMDP pomdp = new TwoStatePOMDP();
+		HashMap<List<DynamicAction>, List<Double>> plans = new aima.core.probability.mdp.search.POMDPValueIteration<>(
+				pomdp, 0.1, 9).pomdpValueIteration();
+		int length = plans.keySet().iterator().next().size();
+		java.util.function.DoubleUnaryOperator envelope = x -> {
+			double best = Double.NEGATIVE_INFINITY;
+			for (List<Double> alpha : plans.values())
+				best = Math.max(best, (1 - x) * alpha.get(0) + x * alpha.get(1));
+			return best;
+		};
+		// the upper envelope of linear functions is convex
+		for (int i = 1; i < 100; i++)
+			Assert.assertTrue(envelope.applyAsDouble(i / 100.0) <= (envelope.applyAsDouble((i - 1) / 100.0)
+					+ envelope.applyAsDouble((i + 1) / 100.0)) / 2 + 1e-9);
+		// and it dominates the plans that repeat one action as many times
+		for (DynamicAction a : pomdp.getAllActions()) {
+			double[] alpha = { 0, 1 };
+			for (int k = 0; k < length; k++) {
+				double[] next = new double[2];
+				for (int s = 0; s < 2; s++)
+					next[s] = s + 0.8 * (pomdp.transitionProbability(0, s, a) * alpha[0]
+							+ pomdp.transitionProbability(1, s, a) * alpha[1]);
+				alpha = next;
+			}
+			for (int i = 0; i <= 10; i++) {
+				double x = i / 10.0;
+				Assert.assertTrue(envelope.applyAsDouble(x) >= (1 - x) * alpha[0] + x * alpha[1] - 1e-9);
+			}
+		}
+	}
 }
