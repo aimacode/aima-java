@@ -52,8 +52,10 @@ public class ModifiedPolicyEvaluation<S, A extends Action> implements PolicyEval
 	 *            discount &gamma; to be used
 	 */
 	public ModifiedPolicyEvaluation(int k, double gamma) {
-		if (gamma > 1.0 || gamma <= 0.0) {
-			throw new IllegalArgumentException("Gamma must be > 0 and <= 1.0");
+		// a discount of 0 is allowed (section 17.1): the utility of a state is
+		// then its reward
+		if (gamma > 1.0 || gamma < 0.0) {
+			throw new IllegalArgumentException("Gamma must be >= 0 and <= 1.0");
 		}
 		this.k = k;
 		this.gamma = gamma;
