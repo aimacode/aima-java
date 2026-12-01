@@ -69,7 +69,8 @@ public class ImageProcessing {
 		double width = max - min;
 		double[] result = new double[array.length];
 		for (int i = 0; i < array.length; i++) {
-			result[i] = (array[i] - min) * (rangeMax - rangeMin) / width + rangeMin;
+			// a constant array, of width zero, goes to the bottom of the range
+			result[i] = width == 0 ? rangeMin : (array[i] - min) * (rangeMax - rangeMin) / width + rangeMin;
 		}
 		return result;
 	}
