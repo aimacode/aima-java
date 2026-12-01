@@ -7,7 +7,9 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.Test;
 
@@ -22,8 +24,10 @@ import aima.core.probability.bayes.exact.EnumerationAsk;
 import aima.core.probability.example.DynamicBayesNetExampleFactory;
 import aima.core.probability.example.ExampleRV;
 import aima.core.probability.example.HMMExampleFactory;
+import aima.core.probability.hmm.HiddenMarkovModel;
 import aima.core.probability.hmm.exact.HMMForwardBackward;
 import aima.core.probability.hmm.exact.Viterbi;
+import aima.core.probability.hmm.impl.HMM;
 import aima.core.probability.kalman.KalmanFilter;
 import aima.core.probability.proposition.AssignmentProposition;
 import aima.core.probability.util.ProbabilityTable;
@@ -60,6 +64,21 @@ public class TemporalModelsTest {
 		assertArrayEquals(new double[] { 0.8182, 0.1964, 0.0275, 0.0154, 0.0042 }, p, 1e-4);
 
 		assertTrue(viterbi.mostLikelySequence(umbrellas()).isEmpty());
+	}
+
+	@Test
+	public void testViterbiBreaksTiesTowardTheFirstState() {
+		// an umbrella says nothing and the weather is as likely to change as
+		// not: every path ties, and each step takes the first value, rain
+		Map<Object, Matrix> sensor = new HashMap<>();
+		sensor.put(Boolean.TRUE, m(new double[] { 0.5, 0 }, new double[] { 0, 0.5 }));
+		sensor.put(Boolean.FALSE, m(new double[] { 0.5, 0 }, new double[] { 0, 0.5 }));
+		HiddenMarkovModel flat = new HMM(ExampleRV.RAIN_t_RV, m(new double[] { 0.5, 0.5 }, new double[] { 0.5, 0.5 }), sensor,
+				new Matrix(new double[] { 0.5, 0.5 }, 2));
+		double[] p = new double[3];
+		assertEquals(Arrays.<Object>asList(true, true, true),
+				new Viterbi(flat).mostLikelySequence(umbrellas(true, false, true), p));
+		assertArrayEquals(new double[] { 0.5, 0.125, 0.03125 }, p, 1e-12);
 	}
 
 	@Test
