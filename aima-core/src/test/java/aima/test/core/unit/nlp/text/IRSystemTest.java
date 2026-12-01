@@ -67,4 +67,12 @@ public class IRSystemTest {
 		// a query made only of stopwords matches nothing
 		assertTrue(ir.query("the a").isEmpty());
 	}
+	@Test
+	public void testNoResultsAskedFor() {
+		IRSystem ir = new IRSystem("");
+		ir.indexDocument("Learning\nlearning from examples", "a");
+		ir.indexDocument("Search\nsearch for a goal", "b");
+		assertEquals(1, ir.query("learning", 10).size());
+		assertTrue(ir.query("learning", 0).isEmpty());
+	}
 }

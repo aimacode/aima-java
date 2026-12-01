@@ -136,4 +136,36 @@ public class ContextFreeGrammarTest {
 		assertEquals(0.5 * 0.5 * 0.5, P[VP][2][1], 1e-6);
 		assertEquals(0.12 * 0.125, P[S][0][3], 1e-6);
 	}
+	// edge cases
+
+	@Test
+	public void testUnknownCategoriesAndWords() {
+		Grammar grammar = GrammarExamples.E0();
+		assertTrue(grammar.rewritesFor("Gerund").isEmpty());
+		assertTrue(grammar.categoriesOf("unicorn").isEmpty());
+		assertFalse(grammar.isa("unicorn", "Noun"));
+		// a symbol with no rule and no words is generated as it is
+		assertEquals("Gerund", grammar.generateRandom("Gerund", new Random(0)));
+		ProbGrammar prob = GrammarExamples.E_Prob();
+		assertTrue(prob.rewritesFor("Gerund").isEmpty());
+		assertTrue(prob.categoriesOf("unicorn").isEmpty());
+		Pair<String, Double> s = prob.generateRandom("Gerund", new Random(0));
+		assertEquals("Gerund", s.getFirst());
+		assertEquals(1.0, s.getSecond(), 0.0);
+	}
+
+	@Test
+	public void testRulesOfProbabilityZeroAndOne() {
+		// the alternative of probability 0 is never generated, and the
+		// sentence of the rules of probability 1 has probability 1
+		ProbGrammar grammar = new ProbGrammar("Certain",
+				ProbGrammar.probRules("S", "Pronoun Verb [1.0]", "Verb", "Never [0.0] | Always [1.0]"),
+				ProbGrammar.probLexicon("Pronoun", "i [1.0]", "Never", "die [1.0]", "Always", "live [1.0]"));
+		Random random = new Random(1);
+		for (int i = 0; i < 50; i++) {
+			Pair<String, Double> sentence = grammar.generateRandom(random);
+			assertEquals("i live", sentence.getFirst());
+			assertEquals(1.0, sentence.getSecond(), 0.0);
+		}
+	}
 }
