@@ -128,4 +128,13 @@ public class AngelicSearchTest {
         Assert.assertNull(new AngelicSearchAlgorithm().angelicSearch(keepTheCashProblem(),
                 Arrays.asList(drive, shuttle, shuttle)));
     }
+    @Test
+    public void angelicSearchWhenTheGoalHoldsAtTheStart() {
+        // REACH+ of the empty plan is the initial state, a goal state, and the
+        // empty plan is primitive
+        PlanningProblem problem = new PlanningProblem(new State("At(Home)^Have(Cash)"), Utils.parse("Have(Cash)"),
+                taxi, drive, shuttle);
+        Assert.assertEquals(Collections.emptyList(),
+                new AngelicSearchAlgorithm().angelicSearch(problem, new ArrayList<>()));
+    }
 }

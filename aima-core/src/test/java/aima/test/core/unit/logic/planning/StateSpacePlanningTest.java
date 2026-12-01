@@ -251,4 +251,47 @@ public class StateSpacePlanningTest {
         Assert.assertFalse(new AStarSearch<>(new GraphSearch<>(), search.getHeuristicFunction()).findActions(search)
                 .isPresent());
     }
+    // the standard problems with a goal that holds at the start, and with one
+    // that no action achieves (a static fluent of the wrong object)
+    private static final String[][] STANDARD_GOALS = {
+            { "air cargo", "At(C1,SFO)^Plane(P1)", "Plane(C1)" },
+            { "spare tire", "At(Flat,Axle)", "Tire(Axle)" },
+            { "three-block tower", "On(C,A)^Clear(B)", "Block(Table)" },
+            { "blocks world", "On(A,Table)^Clear(C)", "Block(Table)" } };
+
+    private static PlanningProblem standardProblem(int i, String goal) {
+        PlanningProblem p = i == 0 ? PlanningProblemFactory.airCargoTransportProblem()
+                : i == 1 ? PlanningProblemFactory.spareTireProblem()
+                : i == 2 ? PlanningProblemFactory.threeBlockTowerProblem()
+                : PlanningProblemFactory.blocksWorldProblem("On(A,Table)^On(B,A)^On(C,Table)^Clear(B)^Clear(C)",
+                "On(A,B)", "A", "B", "C");
+        return new PlanningProblem(p.getInitialState(), Utils.parse(goal), p.getActionSchemas());
+    }
+
+    @Test
+    public void standardProblemsWithTheGoalAtTheStart() {
+        for (int i = 0; i < STANDARD_GOALS.length; i++) {
+            PlanningProblem problem = standardProblem(i, STANDARD_GOALS[i][1]);
+            Assert.assertTrue(STANDARD_GOALS[i][0], forwardPlan(problem).isEmpty());
+            Assert.assertTrue(STANDARD_GOALS[i][0], backwardPlan(problem).isEmpty());
+            // the planning graph needs no level to reach the goal
+            Assert.assertEquals(0.0, MaxLevelHeuristic.maxLevel(MaxLevelHeuristic.literalLevels(
+                    problem.getClosedWorldLiterals(problem.getInitialState()), problem.getReachableActions()),
+                    problem.getGoal()), 0);
+        }
+    }
+
+    @Test
+    public void standardProblemsWithAnUnreachableGoal() {
+        for (int i = 0; i < STANDARD_GOALS.length; i++) {
+            PlanningProblem problem = standardProblem(i, STANDARD_GOALS[i][2]);
+            ForwardStateSpaceSearchProblem forward = new ForwardStateSpaceSearchProblem(problem);
+            Assert.assertFalse(STANDARD_GOALS[i][0], new AStarSearch<>(new GraphSearch<>(),
+                    forward.getHeuristicFunction()).findActions(forward).isPresent());
+            BackwardStateSpaceSearchProblem backward = new BackwardStateSpaceSearchProblem(problem);
+            Assert.assertFalse(STANDARD_GOALS[i][0], new AStarSearch<>(new GraphSearch<>(),
+                    backward.getHeuristicFunction()).findActions(backward).isPresent());
+            Assert.assertNull(STANDARD_GOALS[i][0], new Linearize(problem).execute());
+        }
+    }
 }
