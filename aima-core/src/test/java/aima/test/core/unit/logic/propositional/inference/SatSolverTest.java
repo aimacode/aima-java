@@ -366,4 +366,41 @@ public class SatSolverTest {
 			Assert.assertTrue(m.isTrue(a));
 		}
 	}
+	@Test
+	public void testEveryBranchingHeuristicOnNoClausesAndOnASingleVariable() {
+		PropositionSymbol a = new PropositionSymbol("A");
+		for (BranchingHeuristic heuristic : BranchingHeuristics.all()) {
+			for (DPLL dpll : new DPLL[] { new DPLL(heuristic), new OptimizedDPLL(heuristic) }) {
+				Model empty = dpll.solve(new java.util.LinkedHashSet<Clause>());
+				Assert.assertNotNull(heuristic.toString(), empty);
+				Assert.assertTrue(heuristic.toString(), empty.getAssignedSymbols().isEmpty());
+				Model m = dpll.solve(cnf("A | A"));
+				Assert.assertTrue(heuristic.toString(), m.isTrue(a));
+				m = dpll.solve(cnf("~A"));
+				Assert.assertTrue(heuristic.toString(), m.isFalse(a));
+			}
+			// with a single symbol left, that symbol is chosen
+			Assert.assertEquals(heuristic.toString(), a,
+					heuristic.choose(symbols("A"), new ArrayList<>(cnf("A | ~A | A"))).getFirst());
+		}
+	}
+
+	@Test
+	public void testMapColoringOfASingleRegionAndOfNoRegions() {
+		// a region without neighbors gets exactly one of the colors
+		Set<Clause> single = MapColoringSAT.create(Arrays.asList("R", "G", "B"), "T: ");
+		Model model = new CDCL().solve(single);
+		Assert.assertNotNull(model);
+		int colors = 0;
+		for (String c : new String[] { "R", "G", "B" })
+			if (model.isTrue(new PropositionSymbol("T_" + c)))
+				colors++;
+		Assert.assertEquals(1, colors);
+		// without regions there is nothing to color: no clauses
+		Set<Clause> none = MapColoringSAT.create(Arrays.asList("R", "G", "B"), "");
+		Assert.assertTrue(none.isEmpty());
+		Assert.assertNotNull(new DPLL().solve(none));
+		// and without colors a region cannot be colored
+		Assert.assertNull(new DPLL().solve(MapColoringSAT.create(new ArrayList<>(), "T: ")));
+	}
 }
