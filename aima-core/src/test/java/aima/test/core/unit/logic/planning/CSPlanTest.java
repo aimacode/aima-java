@@ -14,6 +14,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import aima.core.logic.planning.State;
+import aima.core.logic.planning.Utils;
 
 /**
  * Ported from test_CSPlan of aima-python's tests/test_planning.py.
@@ -83,5 +85,16 @@ public class CSPlanTest {
         List<ActionSchema> plan = CSPlan.csPlan(problem, 6);
         assertSolves(problem, plan);
         Assert.assertEquals(6, plan.size());
+    }
+
+    // edge cases
+
+    @Test
+    public void emptyPlanWhenTheGoalHoldsAtTheStart() {
+        PlanningProblem problem = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+        List<ActionSchema> plan = CSPlan.csPlan(problem, 0);
+        Assert.assertNotNull(plan);
+        Assert.assertTrue(plan.isEmpty());
     }
 }
