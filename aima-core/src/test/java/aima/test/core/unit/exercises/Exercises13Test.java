@@ -345,6 +345,9 @@ public class Exercises13Test {
 		Assert.assertEquals((double) with13 / consistent, pr13, 1e-12);
 		Assert.assertEquals((double) with22 / consistent, pr22, 1e-12);
 		Assert.assertEquals(pr13, cond(joint, vars[i31], breezes), 1e-12);
+		// as in the community answer: 21/76 and 66/76
+		Assert.assertEquals(21.0 / 76, pr13, 1e-12);
+		Assert.assertEquals(66.0 / 76, pr22, 1e-12);
 		// with a fixed number of pits they are not independent
 		Assert.assertTrue(Math.abs(cond(joint, vars[i13], is(vars[i22], true)) - cond(joint, vars[i13])) > 1e-3);
 		// and the answers differ from those of independent pits with prior 0.2: 0.31 and 0.86

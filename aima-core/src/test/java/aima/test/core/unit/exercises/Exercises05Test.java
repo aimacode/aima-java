@@ -354,6 +354,14 @@ public class Exercises05Test {
 		}
 		// on a tree the pursuer catches the evader
 		Assert.assertTrue(minimaxValue(path, path.getInitialState(), "P") > -10);
+		// the map of the figure, a-b-c-d with e and f attached to d: P on b, E on d, the
+		// root is worth -4 and P moves to c, as in the community answer
+		PursuitEvasion figure = new PursuitEvasion(
+				new String[][] { { "a", "b" }, { "b", "c" }, { "c", "d" }, { "d", "e" }, { "d", "f" } }, "b", "d", 10);
+		List<Object> start = figure.getInitialState();
+		Assert.assertEquals(-4.0, minimaxValue(figure, start, "P"), 0.0);
+		Assert.assertEquals("c", MinimaxSearch.createFor(figure).makeDecision(start));
+		Assert.assertEquals("c", AlphaBetaSearch.createFor(figure).makeDecision(start));
 	}
 
 	/**
