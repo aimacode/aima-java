@@ -161,4 +161,19 @@ public class ExpectiminimaxSearchTest {
 		Figure512Game game = new Figure512Game(1, 1, 1, 1, 1, 1, 1, 1);
 		Assert.assertEquals("a1", new ExpectiminimaxSearch<>(game).makeDecision("A"));
 	}
+	@Test
+	public void testChanceOutcomesOfProbabilityZeroAndOne() {
+		// the first outcome is certain: the second, however large its
+		// leaves, counts for nothing, and the game is plain minimax
+		Figure512Game certain = new Figure512Game(2, 5, 1000, 1000, 1, 9, 1000, 1000) {
+			@Override
+			public double getProbability(String state, Integer chance) {
+				return chance == 1 ? 1.0 : 0.0;
+			}
+		};
+		ExpectiminimaxSearch<String, String, String, Integer> search = new ExpectiminimaxSearch<>(certain);
+		Assert.assertEquals(2.0, search.expectiminimax("X1", Figure512Game.MAX), 0.0);
+		Assert.assertEquals(1.0, search.expectiminimax("X2", Figure512Game.MAX), 0.0);
+		Assert.assertEquals("a1", search.makeDecision("A"));
+	}
 }
