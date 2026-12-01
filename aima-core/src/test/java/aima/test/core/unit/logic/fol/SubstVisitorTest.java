@@ -213,4 +213,12 @@ public class SubstVisitorTest {
 		Assert.assertEquals(expectedAfterSubst, afterSubst);
 		Assert.assertEquals(parser.parse("((( King(x))))"), beforeSubst);
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptySubstitutionLeavesTheSentence() {
+		Sentence s = parser.parse("King(x)");
+		Assert.assertEquals(s, sv.subst(new LinkedHashMap<Variable, Term>(), s));
+	}
 }

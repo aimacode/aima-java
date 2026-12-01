@@ -1,10 +1,14 @@
 package aima.test.core.unit.logic.fol.inference;
 
 import org.junit.Ignore;
+import org.junit.Assert;
 import org.junit.Test;
 
 import aima.core.logic.fol.inference.FOLTFMResolution;
 import aima.test.core.unit.logic.fol.CommonFOLInferenceProcedureTests;
+import aima.core.logic.fol.kb.FOLKnowledgeBase;
+import aima.core.logic.fol.kb.FOLKnowledgeBaseFactory;
+import aima.core.logic.fol.domain.DomainFactory;
 
 /**
  * @author Ciaran O'Reilly
@@ -125,5 +129,19 @@ public class FOLTFMResolutionTest extends CommonFOLInferenceProcedureTests {
 	public void testEqualityAndSubstitutionNoAxiomsKBabcdPFFASucceeds() {
 		testEqualityAndSubstitutionNoAxiomsKBabcdPFFASucceeds(
 				new FOLTFMResolution(10 * 1000), true);
+	}
+
+	// edge cases
+
+	@Test
+	public void testQueryThatIsAFact() {
+		FOLKnowledgeBase kb = FOLKnowledgeBaseFactory.createKingsKnowledgeBase(new FOLTFMResolution(10000));
+		Assert.assertTrue(kb.ask("King(John)").isTrue());
+	}
+
+	@Test
+	public void testEmptyKnowledgeBaseProvesNothing() {
+		FOLKnowledgeBase kb = new FOLKnowledgeBase(DomainFactory.kingsDomain(), new FOLTFMResolution(10000));
+		Assert.assertFalse(kb.ask("King(John)").isTrue());
 	}
 }
