@@ -1,5 +1,6 @@
 package aima.core.util;
 
+import java.math.BigInteger;
 import java.util.Iterator;
 
 /**
@@ -7,16 +8,17 @@ import java.util.Iterator;
  * construction makes it easy to loop over objects that provide the
  * java.lang.Iterable interface. However Java does not have generators built
  * into the language. This means that even a simple iterator has a lot of
- * boilerplate code.
+ * boilerplate code. The powers are BigIntegers, so that the generator yields
+ * 2^k for every k, as Powers-Of-2 does, instead of overflowing after 2^30.
  *
  * @author Frederik Andersen
  */
-public class PowersOf2 implements Iterable<Integer> {
+public class PowersOf2 implements Iterable<BigInteger> {
 
     @Override
-    public Iterator<Integer> iterator() {
-        return new Iterator<Integer>() {
-            int i = 1;
+    public Iterator<BigInteger> iterator() {
+        return new Iterator<BigInteger>() {
+            BigInteger i = BigInteger.ONE;
 
             @Override
             public boolean hasNext() {
@@ -24,9 +26,9 @@ public class PowersOf2 implements Iterable<Integer> {
             }
 
             @Override
-            public Integer next() {
-                int old = i;
-                i = 2 * i;
+            public BigInteger next() {
+                BigInteger old = i;
+                i = i.shiftLeft(1);
                 return old;
             }
 
@@ -39,7 +41,7 @@ public class PowersOf2 implements Iterable<Integer> {
 
     public static void main(String[] args) {
         // Example of using the "foreach" construction. This never stops.
-        for (int p : new PowersOf2()) {
+        for (BigInteger p : new PowersOf2()) {
             System.out.println(p);
         }
     }
