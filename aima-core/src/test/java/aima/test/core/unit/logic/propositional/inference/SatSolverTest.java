@@ -336,8 +336,13 @@ public class SatSolverTest {
 	public void testSolversOnTrivialInputs() {
 		List<SATSolver> solvers = Arrays.asList(new DPLL(), new OptimizedDPLL(), new CDCL());
 		for (SATSolver solver : solvers) {
-			// no clause: any model will do
-			Assert.assertNotNull(solver.solve(new java.util.LinkedHashSet<Clause>()));
+			// no clause: satisfiable, and since there is no symbol to assign
+			// the model is the empty one
+			Model empty = solver.solve(new java.util.LinkedHashSet<Clause>());
+			Assert.assertNotNull(empty);
+			Assert.assertTrue(empty.getAssignedSymbols().isEmpty());
+			// the empty clause (a disjunction of no literals) is false
+			Assert.assertNull(solver.solve(new java.util.LinkedHashSet<>(Collections.singletonList(new Clause()))));
 			// a unit clause and its negation
 			PropositionSymbol a = new PropositionSymbol("A");
 			Set<Clause> contradiction = new java.util.LinkedHashSet<>(
