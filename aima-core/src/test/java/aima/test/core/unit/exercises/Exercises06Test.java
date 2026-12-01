@@ -27,6 +27,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -35,6 +36,8 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Supplier;
+import aima.core.search.csp.examples.CrosswordCSP;
+import aima.core.search.csp.solver.ACSolver;
 
 /**
  * Tests for the exercises of chapter 6 (Constraint Satisfaction Problems).
@@ -400,5 +403,280 @@ public class Exercises06Test {
 		CSP<Variable, Integer> mutilated = dominoes(3, 2, new HashSet<>(Arrays.asList(0, 4)));
 		Assert.assertFalse(new FlexibleBacktrackingSolver<Variable, Integer>().set(new ForwardCheckingStrategy<>())
 				.solve(mutilated).isPresent());
+	}
+
+	// ---- parity with the other ports ----
+
+	/** A CSP with the given domains and no constraints yet. */
+	private static <D> CSP<Variable, D> binaryCsp(java.util.Map<String, List<D>> domains) {
+		List<Variable> vars = new ArrayList<>();
+		for (String v : domains.keySet())
+			vars.add(new Variable(v));
+		CSP<Variable, D> csp = new CSP<>(vars);
+		for (Variable v : vars)
+			csp.setDomain(v, new Domain<>(domains.get(v.getName())));
+		return csp;
+	}
+
+	private static <D> void constrain(CSP<Variable, D> csp, String x, String y, java.util.function.BiPredicate<D, D> ok) {
+		csp.addConstraint(new NaryConstraint<>(Arrays.asList(new Variable(x), new Variable(y)),
+				v -> ok.test(v.get(0), v.get(1))));
+	}
+
+	private static <D> Optional<Assignment<Variable, D>> solveFc(CSP<Variable, D> csp) {
+		return new FlexibleBacktrackingSolver<Variable, D>().set(CspHeuristics.mrv())
+				.set(new ForwardCheckingStrategy<>()).solve(csp);
+	}
+
+	// 6-Constraint-Satisfaction-Problems/ex_3
+	@Test
+	public void testCh06Ex03() {
+		// the word level: the variables are the runs, constrained where they cross
+		NaryCSP<String> words = NaryCSPExamples.crossword();
+		Optional<Assignment<Variable, String>> filled = solveFc(words);
+		Assert.assertTrue(filled.isPresent() && filled.get().isSolution(words));
+		// the letter level: the variables are the cells, each run must spell a word
+		CrosswordCSP grid = new CrosswordCSP(CrosswordCSP.CROSSWORD1, CrosswordCSP.WORDS1);
+		Optional<Assignment<Variable, String>> letters = new ACSolver<Variable, String>().solve(grid);
+		Assert.assertTrue(letters.isPresent() && letters.get().isSolution(grid));
+		Assert.assertTrue(grid.getConstraints().size() >= 4);
+	}
+
+	/** Rooms w x h placed by their corner on a W x H plot without overlapping. */
+	private static CSP<Variable, List<Integer>> floorPlan(int width, int height, int[][] rooms) {
+		java.util.Map<String, List<List<Integer>>> domains = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < rooms.length; i++) {
+			List<List<Integer>> corners = new ArrayList<>();
+			for (int x = 0; x <= width - rooms[i][0]; x++)
+				for (int y = 0; y <= height - rooms[i][1]; y++)
+					corners.add(Arrays.asList(x, y));
+			domains.put("R" + i, corners);
+		}
+		CSP<Variable, List<Integer>> csp = binaryCsp(domains);
+		for (int i = 0; i < rooms.length; i++)
+			for (int j = i + 1; j < rooms.length; j++) {
+				int w1 = rooms[i][0], h1 = rooms[i][1], w2 = rooms[j][0], h2 = rooms[j][1];
+				constrain(csp, "R" + i, "R" + j, (p, q) -> p.get(0) + w1 <= q.get(0) || q.get(0) + w2 <= p.get(0)
+						|| p.get(1) + h1 <= q.get(1) || q.get(1) + h2 <= p.get(1));
+			}
+		return csp;
+	}
+
+	/** Classes taught by the given teachers get a (time, room): one class per slot, a teacher one at a time. */
+	private static CSP<Variable, List<Object>> schedule(List<String> teachers, List<Integer> times, List<String> rooms) {
+		List<List<Object>> slots = new ArrayList<>();
+		for (int t : times)
+			for (String r : rooms)
+				slots.add(Arrays.asList(t, r));
+		java.util.Map<String, List<List<Object>>> domains = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < teachers.size(); i++)
+			domains.put("C" + i, slots);
+		CSP<Variable, List<Object>> csp = binaryCsp(domains);
+		for (int i = 0; i < teachers.size(); i++)
+			for (int j = i + 1; j < teachers.size(); j++) {
+				boolean same = teachers.get(i).equals(teachers.get(j));
+				constrain(csp, "C" + i, "C" + j, (a, b) -> !a.equals(b) && (!same || !a.get(0).equals(b.get(0))));
+			}
+		return csp;
+	}
+
+	/** A Hamiltonian tour: position i holds a city, and consecutive positions are joined by a road. */
+	private static CSP<Variable, String> hamiltonian(String[][] roads) {
+		java.util.Map<String, Set<String>> nb = new java.util.TreeMap<>();
+		for (String[] r : roads) {
+			nb.computeIfAbsent(r[0], k -> new HashSet<>()).add(r[1]);
+			nb.computeIfAbsent(r[1], k -> new HashSet<>()).add(r[0]);
+		}
+		List<String> cities = new ArrayList<>(nb.keySet());
+		int n = cities.size();
+		java.util.Map<String, List<String>> domains = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < n; i++)
+			domains.put("P" + i, i == 0 ? Collections.singletonList(cities.get(0)) : cities);
+		CSP<Variable, String> csp = binaryCsp(domains);
+		for (int i = 0; i < n; i++)
+			for (int j = i + 1; j < n; j++) {
+				boolean consecutive = j == i + 1 || (i == 0 && j == n - 1);
+				constrain(csp, "P" + i, "P" + j, (a, b) -> !a.equals(b) && (!consecutive || nb.get(a).contains(b)));
+			}
+		return csp;
+	}
+
+	// 6-Constraint-Satisfaction-Problems/ex_4
+	@Test
+	public void testCh06Ex04() {
+		CSP<Variable, List<Integer>> house = floorPlan(4, 3, new int[][] { { 2, 2 }, { 2, 2 }, { 4, 1 } });
+		Assert.assertTrue(solveFc(house).get().isSolution(house));
+		Assert.assertFalse(solveFc(floorPlan(3, 3, new int[][] { { 2, 2 }, { 2, 2 } })).isPresent());
+		CSP<Variable, List<Object>> week = schedule(Arrays.asList("P1", "P1", "P2", "P2", "P3"), Arrays.asList(9, 10),
+				Arrays.asList("r1", "r2", "r3"));
+		Assert.assertTrue(solveFc(week).get().isSolution(week));
+		// one teacher, three classes and two hours
+		Assert.assertFalse(solveFc(schedule(Arrays.asList("P1", "P1", "P1"), Arrays.asList(9, 10),
+				Arrays.asList("r1", "r2"))).isPresent());
+		CSP<Variable, String> ring = hamiltonian(
+				new String[][] { { "A", "B" }, { "A", "E" }, { "B", "C" }, { "B", "D" }, { "C", "D" }, { "D", "E" } });
+		Assert.assertTrue(solveFc(ring).get().isSolution(ring));
+		Assert.assertFalse(solveFc(hamiltonian(new String[][] { { "A", "B" }, { "A", "C" }, { "A", "D" }, { "B", "C" } }))
+				.isPresent());
+	}
+
+	private static double orientation(double[] p, double[] q, double[] r) {
+		return Math.signum((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+	}
+
+	/** A random planar map: points joined one at a time to their nearest point by a segment crossing no other. */
+	private static List<int[]> randomPlanarMap(int n, Random r) {
+		double[][] p = new double[n][];
+		for (int i = 0; i < n; i++)
+			p[i] = new double[] { r.nextDouble(), r.nextDouble() };
+		List<int[]> edges = new ArrayList<>();
+		while (true) {
+			List<int[]> open = new ArrayList<>();
+			for (int x = 0; x < n; x++) {
+				int best = -1;
+				for (int y = 0; y < n; y++) {
+					if (y == x)
+						continue;
+					boolean ok = true;
+					for (int[] e : edges) {
+						if ((e[0] == x && e[1] == y) || (e[0] == y && e[1] == x)) {
+							ok = false;
+							break;
+						}
+						boolean shared = e[0] == x || e[0] == y || e[1] == x || e[1] == y;
+						if (!shared && orientation(p[e[0]], p[e[1]], p[x]) != orientation(p[e[0]], p[e[1]], p[y])
+								&& orientation(p[x], p[y], p[e[0]]) != orientation(p[x], p[y], p[e[1]])) {
+							ok = false;
+							break;
+						}
+					}
+					if (ok && (best < 0 || Math.hypot(p[x][0] - p[y][0], p[x][1] - p[y][1]) < Math
+							.hypot(p[x][0] - p[best][0], p[x][1] - p[best][1])))
+						best = y;
+				}
+				if (best >= 0)
+					open.add(new int[] { x, best });
+			}
+			if (open.isEmpty())
+				return edges;
+			edges.add(open.get(r.nextInt(open.size())));
+		}
+	}
+
+	private static CSP<Variable, String> coloring(int n, List<int[]> borders, int k) {
+		java.util.Map<String, List<String>> domains = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < n; i++)
+			domains.put("R" + i, COLORS.subList(0, k));
+		CSP<Variable, String> csp = binaryCsp(domains);
+		for (int[] e : borders)
+			constrain(csp, "R" + e[0], "R" + e[1], (a, b) -> !a.equals(b));
+		return csp;
+	}
+
+	// 6-Constraint-Satisfaction-Problems/ex_10
+	@Test
+	public void testCh06Ex10() {
+		Random r = new Random(10);
+		for (int t = 0; t < 4; t++) {
+			List<int[]> borders = randomPlanarMap(10, r);
+			List<java.util.function.Function<CSP<Variable, String>, Optional<Assignment<Variable, String>>>> complete = Arrays
+					.asList(c -> new FlexibleBacktrackingSolver<Variable, String>().solve(c),
+							c -> new FlexibleBacktrackingSolver<Variable, String>().set(new ForwardCheckingStrategy<>())
+									.solve(c),
+							c -> new FlexibleBacktrackingSolver<Variable, String>().set(new AC3Strategy<>()).solve(c));
+			CSP<Variable, String> four = coloring(10, borders, 4);
+			Optional<Assignment<Variable, String>> local = new MinConflictsSolver<Variable, String>(10000).solve(four);
+			Assert.assertTrue(local.isPresent() && local.get().isSolution(four));
+			Set<Boolean> threeColorable = new HashSet<>();
+			for (java.util.function.Function<CSP<Variable, String>, Optional<Assignment<Variable, String>>> s : complete) {
+				Optional<Assignment<Variable, String>> a = s.apply(four);
+				Assert.assertTrue(a.isPresent() && a.get().isSolution(four));
+				threeColorable.add(s.apply(coloring(10, borders, 3)).isPresent());
+			}
+			Assert.assertEquals(1, threeColorable.size());
+		}
+	}
+
+	/** Whether the graph is a forest once the removed vertices are taken away. */
+	private static boolean isForest(List<String> vertices, List<String[]> edges, Set<String> removed) {
+		java.util.Map<String, String> parent = new java.util.HashMap<>();
+		for (String v : vertices)
+			parent.put(v, v);
+		java.util.function.UnaryOperator<String> find = new java.util.function.UnaryOperator<String>() {
+			public String apply(String v) {
+				while (!parent.get(v).equals(v))
+					v = parent.get(v);
+				return v;
+			}
+		};
+		Set<Set<String>> seen = new HashSet<>();
+		for (String[] e : edges) {
+			if (removed.contains(e[0]) || removed.contains(e[1]) || !seen.add(new HashSet<>(Arrays.asList(e))))
+				continue;
+			String a = find.apply(e[0]), b = find.apply(e[1]);
+			if (a.equals(b))
+				return false;
+			parent.put(a, b);
+		}
+		return true;
+	}
+
+	/** A minimal cycle cutset: the subsets of the vertices by increasing size. */
+	private static Set<String> cycleCutset(List<String> vertices, List<String[]> edges) {
+		int n = vertices.size();
+		for (int k = 0; k <= n; k++)
+			for (int mask = 0; mask < 1 << n; mask++) {
+				if (Integer.bitCount(mask) != k)
+					continue;
+				Set<String> s = new HashSet<>();
+				for (int i = 0; i < n; i++)
+					if ((mask >> i & 1) == 1)
+						s.add(vertices.get(i));
+				if (isForest(vertices, edges, s))
+					return s;
+			}
+		return new HashSet<>(vertices);
+	}
+
+	private static List<String[]> edges(String... pairs) {
+		List<String[]> result = new ArrayList<>();
+		for (String p : pairs)
+			result.add(p.split("-"));
+		return result;
+	}
+
+	// 6-Constraint-Satisfaction-Problems/ex_19
+	@Test
+	public void testCh06Ex19() {
+		List<String[]> australia = edges("SA-WA", "SA-NT", "SA-Q", "SA-NSW", "SA-V", "WA-NT", "NT-Q", "Q-NSW", "NSW-V");
+		List<List<String[]>> graphs = Arrays.asList(australia, edges("A-B", "B-C", "C-D", "D-E", "E-A"),
+				edges("A-B", "A-C", "A-D", "B-C", "B-D", "C-D"), edges("A-B", "A-C", "B-C", "C-D", "C-E", "D-E"),
+				edges("A-B", "B-C"));
+		// Australia: SA; the 5-cycle: one vertex; K4: two; two triangles sharing C: C; a path: none
+		int[] minima = { 1, 1, 2, 1, 0 };
+		for (int g = 0; g < graphs.size(); g++) {
+			List<String> vertices = new ArrayList<>();
+			for (String[] e : graphs.get(g))
+				for (String v : e)
+					if (!vertices.contains(v))
+						vertices.add(v);
+			Set<String> cut = cycleCutset(vertices, graphs.get(g));
+			Assert.assertTrue(isForest(vertices, graphs.get(g), cut));
+			Assert.assertEquals(minima[g], cut.size());
+		}
+		List<String> regions = Arrays.asList("SA", "WA", "NT", "Q", "NSW", "V", "T");
+		Assert.assertEquals(Collections.singleton("SA"), cycleCutset(regions, australia));
+		// SA red: the rest, a forest without red, is colored by the tree solver (one tree at a time)
+		for (List<String> tree : Arrays.asList(Arrays.asList("WA", "NT", "Q", "NSW", "V"), Arrays.asList("T"))) {
+			java.util.Map<String, List<String>> domains = new java.util.LinkedHashMap<>();
+			for (String v : tree)
+				domains.put(v, Arrays.asList("green", "blue"));
+			CSP<Variable, String> rest = binaryCsp(domains);
+			for (String[] e : australia)
+				if (tree.contains(e[0]) && tree.contains(e[1]))
+					constrain(rest, e[0], e[1], (a, b) -> !a.equals(b));
+			Optional<Assignment<Variable, String>> colored = new TreeCspSolver<Variable, String>().solve(rest);
+			Assert.assertTrue(colored.isPresent() && colored.get().isSolution(rest));
+		}
 	}
 }
