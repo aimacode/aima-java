@@ -59,6 +59,18 @@ public class CSPlanTest {
     @Test
     public void tooShortAPlanIsNotFound() {
         Assert.assertNull(CSPlan.csPlan(PlanningProblemFactory.haveCakeAndEatCakeTooProblem(), 1));
+        // with length 0 only the empty plan is tried, and the goal does not hold
+        Assert.assertNull(CSPlan.csPlan(PlanningProblemFactory.haveCakeAndEatCakeTooProblem(), 0));
+    }
+
+    @Test
+    public void theEmptyPlanIsTheShortestWhenTheGoalHolds() {
+        // a longer bound does not give a longer plan when no action is needed
+        PlanningProblem problem = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+        List<ActionSchema> plan = CSPlan.csPlan(problem, 3);
+        Assert.assertNotNull(plan);
+        Assert.assertTrue(plan.isEmpty());
     }
 
     @Test

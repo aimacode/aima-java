@@ -323,6 +323,19 @@ public class SatSolverTest {
 		}
 	}
 
+	@Test
+	public void testSATPlanWithTheGoalAtTheStartAndNoSteps() {
+		Map<String, Map<String, String>> transition = new LinkedHashMap<>();
+		transition.put("A", moves("Left", "A", "Right", "B"));
+		transition.put("B", moves("Left", "A", "Right", "C"));
+		transition.put("C", moves("Left", "B", "Right", "C"));
+		// 'for t = 0 to T_max' tries t = 0 even with T_max = 0, where a goal
+		// that holds at the start gives the empty plan, distinct from failure
+		Assert.assertEquals(Collections.emptyList(), SATPlan.satPlan("A", transition, "A", 0, new CDCL()));
+		Assert.assertEquals(Collections.emptyList(), SATPlan.satPlan("A", transition, "A", 2, new CDCL()));
+		Assert.assertNull(SATPlan.satPlan("A", transition, "B", 0, new CDCL()));
+	}
+
 	private static Map<String, String> moves(String... actionsAndStates) {
 		Map<String, String> result = new LinkedHashMap<>();
 		for (int i = 0; i < actionsAndStates.length; i += 2)
