@@ -43,6 +43,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
+import aima.core.environment.tsp.TravelingSalesmanProblem;
 
 /**
  * Tests for the exercises of chapter 3 (Solving Problems by Searching).
@@ -667,6 +668,438 @@ public class Exercises03Test {
 			// the dominating heuristic never expands more nodes
 			Assert.assertTrue(manhattan.getMetrics().getInt("nodesExpanded")
 					<= misplaced.getMetrics().getInt("nodesExpanded"));
+		}
+	}
+
+	// ---- parity with the other ports ----
+
+	/** The rewriting puzzle: AC -> E, AB -> BC, BB -> E, BC -> AB, and E x -> x. */
+	private static Problem<String, List<Object>> rewriting(String start) {
+		String[][] rules = { { "AC", "E" }, { "AB", "BC" }, { "BB", "E" }, { "BC", "AB" } };
+		return new GeneralProblem<>(start, s -> {
+			List<List<Object>> acts = new ArrayList<>();
+			for (String[] r : rules)
+				for (int i = s.indexOf(r[0]); i >= 0; i = s.indexOf(r[0], i + 1))
+					acts.add(Arrays.asList(i, r[0], r[1]));
+			for (int i = 0; i + 1 < s.length(); i++)
+				if (s.charAt(i) == 'E')
+					acts.add(Arrays.asList(i, s.substring(i, i + 2), s.substring(i + 1, i + 2)));
+			return acts;
+		}, (s, a) -> s.substring(0, (Integer) a.get(0)) + a.get(2)
+				+ s.substring((Integer) a.get(0) + ((String) a.get(1)).length()), Predicate.isEqual("E"));
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_2
+	@Test
+	public void testCh03Ex02() {
+		Problem<String, List<Object>> p = rewriting("ABBC");
+		List<List<Object>> plan = new BreadthFirstSearch<String, List<Object>>().findActions(p).get();
+		Assert.assertEquals(3, plan.size());
+		String s = p.getInitialState();
+		for (List<Object> a : plan) {
+			Assert.assertTrue(p.getActions(s).contains(a));
+			s = p.getResult(s, a);
+		}
+		Assert.assertEquals("E", s);
+		// no rule removes the leading A of ABABAECCEC: E is never reached
+		Assert.assertFalse(new BreadthFirstSearch<String, List<Object>>().findActions(rewriting("ABABAECCEC")).isPresent());
+	}
+
+	private static final int[][] COMPASS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+	private static final String[] MAZE = { "#########", "#.......#", "#.#####.#", "#.#...#.#", "#.#.#.#..",
+			"#...#...#", "#########" };
+
+	private static boolean open(int x, int y) {
+		return y >= 0 && y < MAZE.length && x >= 0 && x < MAZE[y].length() && MAZE[y].charAt(x) == '.';
+	}
+
+	private static List<Integer> openDirections(List<Integer> c) {
+		List<Integer> ds = new ArrayList<>();
+		for (int d = 0; d < 4; d++)
+			if (open(c.get(0) + COMPASS[d][0], c.get(1) + COMPASS[d][1]))
+				ds.add(d);
+		return ds;
+	}
+
+	private static boolean isTurningPoint(List<Integer> c, List<Integer> start, List<Integer> exit) {
+		List<Integer> ds = openDirections(c);
+		return c.equals(start) || c.equals(exit) || !(ds.equals(Arrays.asList(0, 2)) || ds.equals(Arrays.asList(1, 3)));
+	}
+
+	/** The cell at the end of the corridor from c in direction d, and its length. */
+	private static List<Integer> corridor(List<Integer> c, int d, List<Integer> start, List<Integer> exit) {
+		int x = c.get(0), y = c.get(1), len = 0;
+		do {
+			x += COMPASS[d][0];
+			y += COMPASS[d][1];
+			len++;
+		} while (!isTurningPoint(Arrays.asList(x, y), start, exit));
+		return Arrays.asList(x, y, len);
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_3
+	@Test
+	public void testCh03Ex03() {
+		List<Integer> start = Arrays.asList(3, 3), exit = Arrays.asList(8, 4);
+		Problem<List<Integer>, Integer> cells = new GeneralProblem<>(start, Exercises03Test::openDirections,
+				(c, d) -> Arrays.asList(c.get(0) + COMPASS[d][0], c.get(1) + COMPASS[d][1]), Predicate.isEqual(exit));
+		Problem<List<Integer>, List<Integer>> points = new GeneralProblem<>(start, c -> {
+			List<List<Integer>> acts = new ArrayList<>();
+			for (int d : openDirections(c))
+				acts.add(corridor(c, d, start, exit));
+			return acts;
+		}, (c, a) -> a.subList(0, 2), Predicate.isEqual(exit), (c, a, t) -> a.get(2));
+		double full = solve(cells, new UniformCostSearch<>());
+		Assert.assertEquals(8.0, full, EPS);
+		Assert.assertEquals(full, solve(points, new UniformCostSearch<>()), EPS);
+		int free = 0, turning = 0;
+		for (int y = 0; y < MAZE.length; y++)
+			for (int x = 0; x < MAZE[y].length(); x++)
+				if (open(x, y)) {
+					free++;
+					if (isTurningPoint(Arrays.asList(x, y), start, exit))
+						turning++;
+				}
+		Assert.assertTrue(turning < free);
+	}
+
+	private static int[] neighbours(int i) {
+		return Arrays.stream(new int[] { i - 3, i + 3, i % 3 > 0 ? i - 1 : -1, i % 3 < 2 ? i + 1 : -1 })
+				.filter(j -> j >= 0 && j < 9).toArray();
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_4
+	@Test
+	public void testCh03Ex04() {
+		// color the nine sub-squares one at a time, R or B: the states are the partial colorings
+		ArrayDeque<String> frontier = new ArrayDeque<>(Collections.singleton(""));
+		int states = 0;
+		List<String> solutions = new ArrayList<>();
+		while (!frontier.isEmpty()) {
+			String s = frontier.pop();
+			states++;
+			if (s.length() == 9) {
+				boolean ok = true;
+				for (int i = 0; i < 9; i++)
+					for (int j : neighbours(i))
+						ok &= s.charAt(i) != s.charAt(j);
+				if (ok)
+					solutions.add(s);
+			} else {
+				frontier.push(s + "B");
+				frontier.push(s + "R");
+			}
+		}
+		Assert.assertEquals(1023, states);
+		Collections.sort(solutions);
+		Assert.assertEquals(Arrays.asList("BRBRBRBRB", "RBRBRBRBR"), solutions);
+	}
+
+	/** Two friends move at the same time to neighbouring cities until they meet; a step costs the longer road. */
+	private static Problem<List<String>, List<String>> meeting(Map map, String i, String j) {
+		return new GeneralProblem<>(Arrays.asList(i, j), s -> {
+			List<List<String>> acts = new ArrayList<>();
+			for (String a : map.getPossibleNextLocations(s.get(0)))
+				for (String b : map.getPossibleNextLocations(s.get(1)))
+					acts.add(Arrays.asList(a, b));
+			return acts;
+		}, (s, a) -> a, s -> s.get(0).equals(s.get(1)),
+				(s, a, t) -> Math.max(map.getDistance(s.get(0), t.get(0)), map.getDistance(s.get(1), t.get(1))));
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_5
+	@Test
+	public void testCh03Ex05() {
+		Map map = new SimplifiedRoadMapOfRomania();
+		String[][] pairs = { { SimplifiedRoadMapOfRomania.ARAD, SimplifiedRoadMapOfRomania.BUCHAREST },
+				{ SimplifiedRoadMapOfRomania.ORADEA, SimplifiedRoadMapOfRomania.EFORIE },
+				{ SimplifiedRoadMapOfRomania.TIMISOARA, SimplifiedRoadMapOfRomania.NEAMT } };
+		for (String[] ij : pairs) {
+			Problem<List<String>, List<String>> p = meeting(map, ij[0], ij[1]);
+			double astar = solve(p, new AStarSearch<>(new GraphSearch<>(),
+					n -> MapFunctions.getSLD(n.getState().get(0), n.getState().get(1), map) / 2));
+			Assert.assertEquals(solve(p, new UniformCostSearch<>()), astar, EPS);
+		}
+		// twice the distance overestimates the cost of meeting from some start
+		String[][] close = { { SimplifiedRoadMapOfRomania.ARAD, SimplifiedRoadMapOfRomania.ORADEA },
+				{ SimplifiedRoadMapOfRomania.ARAD, SimplifiedRoadMapOfRomania.ZERIND },
+				{ SimplifiedRoadMapOfRomania.PITESTI, SimplifiedRoadMapOfRomania.BUCHAREST },
+				{ SimplifiedRoadMapOfRomania.SIBIU, SimplifiedRoadMapOfRomania.RIMNICU_VILCEA },
+				{ SimplifiedRoadMapOfRomania.URZICENI, SimplifiedRoadMapOfRomania.HIRSOVA } };
+		boolean overestimates = false;
+		for (String[] ij : close)
+			overestimates |= 2 * MapFunctions.getSLD(ij[0], ij[1], map) > solve(meeting(map, ij[0], ij[1]),
+					new UniformCostSearch<>());
+		Assert.assertTrue(overestimates);
+	}
+
+	private static double cross(double[] o, double[] a, double[] b) {
+		return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+	}
+
+	private static double[] pt(List<Integer> p) {
+		return new double[] { p.get(0), p.get(1) };
+	}
+
+	private static boolean insidePolygon(double[] point, int[][] polygon) {
+		for (int i = 0; i < polygon.length; i++) {
+			int[] a = polygon[i], b = polygon[(i + 1) % polygon.length];
+			if (cross(new double[] { a[0], a[1] }, new double[] { b[0], b[1] }, point) <= 0)
+				return false;
+		}
+		return true;
+	}
+
+	private static boolean properCross(double[] p, double[] q, double[] r, double[] s) {
+		return cross(p, q, r) * cross(p, q, s) < 0 && cross(r, s, p) * cross(r, s, q) < 0;
+	}
+
+	private static boolean visible(List<Integer> a, List<Integer> b, int[][][] polygons) {
+		double[] middle = { (a.get(0) + b.get(0)) / 2.0, (a.get(1) + b.get(1)) / 2.0 };
+		for (int[][] polygon : polygons) {
+			if (insidePolygon(middle, polygon))
+				return false;
+			for (int i = 0; i < polygon.length; i++) {
+				int[] r = polygon[i], s = polygon[(i + 1) % polygon.length];
+				if (properCross(pt(a), pt(b), new double[] { r[0], r[1] }, new double[] { s[0], s[1] }))
+					return false;
+			}
+		}
+		return true;
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_9
+	@Test
+	public void testCh03Ex09() {
+		// convex polygons, counterclockwise
+		int[][][] polygons = { { { 2, 1 }, { 5, 1 }, { 5, 4 }, { 2, 4 } }, { { 6, 3 }, { 9, 2 }, { 8, 6 } },
+				{ { 3, 6 }, { 6, 7 }, { 4, 9 } } };
+		List<Integer> start = Arrays.asList(0, 0), goal = Arrays.asList(10, 8);
+		List<List<Integer>> vertices = new ArrayList<>(Arrays.asList(start, goal));
+		for (int[][] polygon : polygons)
+			for (int[] v : polygon)
+				vertices.add(Arrays.asList(v[0], v[1]));
+		Assert.assertTrue(insidePolygon(new double[] { 3, 2 }, polygons[0]));
+		Problem<List<Integer>, List<Integer>> p = new GeneralProblem<>(start, v -> {
+			List<List<Integer>> acts = new ArrayList<>();
+			for (List<Integer> w : vertices)
+				if (!w.equals(v) && visible(v, w, polygons))
+					acts.add(w);
+			return acts;
+		}, (v, w) -> w, Predicate.isEqual(goal), (v, a, w) -> Math.hypot(v.get(0) - w.get(0), v.get(1) - w.get(1)));
+		AStarSearch<List<Integer>, List<Integer>> astar = new AStarSearch<>(new GraphSearch<>(),
+				n -> Math.hypot(n.getState().get(0) - 10, n.getState().get(1) - 8));
+		List<List<Integer>> plan = astar.findActions(p).get();
+		double cost = cost(p, plan);
+		Assert.assertEquals(solve(p, new UniformCostSearch<>()), cost, EPS);
+		// the straight line is blocked, so the path bends
+		Assert.assertTrue(cost > Math.hypot(10, 8) + EPS);
+		List<Integer> v = start;
+		for (List<Integer> w : plan) {
+			Assert.assertTrue(visible(v, w, polygons));
+			v = w;
+		}
+	}
+
+	/** Iterative deepening on one array, moving the blank and back: the length of the solution. */
+	private static int inPlaceIterativeDeepening(int[] tiles) {
+		int[] s = tiles.clone();
+		for (int limit = 0;; limit++) {
+			int r = inPlaceDls(s, limit);
+			if (r >= 0)
+				return r;
+		}
+	}
+
+	private static int inPlaceDls(int[] s, int limit) {
+		if (Arrays.equals(s, EightPuzzleFunctions.GOAL_STATE.getState()))
+			return 0;
+		if (limit == 0)
+			return -1;
+		int b = indexOf(s, 0);
+		for (int m : new int[] { -3, 3, -1, 1 }) {
+			boolean legal = (m == -3 && b >= 3) || (m == 3 && b < 6) || (m == -1 && b % 3 != 0)
+					|| (m == 1 && b % 3 != 2);
+			if (!legal)
+				continue;
+			s[b] = s[b + m];
+			s[b + m] = 0;
+			int r = inPlaceDls(s, limit - 1);
+			s[b + m] = s[b];
+			s[b] = 0;
+			if (r >= 0)
+				return r + 1;
+		}
+		return -1;
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_20
+	@Test
+	public void testCh03Ex20() {
+		for (long seed = 20; seed < 24; seed++) {
+			EightPuzzleBoard board = scrambled(seed, 8);
+			int copies = new IterativeDeepeningSearch<EightPuzzleBoard, Action>().findActions(eightPuzzle(board)).get()
+					.size();
+			Assert.assertEquals(copies, inPlaceIterativeDeepening(board.getState()));
+			Assert.assertEquals(goalDistances().get(key(board.getState())).intValue(), copies);
+		}
+	}
+
+	/** The 3 x 3 vacuum world: the agent's square (x, y) and the dirty squares; y = 0 is the top row. */
+	private static Problem<List<Object>, String> vacuumGrid(int x0, int y0, Set<List<Integer>> dirt) {
+		String[] moves = { "Left", "Right", "Up", "Down" };
+		int[][] delta = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+		return new GeneralProblem<>(Arrays.asList(x0, y0, dirt), s -> {
+			List<String> acts = new ArrayList<>();
+			int x = (Integer) s.get(0), y = (Integer) s.get(1);
+			if (((Set<?>) s.get(2)).contains(Arrays.asList(x, y)))
+				acts.add("Suck");
+			for (int k = 0; k < 4; k++)
+				if (x + delta[k][0] >= 0 && x + delta[k][0] < 3 && y + delta[k][1] >= 0 && y + delta[k][1] < 3)
+					acts.add(moves[k]);
+			return acts;
+		}, (s, a) -> {
+			int x = (Integer) s.get(0), y = (Integer) s.get(1);
+			@SuppressWarnings("unchecked")
+			Set<List<Integer>> d = new HashSet<>((Set<List<Integer>>) s.get(2));
+			if (a.equals("Suck")) {
+				d.remove(Arrays.asList(x, y));
+				return Arrays.asList(x, y, d);
+			}
+			int k = Arrays.asList(moves).indexOf(a);
+			return Arrays.asList(x + delta[k][0], y + delta[k][1], d);
+		}, s -> ((Set<?>) s.get(2)).isEmpty());
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_24
+	@Test
+	public void testCh03Ex24() {
+		Set<List<Integer>> topRow = new HashSet<>(Arrays.asList(Arrays.asList(0, 0), Arrays.asList(1, 0), Arrays.asList(2, 0)));
+		Problem<List<Object>, String> p = vacuumGrid(1, 1, topRow);
+		Assert.assertEquals(7.0, solve(p, new UniformCostSearch<>()), EPS);
+		AStarSearch<List<Object>, String> astar = new AStarSearch<>(new GraphSearch<>(),
+				n -> ((Set<?>) n.getState().get(2)).size());
+		List<String> plan = astar.findActions(p).get();
+		Assert.assertEquals(7.0, cost(p, plan), EPS);
+		List<Object> s = p.getInitialState();
+		for (String a : plan)
+			s = p.getResult(s, a);
+		Assert.assertTrue(((Set<?>) s.get(2)).isEmpty());
+	}
+
+	/**
+	 * n vehicles on an n x n grid, vehicle i from (i, 0) to (n - 1 - i, n - 1): each stays or moves one square, or
+	 * hops over an adjacent vehicle that stays; no two share a square or swap squares. An action is the list of the
+	 * next positions.
+	 */
+	private static Problem<List<List<Integer>>, List<List<Integer>>> vehicles(int n) {
+		List<List<Integer>> start = new ArrayList<>(), goal = new ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			start.add(Arrays.asList(i, 0));
+			goal.add(Arrays.asList(n - 1 - i, n - 1));
+		}
+		int[][] steps = { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+		return new GeneralProblem<>(start, s -> {
+			List<List<int[]>> options = new ArrayList<>(); // {x, y, jumped vehicle or -1}
+			for (List<Integer> v : s) {
+				List<int[]> opts = new ArrayList<>();
+				for (int[] d : steps) {
+					int x = v.get(0) + d[0], y = v.get(1) + d[1];
+					if (x >= 0 && x < n && y >= 0 && y < n)
+						opts.add(new int[] { x, y, -1 });
+				}
+				for (int k = 1; k < steps.length; k++) {
+					int j = s.indexOf(Arrays.asList(v.get(0) + steps[k][0], v.get(1) + steps[k][1]));
+					int x = v.get(0) + 2 * steps[k][0], y = v.get(1) + 2 * steps[k][1];
+					if (j >= 0 && x >= 0 && x < n && y >= 0 && y < n)
+						opts.add(new int[] { x, y, j });
+				}
+				options.add(opts);
+			}
+			List<List<List<Integer>>> acts = new ArrayList<>();
+			combine(s, options, 0, new ArrayList<>(), acts);
+			return acts;
+		}, (s, a) -> a, Predicate.isEqual(goal));
+	}
+
+	private static void combine(List<List<Integer>> s, List<List<int[]>> options, int i, List<int[]> chosen,
+			List<List<List<Integer>>> out) {
+		if (i == options.size()) {
+			List<List<Integer>> pos = new ArrayList<>();
+			Set<Integer> jumped = new HashSet<>();
+			for (int[] c : chosen) {
+				pos.add(Arrays.asList(c[0], c[1]));
+				if (c[2] >= 0 && !jumped.add(c[2]))
+					return;
+			}
+			if (new HashSet<>(pos).size() != pos.size())
+				return;
+			for (int j : jumped)
+				if (!pos.get(j).equals(s.get(j)))
+					return;
+			for (int a = 0; a < s.size(); a++)
+				for (int b = 0; b < s.size(); b++)
+					if (a != b && pos.get(a).equals(s.get(b)) && pos.get(b).equals(s.get(a)))
+						return;
+			out.add(pos);
+			return;
+		}
+		for (int[] o : options.get(i)) {
+			chosen.add(o);
+			combine(s, options, i + 1, chosen, out);
+			chosen.remove(chosen.size() - 1);
+		}
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_33
+	@Test
+	public void testCh03Ex33() {
+		for (int n = 2; n <= 3; n++) {
+			Problem<List<List<Integer>>, List<List<Integer>>> p = vehicles(n);
+			int size = n;
+			ToDoubleFunction<Node<List<List<Integer>>, List<List<Integer>>>> h = node -> {
+				double max = 0;
+				for (int i = 0; i < size; i++) {
+					List<Integer> v = node.getState().get(i);
+					max = Math.max(max, Math.abs(v.get(0) - (size - 1 - i)) + Math.abs(v.get(1) - (size - 1)));
+				}
+				return max;
+			};
+			Assert.assertEquals(solve(p, new BreadthFirstSearch<>()), solve(p, new AStarSearch<>(new GraphSearch<>(), h)),
+					EPS);
+		}
+	}
+
+	/** The cost of the best completion of a tour, by brute force. */
+	private static double bestCompletion(TravelingSalesmanProblem tsp, List<Integer> tour) {
+		if (tsp.testGoal(tour))
+			return 0;
+		double best = Double.POSITIVE_INFINITY;
+		for (int c : tsp.getActions(tour)) {
+			List<Integer> next = tsp.getResult(tour, c);
+			best = Math.min(best, tsp.getStepCosts(tour, c, next) + bestCompletion(tsp, next));
+		}
+		return best;
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_38
+	@Test
+	public void testCh03Ex38() {
+		Random r = new Random(38);
+		for (int k = 0; k < 3; k++) {
+			double[][] points = new double[6][];
+			for (int i = 0; i < 6; i++)
+				points[i] = new double[] { r.nextInt(1000), r.nextInt(1000) };
+			TravelingSalesmanProblem tsp = new TravelingSalesmanProblem(points);
+			double best = bestCompletion(tsp, tsp.getInitialState());
+			double astar = solve(tsp, new AStarSearch<>(new GraphSearch<List<Integer>, Integer>(), tsp::h));
+			Assert.assertEquals(best, astar, 1e-6);
+			// the MST heuristic never exceeds the cost of the rest of the tour
+			List<Integer> partial = tsp.getInitialState();
+			for (int c = 1; c < 6; c++) {
+				Assert.assertTrue(tsp.h(partial) <= bestCompletion(tsp, partial) + 1e-9);
+				partial = tsp.getResult(partial, c);
+			}
 		}
 	}
 }
