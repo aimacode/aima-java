@@ -66,10 +66,21 @@ public class HITSTest {
 		
 	}
 	
-	@Ignore("TODO")
-	@Test 
-	public void testConvergence() {
-		
+	@Test
+	public void testConvergence() throws Exception {
+		// the hub values are compared too: when only the hubs change a lot,
+		// the scores have not converged
+		java.lang.reflect.Method convergence = HITS.class.getDeclaredMethod("convergence", List.class);
+		convergence.setAccessible(true);
+		List<Page> pages = new ArrayList<>();
+		Page p1 = new Page("1");
+		Page p2 = new Page("2");
+		p1.hub = 1; p1.authority = 1;
+		p2.hub = 1; p2.authority = 1;
+		pages.add(p1); pages.add(p2);
+		assertFalse((Boolean) convergence.invoke(hits, pages));
+		p1.hub = 10; p2.hub = 20;
+		assertFalse((Boolean) convergence.invoke(hits, pages));
 	}
 	
 	@Test
