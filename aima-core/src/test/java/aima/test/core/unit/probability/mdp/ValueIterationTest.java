@@ -81,4 +81,16 @@ public class ValueIterationTest {
 	public void testDiscountAboveOneIsRejected() {
 		new ValueIteration<Integer, DynamicAction>(1.5);
 	}
+	@Test
+	public void testZeroRewardsGiveZeroUtilities() {
+		// no reward anywhere, not even at the terminal states: every utility
+		// is 0
+		CellWorld<Double> zeros = new CellWorld<>(4, 3, 0.0);
+		zeros.removeCell(2, 2);
+		Map<Cell<Double>, Double> u = new ValueIteration<Cell<Double>, CellWorldAction>(0.9)
+				.valueIteration(MDPFactory.createMDPForFigure17_3(zeros), 1e-6);
+		Assert.assertEquals(11, u.size());
+		for (double v : u.values())
+			Assert.assertEquals(0, v, 0);
+	}
 }
