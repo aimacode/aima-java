@@ -109,6 +109,7 @@
 				<targetPath>aima-data/EN-text</targetPath>
 				<includes>
 					<include>flatland.txt</include>
+					<include>pride.txt</include>
 					<include>zola.txt</include>
 				</includes>
 			</testResource>

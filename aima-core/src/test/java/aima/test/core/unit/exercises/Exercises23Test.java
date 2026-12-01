@@ -14,6 +14,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Tests for the exercises of chapter 23 (Natural Language for Communication).
@@ -119,5 +121,278 @@ public class Exercises23Test {
 		double verb = 1.0 * (0.4 * 0.4) * 0.8 * 0.01 * (0.6 * 0.3);
 		Assert.assertEquals(Math.max(modal, verb), table[cnf.vars.indexOf("S")][0][2], 1e-7);
 		Assert.assertTrue(modal > verb);
+	}
+
+	// ---- parity with the other ports ----
+
+	/** A PCFG as lines "p: LHS -> a b c"; symbols without rules are words, an empty right side is allowed. */
+	private static Map<String, List<Pair<List<String>, Double>>> pcfg(String... lines) {
+		Map<String, List<Pair<List<String>, Double>>> rules = new HashMap<>();
+		for (String line : lines) {
+			String[] pr = line.split(":", 2), lr = pr[1].split("->", -1);
+			String rhs = lr[1].trim();
+			rules.computeIfAbsent(lr[0].trim(), k -> new ArrayList<>()).add(
+					new Pair<>(rhs.isEmpty() ? new ArrayList<>() : Arrays.asList(rhs.split("\\s+")), Double.parseDouble(pr[0])));
+		}
+		return rules;
+	}
+
+	/**
+	 * The inside probability of the words as the start symbol, i.e., the sum of the probabilities of their
+	 * parse trees; with counting, every rule weighs 1 and the result is the number of trees.
+	 */
+	private static double inside(Map<String, List<Pair<List<String>, Double>>> rules, String start, List<String> words,
+			boolean counting) {
+		Set<String> nullable = new HashSet<>();
+		for (boolean changed = true; changed;) {
+			changed = false;
+			for (Map.Entry<String, List<Pair<List<String>, Double>>> e : rules.entrySet())
+				for (Pair<List<String>, Double> r : e.getValue())
+					if (!nullable.contains(e.getKey()) && nullable.containsAll(r.getFirst()))
+						changed = nullable.add(e.getKey());
+		}
+		Map<String, Double> memo = new HashMap<>();
+		return new Object() {
+			double inside(String symbol, int i, int j) {
+				if (!rules.containsKey(symbol))
+					return j == i + 1 && words.get(i).equals(symbol) ? 1 : 0;
+				String key = symbol + " " + i + " " + j;
+				Double cached = memo.get(key);
+				if (cached != null)
+					return cached;
+				double total = 0;
+				for (Pair<List<String>, Double> r : rules.get(symbol))
+					total += (counting ? 1 : r.getSecond()) * sequence(r.getFirst(), i, j);
+				memo.put(key, total);
+				return total;
+			}
+
+			double sequence(List<String> rhs, int i, int j) {
+				if (rhs.isEmpty())
+					return i == j ? 1 : 0;
+				double total = 0;
+				List<String> rest = rhs.subList(1, rhs.size());
+				for (int k = i; k <= j; k++) {
+					if (k == i && !nullable.contains(rhs.get(0)) || k == j && !nullable.containsAll(rest))
+						continue;
+					double first = inside(rhs.get(0), i, k);
+					if (first != 0)
+						total += first * sequence(rest, k, j);
+				}
+				return total;
+			}
+		}.inside(start, 0, words.size());
+	}
+
+	private static List<String> tokens(String s) {
+		return Arrays.asList(s.split(" "));
+	}
+
+	// 23-Natural-Language-For-Communication/ex_2
+	@Test
+	public void testCh23Ex02() {
+		String[] st = { "A", "B" }, ws = { "x", "y" };
+		double[] prior = { 0.6, 0.4 };
+		double[][] a = { { 0.7, 0.3 }, { 0.2, 0.8 } }, o = { { 0.9, 0.1 }, { 0.3, 0.7 } };
+		// S -> N_s with the prior; N_s -> w N_t emits w and moves to t; N_s -> w emits the last word
+		List<String> lines = new ArrayList<>();
+		for (int s = 0; s < 2; s++) {
+			lines.add(prior[s] + ": S -> N_" + st[s]);
+			for (int w = 0; w < 2; w++) {
+				lines.add(o[s][w] + ": N_" + st[s] + " -> " + ws[w]);
+				for (int t = 0; t < 2; t++)
+					lines.add(o[s][w] * a[s][t] + ": N_" + st[s] + " -> " + ws[w] + " N_" + st[t]);
+			}
+		}
+		Map<String, List<Pair<List<String>, Double>>> rules = pcfg(lines.toArray(new String[0]));
+		for (int length = 1; length <= 4; length++)
+			for (int bits = 0; bits < 1 << length; bits++) {
+				List<String> sentence = new ArrayList<>();
+				for (int i = 0; i < length; i++)
+					sentence.add(ws[bits >> i & 1]);
+				int w0 = bits & 1;
+				double[] f = { prior[0] * o[0][w0], prior[1] * o[1][w0] };
+				for (int i = 1; i < length; i++) {
+					int w = bits >> i & 1;
+					f = new double[] { (f[0] * a[0][0] + f[1] * a[1][0]) * o[0][w], (f[0] * a[0][1] + f[1] * a[1][1]) * o[1][w] };
+				}
+				Assert.assertEquals(f[0] + f[1], inside(rules, "S", sentence, false), 1e-12);
+			}
+	}
+
+	// 23-Natural-Language-For-Communication/ex_3
+	@Test
+	public void testCh23Ex03() {
+		Map<String, List<Pair<List<String>, Double>>> rules = pcfg("0.1: VP -> Verb", "0.2: VP -> Copula Adjective",
+				"0.5: VP -> Verb the Noun", "0.2: VP -> VP Adverb", "0.5: Verb -> is", "0.5: Verb -> shoots",
+				"0.8: Copula -> is", "0.2: Copula -> seems", "0.5: Adjective -> unwell", "0.5: Adjective -> well",
+				"0.5: Adverb -> well", "0.5: Adverb -> badly", "0.6: Noun -> duck", "0.4: Noun -> well");
+		// the same grammar for the chart parser of the library
+		Grammar g = new Grammar("VP", Grammar.rules("VP", "Verb | Copula Adjective | Verb The Noun | VP Adverb"),
+				Grammar.lexicon("The", "the", "Verb", "is | shoots", "Copula", "is | seems", "Adjective", "unwell | well",
+						"Adverb", "well | badly", "Noun", "duck | well"));
+		String[] phrases = { "shoots the duck well well well", "seems the well well", "shoots the unwell well badly" };
+		boolean[] generated = { true, false, false };
+		for (int i = 0; i < phrases.length; i++) {
+			Assert.assertEquals(generated[i], inside(rules, "VP", tokens(phrases[i]), true) > 0);
+			Assert.assertEquals(generated[i], !new Chart(g).parses(tokens(phrases[i]), "VP").isEmpty());
+		}
+		Assert.assertEquals(2, inside(rules, "VP", tokens("is well well"), true), 0);
+		Assert.assertEquals(2, new Chart(g).parses(tokens("is well well"), "VP").size());
+		Assert.assertEquals(0.2 * 0.2 * 0.1 * 0.5 * 0.5 * 0.5 + 0.2 * 0.2 * 0.8 * 0.5 * 0.5,
+				inside(rules, "VP", tokens("is well well"), false), 1e-12);
+	}
+
+	// 23-Natural-Language-For-Communication/ex_4
+	@Test
+	public void testCh23Ex04() {
+		Map<String, List<Pair<List<String>, Double>>> rules = pcfg("0.6: NP -> Det AdjString Noun",
+				"0.4: NP -> Det NounNounCompound", "0.5: AdjString -> Adj AdjString", "0.5: AdjString -> ",
+				"1: NounNounCompound -> Noun Noun", "0.8: Det -> the", "0.2: Det -> a", "0.5: Adj -> small",
+				"0.5: Adj -> green", "0.6: Noun -> village", "0.4: Noun -> green");
+		String[] phrases = { "a small green village", "a green green green", "a small village green" };
+		boolean[] generated = { true, true, false };
+		for (int i = 0; i < phrases.length; i++)
+			Assert.assertEquals(generated[i], inside(rules, "NP", tokens(phrases[i]), true) > 0);
+		Assert.assertEquals(2, inside(rules, "NP", tokens("the green green"), true), 0);
+		Assert.assertEquals(0.6 * 0.8 * (0.5 * 0.5 * 0.5) * 0.4 + 0.4 * 0.8 * 1 * 0.4 * 0.4,
+				inside(rules, "NP", tokens("the green green"), false), 1e-12);
+	}
+
+	// 23-Natural-Language-For-Communication/ex_6
+	@Test
+	public void testCh23Ex06() {
+		Map<String, List<String>> lexicon = Grammar.lexicon("A", "a", "B", "b");
+		Grammar anbn = new Grammar("anbn", Grammar.rules("S", "A S B | A B"), lexicon);
+		Grammar pal = new Grammar("pal", Grammar.rules("S", "A S A | B S B | A A | B B"), lexicon);
+		for (int n = 1; n <= 6; n++)
+			for (int bits = 0; bits < 1 << n; bits++) {
+				List<String> s = new ArrayList<>();
+				for (int i = 0; i < n; i++)
+					s.add((bits >> i & 1) == 0 ? "a" : "b");
+				boolean isAnbn = n % 2 == 0, isPal = n % 2 == 0;
+				for (int i = 0; i < n; i++) {
+					isAnbn &= s.get(i).equals(i < n / 2 ? "a" : "b");
+					isPal &= s.get(i).equals(s.get(n - 1 - i));
+				}
+				Assert.assertEquals(s.toString(), isAnbn, !new Chart(anbn).parses(s, "S").isEmpty());
+				Assert.assertEquals(s.toString(), isPal, !new Chart(pal).parses(s, "S").isEmpty());
+			}
+	}
+
+	// 23-Natural-Language-For-Communication/ex_12
+	@Test
+	public void testCh23Ex12() {
+		Grammar g = new Grammar("agree", Grammar.rules("S", "NP1 VP1 | NP3 VP3", "VP1", "Verb1 NP1 | Verb1 NP3", "VP3",
+				"Verb3 NP1 | Verb3 NP3", "NP3", "Article Noun"),
+				Grammar.lexicon("NP1", "I", "Verb1", "smell", "Verb3", "smells", "Article", "the", "Noun", "wumpus"));
+		Assert.assertEquals(1, new Chart(g).parses("I smell the wumpus").size());
+		Assert.assertEquals(0, new Chart(g).parses("I smells the wumpus").size());
+		Assert.assertEquals(1, new Chart(g).parses("the wumpus smells I").size());
+	}
+
+	/** The augmented grammar S -> X(n) Y(n) Z(n), X(1) -> x, X(n + 1) -> x X(n): the values n of X over the span. */
+	private static Set<Integer> run(String x, List<String> s, int i, int j) {
+		Set<Integer> ns = new HashSet<>();
+		if (j == i + 1 && s.get(i).equals(x))
+			ns.add(1);
+		if (j > i + 1 && s.get(i).equals(x))
+			for (int n : run(x, s, i + 1, j))
+				ns.add(n + 1);
+		return ns;
+	}
+
+	private static boolean anbncn(List<String> s) {
+		for (int m1 = 1; m1 < s.size(); m1++)
+			for (int m2 = m1 + 1; m2 < s.size(); m2++) {
+				Set<Integer> n = run("a", s, 0, m1);
+				n.retainAll(run("b", s, m1, m2));
+				n.retainAll(run("c", s, m2, s.size()));
+				if (!n.isEmpty())
+					return true;
+			}
+		return false;
+	}
+
+	private static List<String> repeat(String x, int n) {
+		return java.util.Collections.nCopies(n, x);
+	}
+
+	// 23-Natural-Language-For-Communication/ex_14
+	@Test
+	public void testCh23Ex14() {
+		for (int n = 1; n <= 5; n++) {
+			List<String> ok = new ArrayList<>(repeat("a", n)), more = new ArrayList<>(repeat("a", n)),
+					swapped = new ArrayList<>(repeat("a", n));
+			ok.addAll(repeat("b", n));
+			ok.addAll(repeat("c", n));
+			more.addAll(repeat("b", n + 1));
+			more.addAll(repeat("c", n - 1));
+			swapped.addAll(repeat("c", n));
+			swapped.addAll(repeat("b", n));
+			Assert.assertTrue(anbncn(ok));
+			Assert.assertFalse(anbncn(more));
+			Assert.assertFalse(anbncn(swapped));
+		}
+		// every other string of the same length is rejected
+		String[] abc = { "a", "b", "c" };
+		for (int n = 1; n <= 3; n++) {
+			List<String> ok = new ArrayList<>(repeat("a", n));
+			ok.addAll(repeat("b", n));
+			ok.addAll(repeat("c", n));
+			for (int code = 0; code < Math.pow(3, 3 * n); code++) {
+				List<String> s = new ArrayList<>();
+				for (int i = 0, c = code; i < 3 * n; i++, c /= 3)
+					s.add(abc[c % 3]);
+				Assert.assertEquals(s.equals(ok), anbncn(s));
+			}
+		}
+	}
+
+	// 23-Natural-Language-For-Communication/ex_15
+	@Test
+	public void testCh23Ex15() {
+		Grammar g = new Grammar("E1", Grammar.rules("NP", "NounPl | ArticleSg NounSg | ArticleAny NounSg | ArticleAny NounPl"),
+				Grammar.lexicon("NounSg", "agent", "NounPl", "agents", "ArticleSg", "a | an", "ArticleAny", "the"));
+		String[] phrases = { "agents", "an agent", "agent", "an agents", "the agent", "the agents" };
+		boolean[] ok = { true, true, false, false, true, true };
+		for (int i = 0; i < phrases.length; i++)
+			Assert.assertEquals(phrases[i], ok[i], !new Chart(g).parses(tokens(phrases[i]), "NP").isEmpty());
+	}
+
+	// 23-Natural-Language-For-Communication/ex_20
+	@Test
+	public void testCh23Ex20() throws Exception {
+		List<String> text;
+		try (java.io.InputStream in = Exercises23Test.class.getResourceAsStream("/aima-data/EN-text/pride.txt")) {
+			text = aima.core.nlp.text.TextUtils.words(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+		}
+		List<String> train = text.subList(0, 100000), test = text.subList(100000, text.size());
+		Map<String, Integer> unigrams = new HashMap<>(), bigrams = new HashMap<>();
+		for (int i = 0; i < train.size(); i++) {
+			unigrams.merge(train.get(i), 1, Integer::sum);
+			if (i > 0)
+				bigrams.merge(train.get(i - 1) + " " + train.get(i), 1, Integer::sum);
+		}
+		int vocabulary = unigrams.size() + 1;
+		java.util.function.ToDoubleFunction<List<String>> logp = seq -> {
+			double lp = 0;
+			for (int i = 1; i < seq.size(); i++)
+				lp += Math.log((bigrams.getOrDefault(seq.get(i - 1) + " " + seq.get(i), 0) + 1.0)
+						/ (unigrams.getOrDefault(seq.get(i - 1), 0) + vocabulary));
+			return lp;
+		};
+		java.util.Random random = new java.util.Random(20);
+		int recovered = 0;
+		for (int k = 0; k < 100; k++) {
+			int s = random.nextInt(test.size() - 4);
+			List<String> phrase = test.subList(s, s + 4), best = null;
+			for (List<String> p : aima.core.util.math.permute.PermutationGenerator.generatePermutations(phrase, 4))
+				if (best == null || logp.applyAsDouble(p) > logp.applyAsDouble(best))
+					best = p;
+			recovered += best.equals(phrase) ? 1 : 0;
+		}
+		// six times the 1 in 24 of a random order
+		Assert.assertTrue(recovered >= 25);
 	}
 }
