@@ -203,4 +203,35 @@ public class FOILTest {
 		
 		return examples;
 	}
+	// edge cases
+
+	@Test
+	public void testFoilWithoutPositiveExamplesLearnsNoClause() {
+		List<List<HashMap<Variable, Constant>>> examples = new ArrayList<>();
+		examples.add(new ArrayList<>());
+		examples.add(new ArrayList<>(Collections.singletonList(binding("Spencer", "Zara"))));
+		Literal target = new Literal(new Predicate("Grandfather", Arrays.asList(x, y)));
+		Assert.assertTrue(new FOIL(kb).apply(examples, target).isEmpty());
+	}
+
+	@Test
+	public void testFoilWithoutNegativeExamplesLearnsTheBareTarget() {
+		// no negative example to exclude: the clause with the target alone
+		// already covers every positive one
+		List<List<HashMap<Variable, Constant>>> examples = new ArrayList<>();
+		examples.add(new ArrayList<>(Arrays.asList(binding("George", "Charles"), binding("Spencer", "Harry"))));
+		examples.add(new ArrayList<>());
+		Literal target = new Literal(new Predicate("Grandfather", Arrays.asList(x, y)));
+		HashSet<Clause> clauses = new FOIL(kb).apply(examples, target);
+		Assert.assertEquals(1, clauses.size());
+		Clause clause = clauses.iterator().next();
+		Assert.assertEquals(Collections.singleton(target), clause.getLiterals());
+	}
+
+	private HashMap<Variable, Constant> binding(String a, String b) {
+		HashMap<Variable, Constant> h = new HashMap<>();
+		h.put(x, new Constant(a));
+		h.put(y, new Constant(b));
+		return h;
+	}
 }

@@ -8,6 +8,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -35,5 +36,41 @@ public class CurrentBestLearningTest {
         }
         Assert.assertEquals(12, correct);
         Assert.assertEquals(0, wrong);
+    }
+    // edge cases
+
+    @Test
+    public void noExamplesReturnTheHypothesis() {
+        HashMap<String, String> initial = new HashMap<>();
+        initial.put("Alt", "Yes");
+        Hypothesis h = new Hypothesis("WillWait", new ArrayList<>(Collections.singletonList(initial)));
+        Assert.assertSame(h, new CurrentBestLearning().currentBestLearning(new ArrayList<>(), h, new ArrayList<>()));
+    }
+
+    @Test
+    public void aSingleExampleIsFitted() throws Exception {
+        // a false negative for the empty disjunction is fixed by a
+        // generalization that covers it
+        Hypothesis none = new Hypothesis("WillWait", new ArrayList<>());
+        LogicalExample positive = example(true, "Yes", "Full");
+        Assert.assertFalse(none.predict(positive));
+        Hypothesis h = new CurrentBestLearning().currentBestLearning(Collections.singletonList(positive), none,
+                new ArrayList<>());
+        Assert.assertNotNull(h);
+        Assert.assertTrue(h.predict(positive));
+        // an example consistent with the hypothesis leaves it as it is
+        Assert.assertSame(none, new CurrentBestLearning().currentBestLearning(
+                Collections.singletonList(example(false, "No", "None")), none, new ArrayList<>()));
+    }
+
+    @Test
+    public void contradictoryExamplesGiveFailure() throws Exception {
+        Hypothesis none = new Hypothesis("WillWait", new ArrayList<>());
+        Assert.assertNull(new CurrentBestLearning().currentBestLearning(
+                Arrays.asList(example(true, "Yes", "Full"), example(false, "Yes", "Full")), none, new ArrayList<>()));
+    }
+
+    private static LogicalExample example(boolean goal, String alt, String pat) throws Exception {
+        return new LogicalExample(Arrays.asList("Alt", "Pat"), Arrays.asList(alt, pat), goal);
     }
 }
