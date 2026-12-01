@@ -91,4 +91,32 @@ public class CSPTest {
 		Assert.assertEquals(3, csp.getDomain(X).size());
 		Assert.assertEquals("red", csp.getDomain(X).get(0));
 	}
+
+	// edge cases
+
+	@Test
+	public void testVariableWithoutConstraints() {
+		CSP<Variable, String> csp = new CSP<>(variables);
+		Assert.assertTrue(csp.getConstraints(Z).isEmpty());
+		Assert.assertTrue(csp.getConstraints().isEmpty());
+	}
+
+	@Test
+	public void testCopyDomainsIsIndependent() {
+		CSP<Variable, String> csp = new CSP<>(variables);
+		csp.setDomain(X, colors);
+		CSP<Variable, String> copy = csp.copyDomains();
+		copy.removeValueFromDomain(X, "red");
+		Assert.assertEquals(3, csp.getDomain(X).size());
+		Assert.assertEquals(2, copy.getDomain(X).size());
+	}
+
+	@Test
+	public void testSingletonDomainsGiveTheInferredAssignment() {
+		CSP<Variable, String> csp = new CSP<>(variables);
+		csp.setDomain(X, new Domain<>("red"));
+		csp.setDomain(Y, animals);
+		csp.setDomain(Z, new Domain<>("blue"));
+		Assert.assertEquals(2, csp.inferAssignment().getVariables().size());
+	}
 }
