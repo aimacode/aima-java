@@ -106,10 +106,16 @@ public class Exercises03Test {
 
 	/** Breadth-first distances from the goal over all reachable 8-puzzle states. */
 	private static synchronized java.util.Map<String, Integer> goalDistances() {
-		if (goalDistances == null) {
+		if (goalDistances == null)
+			goalDistances = distancesFrom(key(EightPuzzleFunctions.GOAL_STATE.getState()));
+		return goalDistances;
+	}
+
+	/** Breadth-first distances from the given state over all the states it reaches. */
+	private static java.util.Map<String, Integer> distancesFrom(String goal) {
+		{
 			java.util.Map<String, Integer> dist = new HashMap<>();
 			ArrayDeque<String> queue = new ArrayDeque<>();
-			String goal = key(EightPuzzleFunctions.GOAL_STATE.getState());
 			dist.put(goal, 0);
 			queue.add(goal);
 			int[][] nbrs = new int[9][];
@@ -135,9 +141,20 @@ public class Exercises03Test {
 					}
 				}
 			}
-			goalDistances = dist;
+			return dist;
 		}
-		return goalDistances;
+	}
+
+	/**
+	 * A state of aima-python, whose goal is 1 2 3 4 5 6 7 8 with the blank last, as a
+	 * state of this library, whose goal has the blank first: the board turned by 180
+	 * degrees, with each tile t renamed 9 - t, which keeps the moves and the distances.
+	 */
+	private static EightPuzzleBoard fromPython(int... python) {
+		int[] tiles = new int[9];
+		for (int i = 0; i < 9; i++)
+			tiles[i] = python[8 - i] == 0 ? 0 : 9 - python[8 - i];
+		return new EightPuzzleBoard(tiles);
 	}
 
 	private static double manhattan(EightPuzzleBoard b) {
@@ -238,6 +255,15 @@ public class Exercises03Test {
 		double c = solve(p, astar);
 		Assert.assertEquals(solve(p, new UniformCostSearch<>()), c, EPS);
 		Assert.assertEquals(504.0, c, EPS); // Lugoj-Mehadia-Dobreta-Craiova-Pitesti-Bucharest
+		// as in the community answer: the order of expansion, where the goal
+		// Bucharest is the next node taken from the frontier
+		List<String> expanded = new ArrayList<>();
+		AStarSearch<String, MoveToAction> recording = new AStarSearch<>(new GraphSearch<>(), h);
+		recording.addNodeListener(n -> expanded.add(n.getState()));
+		solve(p, recording);
+		Assert.assertEquals(Arrays.asList(SimplifiedRoadMapOfRomania.LUGOJ, SimplifiedRoadMapOfRomania.MEHADIA,
+				SimplifiedRoadMapOfRomania.DOBRETA, SimplifiedRoadMapOfRomania.CRAIOVA,
+				SimplifiedRoadMapOfRomania.TIMISOARA, SimplifiedRoadMapOfRomania.PITESTI), expanded);
 		for (int i = 1; i < fs.size(); i++)
 			Assert.assertTrue(fs.get(i) >= fs.get(i - 1) - EPS);
 	}
@@ -272,6 +298,25 @@ public class Exercises03Test {
 		Assert.assertTrue(astarGraph > ucs);
 		// tree search stays optimal with an admissible heuristic
 		Assert.assertEquals(ucs, solve(p, new AStarSearch<>(new TreeSearch<>(), n -> h.get(n.getState()))), EPS);
+		// the graph of the community answer: S->A (1), S->B (1), A->C (1), B->C (3), C->G
+		// (10), with h(A) = 11 admissible but inconsistent on A->C
+		java.util.Map<String, java.util.Map<String, Double>> g2 = new HashMap<>();
+		for (String v : new String[] { "S", "A", "B", "C", "G" })
+			g2.put(v, new java.util.LinkedHashMap<>());
+		g2.get("S").put("A", 1.0);
+		g2.get("S").put("B", 1.0);
+		g2.get("A").put("C", 1.0);
+		g2.get("B").put("C", 3.0);
+		g2.get("C").put("G", 10.0);
+		Problem<String, String> p2 = new GeneralProblem<>("S", st -> new ArrayList<>(g2.get(st).keySet()),
+				(st, a) -> a, Predicate.isEqual("G"), (st, a, t) -> g2.get(st).get(a));
+		AStarSearch<String, String> astar2 = new AStarSearch<>(new GraphSearch<>(),
+				n -> n.getState().equals("A") ? 11.0 : 0.0);
+		List<String> plan2 = astar2.findActions(p2).get();
+		// as in the community answer
+		Assert.assertEquals(12.0, solve(p2, new UniformCostSearch<>()), EPS);
+		Assert.assertEquals(14.0, cost(p2, plan2), EPS);
+		Assert.assertEquals(Arrays.asList("S", "B", "C", "G"), pathStates(p2, plan2));
 	}
 
 	// 3-Solving-Problems-By-Searching/ex_32
@@ -303,6 +348,16 @@ public class Exercises03Test {
 					MapFunctions.createSLDHeuristicFunction(dir[1], map)));
 			double ucs = solve(p, new UniformCostSearch<>());
 			Assert.assertTrue(greedy >= ucs - EPS);
+			// as in the community answer: graph search still finds the optimal 530
+			Assert.assertEquals(530.0, greedy, EPS);
+			Assert.assertEquals(530.0, ucs, EPS);
+		}
+		// and between Arad and Bucharest greedy search is misled in both directions
+		String arad = SimplifiedRoadMapOfRomania.ARAD, bucharest = SimplifiedRoadMapOfRomania.BUCHAREST;
+		for (String[] dir : new String[][] { { arad, bucharest }, { bucharest, arad } }) {
+			Assert.assertEquals(450.0, solve(romania(dir[0], dir[1]), new GreedyBestFirstSearch<>(new GraphSearch<>(),
+					MapFunctions.createSLDHeuristicFunction(dir[1], map))), EPS);
+			Assert.assertEquals(418.0, solve(romania(dir[0], dir[1]), new UniformCostSearch<>()), EPS);
 		}
 		// from Fagaras the greedy tree search reaches Iasi
 		Assert.assertTrue(new GreedyBestFirstSearch<>(new TreeSearch<>(),
@@ -348,6 +403,12 @@ public class Exercises03Test {
 			suboptimal |= c > opt;
 		}
 		Assert.assertTrue(suboptimal);
+		// as in the community answer: Manhattan 12, optimal 16, and 18 with twice the Manhattan distance
+		EightPuzzleBoard board = fromPython(4, 3, 0, 5, 2, 8, 7, 6, 1);
+		Assert.assertEquals(12.0, manhattan(board), EPS);
+		Assert.assertEquals(16, (int) dist.get(key(board.getState())));
+		Assert.assertEquals(18.0, solve(eightPuzzle(board),
+				new AStarSearch<>(new GraphSearch<>(), n -> 2 * EightPuzzleFunctions.getManhattanDistance(n))), EPS);
 	}
 
 	// 3-Solving-Problems-By-Searching/ex_37
@@ -383,6 +444,11 @@ public class Exercises03Test {
 		for (PourAction a : actions.get())
 			s = p.getResult(s, a);
 		Assert.assertTrue(s.contains(1));
+		// 468 states and a 3-action solution, as in the community answer
+		Assert.assertTrue(reachable(p).size() <= 13 * 9 * 4);
+		Assert.assertEquals(468, 13 * 9 * 4);
+		Assert.assertEquals(Arrays.asList(Arrays.asList(0, 0, 0), Arrays.asList(12, 0, 0), Arrays.asList(4, 8, 0),
+				Arrays.asList(1, 8, 3)), pathStates(p, actions.get()));
 	}
 
 	/** Missionaries and cannibals: state (m, c, boat) on the starting bank. */
@@ -424,6 +490,18 @@ public class Exercises03Test {
 			Assert.assertTrue(isSafe(s));
 		}
 		Assert.assertEquals(11.0, solve(p, new UniformCostSearch<>()), EPS);
+		// as in the community answer: 20 safe states, 16 reachable, and this optimal path
+		int safe = 0;
+		for (int m = 0; m < 4; m++)
+			for (int c = 0; c < 4; c++)
+				if (isSafe(Arrays.asList(m, c, 0)))
+					safe += 2;
+		Assert.assertEquals(20, safe);
+		Assert.assertEquals(16, reachable(p).size());
+		Assert.assertEquals(Arrays.asList(Arrays.asList(3, 3, 1), Arrays.asList(3, 1, 0), Arrays.asList(3, 2, 1),
+				Arrays.asList(3, 0, 0), Arrays.asList(3, 1, 1), Arrays.asList(1, 1, 0), Arrays.asList(2, 2, 1),
+				Arrays.asList(0, 2, 0), Arrays.asList(0, 3, 1), Arrays.asList(0, 1, 0), Arrays.asList(1, 1, 1),
+				Arrays.asList(0, 0, 0)), pathStates(p, actions.get()));
 	}
 
 	// 3-Solving-Problems-By-Searching/ex_17
@@ -648,6 +726,12 @@ public class Exercises03Test {
 			Assert.assertTrue(misplaced <= g);
 			Assert.assertTrue(g <= dist.get(key(b.getState())));
 		}
+		// as in the community answer: misplaced 5, Manhattan 5, Gaschnig 7, optimal 13
+		EightPuzzleBoard b = fromPython(1, 5, 6, 4, 2, 3, 7, 0, 8);
+		Assert.assertEquals(5, EightPuzzleFunctions.getNumberOfMisplacedTiles(new Node<>(b)));
+		Assert.assertEquals(5.0, manhattan(b), EPS);
+		Assert.assertEquals(7, gaschnig(b.getState()));
+		Assert.assertEquals(13, (int) dist.get(key(b.getState())));
 	}
 
 	// 3-Solving-Problems-By-Searching/ex_40
@@ -669,13 +753,27 @@ public class Exercises03Test {
 			Assert.assertTrue(manhattan.getMetrics().getInt("nodesExpanded")
 					<= misplaced.getMetrics().getInt("nodesExpanded"));
 		}
+		// with the goal of Nilsson's sequence score (blank in the centre), 181440 states are
+		// reachable and the farthest are 30 moves away, as in the community answer
+		java.util.Map<String, Integer> fromCentre = distancesFrom("123804765");
+		Assert.assertEquals(181440, fromCentre.size());
+		Assert.assertEquals(30, (int) java.util.Collections.max(fromCentre.values()));
 	}
 
 	// ---- parity with the other ports ----
 
 	/** The rewriting puzzle: AC -> E, AB -> BC, BB -> E, BC -> AB, and E x -> x. */
 	private static Problem<String, List<Object>> rewriting(String start) {
-		String[][] rules = { { "AC", "E" }, { "AB", "BC" }, { "BB", "E" }, { "BC", "AB" } };
+		return rewriting(start, false);
+	}
+
+	/**
+	 * The rewriting problem of exercise 3.2; with leftToRight, AB = BC is used only
+	 * as AB -> BC, as in the community answer.
+	 */
+	private static Problem<String, List<Object>> rewriting(String start, boolean leftToRight) {
+		String[][] rules = leftToRight ? new String[][] { { "AC", "E" }, { "AB", "BC" }, { "BB", "E" } }
+				: new String[][] { { "AC", "E" }, { "AB", "BC" }, { "BB", "E" }, { "BC", "AB" } };
 		return new GeneralProblem<>(start, s -> {
 			List<List<Object>> acts = new ArrayList<>();
 			for (String[] r : rules)
@@ -687,6 +785,27 @@ public class Exercises03Test {
 			return acts;
 		}, (s, a) -> s.substring(0, (Integer) a.get(0)) + a.get(2)
 				+ s.substring((Integer) a.get(0) + ((String) a.get(1)).length()), Predicate.isEqual("E"));
+	}
+
+	/** The states reachable from the initial state. */
+	private static <S, A> Set<S> reachable(Problem<S, A> p) {
+		Set<S> seen = new HashSet<>(Collections.singleton(p.getInitialState()));
+		ArrayDeque<S> frontier = new ArrayDeque<>(seen);
+		while (!frontier.isEmpty()) {
+			S s = frontier.pop();
+			for (A a : p.getActions(s))
+				if (seen.add(p.getResult(s, a)))
+					frontier.push(p.getResult(s, a));
+		}
+		return seen;
+	}
+
+	/** The states along the plan, from the initial one. */
+	private static <S, A> List<S> pathStates(Problem<S, A> p, List<A> plan) {
+		List<S> states = new ArrayList<>(Collections.singletonList(p.getInitialState()));
+		for (A a : plan)
+			states.add(p.getResult(states.get(states.size() - 1), a));
+		return states;
 	}
 
 	// 3-Solving-Problems-By-Searching/ex_2
@@ -703,6 +822,10 @@ public class Exercises03Test {
 		Assert.assertEquals("E", s);
 		// no rule removes the leading A of ABABAECCEC: E is never reached
 		Assert.assertFalse(new BreadthFirstSearch<String, List<Object>>().findActions(rewriting("ABABAECCEC")).isPresent());
+		// as in the community answer: 58 strings are reachable with the rules
+		// used from left to right, and ABBC -> AEC -> AC -> E
+		Assert.assertEquals(58, reachable(rewriting("ABABAECCEC", true)).size());
+		Assert.assertEquals(Arrays.asList("ABBC", "AEC", "AC", "E"), pathStates(p, plan));
 	}
 
 	private static final int[][] COMPASS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
@@ -793,6 +916,10 @@ public class Exercises03Test {
 		Assert.assertEquals(1023, states);
 		Collections.sort(solutions);
 		Assert.assertEquals(Arrays.asList("BRBRBRBRB", "RBRBRBRBR"), solutions);
+		// the two checkerboards, with 4 and 5 red sub-squares (36 and 45 recolourings
+		// of the all-blue grid), as in the community answer
+		Assert.assertEquals(36, 9 * solutions.get(0).replace("B", "").length());
+		Assert.assertEquals(45, 9 * solutions.get(1).replace("B", "").length());
 	}
 
 	/** Two friends move at the same time to neighbouring cities until they meet; a step costs the longer road. */
@@ -947,8 +1074,8 @@ public class Exercises03Test {
 
 	/** The 3 x 3 vacuum world: the agent's square (x, y) and the dirty squares; y = 0 is the top row. */
 	private static Problem<List<Object>, String> vacuumGrid(int x0, int y0, Set<List<Integer>> dirt) {
-		String[] moves = { "Left", "Right", "Up", "Down" };
-		int[][] delta = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+		String[] moves = { "Up", "Down", "Left", "Right" };
+		int[][] delta = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } };
 		return new GeneralProblem<>(Arrays.asList(x0, y0, dirt), s -> {
 			List<String> acts = new ArrayList<>();
 			int x = (Integer) s.get(0), y = (Integer) s.get(1);
@@ -977,14 +1104,25 @@ public class Exercises03Test {
 		Set<List<Integer>> topRow = new HashSet<>(Arrays.asList(Arrays.asList(0, 0), Arrays.asList(1, 0), Arrays.asList(2, 0)));
 		Problem<List<Object>, String> p = vacuumGrid(1, 1, topRow);
 		Assert.assertEquals(7.0, solve(p, new UniformCostSearch<>()), EPS);
-		AStarSearch<List<Object>, String> astar = new AStarSearch<>(new GraphSearch<>(),
-				n -> ((Set<?>) n.getState().get(2)).size());
+		// one Suck per dirty square plus the distance to the farthest one
+		AStarSearch<List<Object>, String> astar = new AStarSearch<>(new GraphSearch<>(), n -> {
+			int x = (Integer) n.getState().get(0), y = (Integer) n.getState().get(1), far = 0;
+			for (Object d : (Set<?>) n.getState().get(2))
+				far = Math.max(far, Math.abs(x - (Integer) ((List<?>) d).get(0)) + Math.abs(y - (Integer) ((List<?>) d).get(1)));
+			return ((Set<?>) n.getState().get(2)).size() + far;
+		});
 		List<String> plan = astar.findActions(p).get();
 		Assert.assertEquals(7.0, cost(p, plan), EPS);
 		List<Object> s = p.getInitialState();
 		for (String a : plan)
 			s = p.getResult(s, a);
 		Assert.assertTrue(((Set<?>) s.get(2)).isEmpty());
+		// the plan of the community answer, or its mirror image: the two cost the
+		// same, and the queue of A* breaks the tie between them
+		List<String> answer = Arrays.asList("Up", "Suck", "Left", "Suck", "Right", "Right", "Suck");
+		List<String> mirror = Arrays.asList("Up", "Suck", "Right", "Suck", "Left", "Left", "Suck");
+		Assert.assertTrue(plan.equals(answer) || plan.equals(mirror));
+		Assert.assertEquals(7.0, cost(p, answer), EPS);
 	}
 
 	/**
@@ -1122,6 +1260,88 @@ public class Exercises03Test {
 				Assert.assertTrue(tsp.h(partial) <= bestCompletion(tsp, partial) + 1e-9);
 				partial = tsp.getResult(partial, c);
 			}
+		}
+	}
+	// 3-Solving-Problems-By-Searching/ex_7
+	@Test
+	public void testCh03Ex07() {
+		// the states of the incremental n-queens formulation: a queen in each of the
+		// leftmost columns, none attacked
+		Assert.assertEquals(2057, queenStates(8, new ArrayList<>())); // as in the community answer
+		Assert.assertEquals(35539, queenStates(10, new ArrayList<>())); // as in the community answer
+		// a lower bound on the states of the complete-state formulation: (n!)^(1/3)
+		Assert.assertEquals(34, Math.round(Math.cbrt(factorial(8)))); // as in the community answer
+		Assert.assertEquals(154, Math.round(Math.cbrt(factorial(10)))); // as in the community answer
+		Assert.assertEquals("6.7e+09", String.format(java.util.Locale.ROOT, "%.1e", Math.cbrt(factorial(28)))); // as in the community answer
+		Assert.assertEquals("6.4e+10", String.format(java.util.Locale.ROOT, "%.1e", Math.cbrt(factorial(30)))); // as in the community answer
+		Assert.assertEquals("6.4e+11", String.format(java.util.Locale.ROOT, "%.1e", Math.cbrt(factorial(32)))); // as in the community answer
+	}
+
+	private static int queenStates(int n, List<Integer> rows) {
+		int count = 1;
+		if (rows.size() == n)
+			return count;
+		for (int r = 0; r < n; r++) {
+			boolean safe = true;
+			for (int c = 0; c < rows.size(); c++)
+				safe &= rows.get(c) != r && Math.abs(rows.get(c) - r) != rows.size() - c;
+			if (safe) {
+				rows.add(r);
+				count += queenStates(n, rows);
+				rows.remove(rows.size() - 1);
+			}
+		}
+		return count;
+	}
+
+	private static double factorial(int n) {
+		double f = 1;
+		for (int i = 2; i <= n; i++)
+			f *= i;
+		return f;
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_19
+	@Test
+	public void testCh03Ex19() {
+		// (number, pegs, holes) of the straight and curved pieces and of the two forks
+		int[][] pieces = { { 12, 1, 1 }, { 16, 1, 1 }, { 2, 2, 1 }, { 2, 1, 2 } };
+		int pegs = 0, holes = 0;
+		for (int[] p : pieces) {
+			pegs += p[0] * p[1];
+			holes += p[0] * p[2];
+		}
+		Assert.assertEquals(34, pegs); // as in the community answer
+		Assert.assertEquals(34, holes); // as in the community answer
+		Assert.assertEquals(32, pegs - 2); // as in the community answer
+		Assert.assertEquals(33, holes - 1); // as in the community answer
+		int open = 2 + pieces[2][0] + pieces[3][0];
+		Assert.assertEquals(6, open); // as in the community answer
+		// at most 6 open connectors, 4 kinds of piece and 32 - k pieces left at step k
+		java.math.BigInteger bound = java.math.BigInteger.ONE;
+		for (int k = 1; k < 32; k++)
+			bound = bound.multiply(java.math.BigInteger.valueOf(open * 4 * (32 - k)));
+		Assert.assertEquals("5e+76", String.format(java.util.Locale.ROOT, "%.0e", new java.math.BigDecimal(bound))); // as in the community answer
+		double identical = factorial(12) * factorial(16) * 2 * 2;
+		Assert.assertEquals("4e+22", String.format(java.util.Locale.ROOT, "%.0e", identical)); // as in the community answer
+		Assert.assertEquals("1e+54", String.format(java.util.Locale.ROOT, "%.0e", bound.doubleValue() / identical)); // as in the community answer
+	}
+
+	// 3-Solving-Problems-By-Searching/ex_30
+	@Test
+	public void testCh03Ex30() {
+		// as in the community answer: a binary tree of depth d with steps of cost 2 and
+		// every leaf a goal; with h = h* - 1 off the goals, A* expands all the 2^d - 1
+		// nodes above them
+		for (int depth = 1; depth < 8; depth++) {
+			final int d = depth;
+			Problem<String, String> tree = new GeneralProblem<>("",
+					st -> st.length() < d ? Arrays.asList("0", "1") : Collections.emptyList(), (st, a) -> st + a,
+					st -> st.length() == d, (st, a, t) -> 2.0);
+			AStarSearch<String, String> astar = new AStarSearch<>(new TreeSearch<>(),
+					n -> Math.max(2 * (d - n.getState().length()) - 1, 0));
+			Assert.assertEquals(2.0 * d, solve(tree, astar), EPS);
+			Assert.assertEquals((1 << d) - 1, astar.getMetrics().getInt("nodesExpanded"));
 		}
 	}
 }
