@@ -14,6 +14,7 @@ import aima.test.core.unit.probability.bayes.impl.CPTTest;
 import aima.test.core.unit.probability.bayes.model.FiniteBayesModelTest;
 import aima.test.core.unit.probability.full.FullJointProbabilityModelTest;
 import aima.test.core.unit.probability.hmm.exact.FixedLagSmoothingTest;
+import aima.test.core.unit.probability.hmm.MazeHMMTest;
 import aima.test.core.unit.probability.hmm.exact.HMMForwardBackwardConstantSpaceTest;
 import aima.test.core.unit.probability.hmm.exact.HMMForwardBackwardTest;
 import aima.test.core.unit.probability.mdp.MarkovDecisionProcessTest;
@@ -30,7 +31,7 @@ import aima.test.core.unit.probability.util.ProbabilityTableTest;
 		EnumerationAskTest.class, CPTTest.class, FiniteBayesModelTest.class,
 		FullJointProbabilityModelTest.class, FixedLagSmoothingTest.class,
 		HMMForwardBackwardConstantSpaceTest.class,
-		HMMForwardBackwardTest.class, MarkovDecisionProcessTest.class,
+		HMMForwardBackwardTest.class, MazeHMMTest.class, MarkovDecisionProcessTest.class,
 		PolicyIterationTest.class, ValueIterationTest.class,
 		ForwardBackwardTest.class, ProbUtilTest.class,
 		ProbabilityTableTest.class })
