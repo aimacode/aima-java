@@ -56,10 +56,11 @@ public class Exercises15Test {
 		Matrix umbrella = hmm.getSensorModel().get(Boolean.TRUE);
 		Matrix f = hmm.getPrior();
 		double previous = f.get(0, 0);
+		double[] values = new double[30];
 		for (int t = 0; t < 30; t++) {
 			f = fb.forward(f, umbrella);
 			Assert.assertTrue(f.get(0, 0) >= previous - DELTA);
-			previous = f.get(0, 0);
+			previous = values[t] = f.get(0, 0);
 		}
 		// the limit is a fixed point of the one-step map
 		Assert.assertEquals(previous, fb.forward(f, umbrella).get(0, 0), 1e-12);
@@ -71,6 +72,21 @@ public class Exercises15Test {
 		for (int k = 0; k < 60; k++)
 			g = hmm.getTransitionModel().transpose().times(g);
 		Assert.assertEquals(0.5, g.get(0, 0), 1e-9);
+		// as in the community answer: the filtered values, the fixed point and the forecasts
+		Assert.assertArrayEquals(new double[] { 0.818, 0.883, 0.895 }, Arrays.copyOf(values, 3), 5e-4);
+		Assert.assertEquals(0.8967, p, 5e-5);
+		Assert.assertEquals((-0.05 + Math.sqrt(0.3049)) / 0.56, p, 1e-9);
+		g = fb.forward(fb.forward(hmm.getPrior(), umbrella), umbrella);
+		Assert.assertEquals(0.8834, g.get(0, 0), 5e-5);
+		double[] forecast = new double[20];
+		for (int k = 0; k < 20; k++) {
+			g = hmm.getTransitionModel().transpose().times(g);
+			forecast[k] = g.get(0, 0);
+		}
+		Assert.assertArrayEquals(new double[] { 0.6533, 0.5613, 0.5245, 0.5098, 0.5039, 0.5016, 0.5006, 0.5003 },
+				Arrays.copyOf(forecast, 8), 5e-5);
+		for (int k = 1; k <= 20; k++)
+			Assert.assertEquals(0.5 + 0.38336 * Math.pow(0.4, k), forecast[k - 1], 1e-5);
 	}
 
 	// 15-Probabilistic-Reasoning-Over-Time/ex_14
@@ -89,6 +105,27 @@ public class Exercises15Test {
 			double root = (-sx + Math.sqrt(sx * sx + 4 * sx * sz)) / 2;
 			Assert.assertEquals(root, e.getCovariance().get(0, 0), 1e-9);
 		}
+		// as in the community answer: sigma_t^2 from sigma_0^2 = 1 at t = 1, 2, 3, 5, 10, and the limit
+		double[][] table = { { 1, 1, 0.667, 0.625, 0.619, 0.618, 0.618, 0.618 },
+				{ 4, 1, 0.833, 0.829, 0.828, 0.828, 0.828, 0.828 }, { 1, 4, 1.333, 1.474, 1.528, 1.557, 1.562, 1.562 },
+				{ 0.01, 1, 0.502, 0.339, 0.259, 0.181, 0.120, 0.095 },
+				{ 1, 0.01, 0.00995, 0.00990, 0.00990, 0.00990, 0.00990, 0.00990 } };
+		for (double[] row : table) {
+			double sx = row[0], sz = row[1];
+			KalmanFilter kf = new KalmanFilter(new Matrix(new double[][] { { 1 } }), new Matrix(new double[][] { { 1 } }),
+					new Matrix(new double[][] { { sx } }), new Matrix(new double[][] { { sz } }));
+			KalmanFilter.Estimate e = new KalmanFilter.Estimate(KalmanFilter.columnVector(0),
+					new Matrix(new double[][] { { 1 } }));
+			double[] out = new double[10];
+			for (int t = 0; t < 10; t++) {
+				e = kf.filter(e, KalmanFilter.columnVector(0));
+				out[t] = e.getCovariance().get(0, 0);
+			}
+			double root = (-sx + Math.sqrt(sx * sx + 4 * sx * sz)) / 2;
+			double tolerance = sz < 0.1 ? 5e-6 : 5e-4;
+			Assert.assertArrayEquals(Arrays.copyOfRange(row, 2, 8),
+					new double[] { out[0], out[1], out[2], out[4], out[9], root }, tolerance);
+		}
 	}
 
 	private static final RandVar ES0 = new RandVar("EnoughSleep_t-1", new BooleanDomain());
@@ -98,9 +135,14 @@ public class Exercises15Test {
 
 	/** The DBN of the sleep exercise. */
 	private static DynamicBayesianNetwork sleepDbn() {
-		BayesNet prior = new BayesNet(new FullCPTNode(ES0, new double[] { 0.7, 0.3 }));
-		FiniteNode es0 = new FullCPTNode(ES0, new double[] { 0.7, 0.3 });
-		FiniteNode es1 = new FullCPTNode(ES1, new double[] { 0.8, 0.2, 0.3, 0.7 }, es0);
+		return sleepDbn(0.7, 0.8, 0.3);
+	}
+
+	/** The DBN of the sleep exercise, with P(es_0), P(es_t | es_t-1) and P(es_t | not es_t-1). */
+	private static DynamicBayesianNetwork sleepDbn(double p0, double stay, double change) {
+		BayesNet prior = new BayesNet(new FullCPTNode(ES0, new double[] { p0, 1 - p0 }));
+		FiniteNode es0 = new FullCPTNode(ES0, new double[] { p0, 1 - p0 });
+		FiniteNode es1 = new FullCPTNode(ES1, new double[] { stay, 1 - stay, change, 1 - change }, es0);
 		new FullCPTNode(RED, new double[] { 0.2, 0.8, 0.7, 0.3 }, es1);
 		new FullCPTNode(SLEEP, new double[] { 0.1, 0.9, 0.3, 0.7 }, es1);
 		Map<RandomVariable, RandomVariable> x0x1 = new HashMap<>();
@@ -151,12 +193,22 @@ public class Exercises15Test {
 			// the last slice of the unrolled network is the filtered value
 			Assert.assertEquals(p, inference.ask(new RandomVariable[] { unrolling.variableAt(ES1, 3) }, ev, net)
 					.getValues()[0], DELTA);
-			for (int k = 1; k <= 2; k++) {
+			double[] smoothedValues = new double[3];
+			for (int k = 1; k <= 3; k++) {
 				CategoricalDistribution smoothed = inference
 						.ask(new RandomVariable[] { unrolling.variableAt(ES1, k) }, ev, net);
 				Assert.assertEquals(1.0, smoothed.getSum(), DELTA);
+				smoothedValues[k - 1] = smoothed.getValues()[0];
 			}
+			// as in the community answer
+			Assert.assertArrayEquals(new double[] { 0.7277, 0.2757, 0.1045 }, smoothedValues, 1e-4);
 		}
+		// as in the community answer
+		double[] filtered = new double[3];
+		p = 0.7;
+		for (int t = 1; t <= 3; t++)
+			filtered[t - 1] = p = filterStep(p, THREE_SLICES[t - 1][0], THREE_SLICES[t - 1][1]);
+		Assert.assertArrayEquals(new double[] { 0.8643, 0.5010, 0.1045 }, filtered, 1e-4);
 	}
 
 	// 15-Probabilistic-Reasoning-Over-Time/ex_18
@@ -188,11 +240,19 @@ public class Exercises15Test {
 				hi = mid;
 		}
 		Assert.assertEquals(lo, p, 1e-9);
+		// as in the community answer: the filtered values from P(es_0) = 0.7, and the fixed point
+		double[] values = new double[4];
+		for (int t = 1; t <= 4; t++)
+			values[t - 1] = unrolling.filter(evidence(Arrays.copyOf(obs, t)), ES1, new EliminationAsk()).getValues()[0];
+		Assert.assertArrayEquals(new double[] { 0.1503, 0.0541, 0.0442, 0.0433 }, values, 5e-5);
+		Assert.assertEquals(0.0432, p, 5e-5);
+		Assert.assertEquals((0.143 - Math.sqrt(0.018169)) / 0.19, p, 1e-9);
 	}
 
 	// ---- partial exercises ----
 
-	private static void hmmWithFourSymbols() {
+	/** The HMM with one observation of four symbols (red, sleep), checked against the DBN; its sensor model. */
+	private static Map<Object, Matrix> hmmWithFourSymbols(double p0, double stay, double change) {
 		RandVar state = new RandVar("EnoughSleep", new BooleanDomain());
 		Map<Object, Matrix> sensor = new HashMap<>();
 		for (boolean red : new boolean[] { true, false })
@@ -202,10 +262,10 @@ public class Exercises15Test {
 				sensor.put((red ? "r" : "-") + (sleep ? "s" : "-"), new Matrix(new double[][] { { yes, 0 }, { 0, no } }));
 			}
 		// the HMM prior is the distribution at time 0, the DBN's EnoughSleep_t-1
-		HMM hmm = new HMM(state, new Matrix(new double[][] { { 0.8, 0.2 }, { 0.3, 0.7 } }), sensor,
-				new Matrix(new double[] { 0.7, 0.3 }, 2));
+		HMM hmm = new HMM(state, new Matrix(new double[][] { { stay, 1 - stay }, { change, 1 - change } }), sensor,
+				new Matrix(new double[] { p0, 1 - p0 }, 2));
 		HMMForwardBackward fb = new HMMForwardBackward(hmm);
-		DBNUnrolling unrolling = new DBNUnrolling(sleepDbn());
+		DBNUnrolling unrolling = new DBNUnrolling(sleepDbn(p0, stay, change));
 		Matrix f = hmm.getPrior();
 		for (int t = 1; t <= 3; t++) {
 			boolean[] o = THREE_SLICES[t - 1];
@@ -214,18 +274,35 @@ public class Exercises15Test {
 					.getValues()[0];
 			Assert.assertEquals(dbn, f.get(0, 0), DELTA);
 		}
+		return sensor;
+	}
+
+	/** The sensor matrix with a row per state and a column per symbol (red, sleep) = TT, TF, FT, FF. */
+	private static double[][] sensorRows(Map<Object, Matrix> sensor) {
+		String[] symbols = { "rs", "r-", "-s", "--" };
+		double[][] b = new double[2][4];
+		for (int o = 0; o < 4; o++)
+			for (int i = 0; i < 2; i++)
+				b[i][o] = sensor.get(symbols[o]).get(i, i);
+		return b;
 	}
 
 	// 15-Probabilistic-Reasoning-Over-Time/ex_15
 	@Test
 	public void testCh15Ex15() {
-		hmmWithFourSymbols();
+		double[][] b = sensorRows(hmmWithFourSymbols(0.7, 0.8, 0.3));
+		// as in the community answer: the transition model 0.8, 0.3 and the sensor model by symbol
+		Assert.assertArrayEquals(new double[] { 0.02, 0.18, 0.08, 0.72 }, b[0], 1e-12);
+		Assert.assertArrayEquals(new double[] { 0.21, 0.49, 0.09, 0.21 }, b[1], 1e-12);
 	}
 
 	// 15-Probabilistic-Reasoning-Over-Time/ex_16
 	@Test
 	public void testCh15Ex16() {
-		hmmWithFourSymbols();
+		double[][] b = sensorRows(hmmWithFourSymbols(0.6, 0.8, 0.2));
+		// as in the community answer: the transition model 0.8, 0.2 and the same sensor model
+		Assert.assertArrayEquals(new double[] { 0.02, 0.18, 0.08, 0.72 }, b[0], 1e-12);
+		Assert.assertArrayEquals(new double[] { 0.21, 0.49, 0.09, 0.21 }, b[1], 1e-12);
 	}
 
 	// ---- parity with the other ports ----
@@ -365,6 +442,9 @@ public class Exercises15Test {
 				if (smoothed.get(k)[i] > smoothed.get(k)[flawed[k]])
 					flawed[k] = i;
 		Assert.assertArrayEquals(new int[] { 2, 1 }, flawed); // B then A
+		// as in the community answer
+		Assert.assertArrayEquals(new double[] { 0, 0.4, 0.6, 0, 0 }, smoothed.get(0), 1e-12);
+		Assert.assertArrayEquals(new double[] { 0, 0.4, 0, 0.3, 0.3 }, smoothed.get(1), 1e-12);
 		Assert.assertEquals(0.0, pathProbability(a, b, prior, obs, flawed), 0.0);
 		// the Viterbi of the library finds the possible sequence A, A
 		RandVar state = new RandVar("State", new ArbitraryTokenDomain("S", "A", "B", "C", "D"));
@@ -400,6 +480,11 @@ public class Exercises15Test {
 			}
 			Assert.assertEquals(likelihood, chain, 1e-12);
 		}
+		// as in the community answer: L(u1) = 0.55, L(u1, u2) = 0.3515
+		double[] f = forwardStep(UMBRELLA_A, UMBRELLA_B, new double[] { 0.5, 0.5 }, 1, false);
+		Assert.assertEquals(0.55, f[0] + f[1], 1e-12);
+		f = forwardStep(UMBRELLA_A, UMBRELLA_B, f, 1, false);
+		Assert.assertEquals(0.3515, f[0] + f[1], 1e-12);
 	}
 
 	private static final String[] MAZE = { "#######", "#.....#", "#.#.#.#", "#.....#", "#######" };
@@ -460,6 +545,15 @@ public class Exercises15Test {
 			double[][][] noisy = mazeHmm(epsilon, new ArrayList<>(), new int[20]);
 			double[] f = filtering(noisy[0], noisy[1], prior, obs).get(obs.length - 1);
 			Assert.assertEquals(argmax(last), argmax(f));
+		}
+		// as in the community answer: P((2, 3) | e) for epsilon = 0.2, 0.1, 0.01, 0.001
+		int target = 0;
+		while (cells.get(target)[0] != 2 || cells.get(target)[1] != 3)
+			target++;
+		double[] expected = { 0.7207, 0.8569, 0.9851, 0.9985 }, epsilons = { 0.2, 0.1, 0.01, 0.001 };
+		for (int k = 0; k < 4; k++) {
+			double[][][] noisy = mazeHmm(epsilons[k], new ArrayList<>(), new int[20]);
+			Assert.assertEquals(expected[k], filtering(noisy[0], noisy[1], prior, obs).get(obs.length - 1)[target], 1e-4);
 		}
 	}
 
@@ -560,6 +654,16 @@ public class Exercises15Test {
 	@Test
 	public void testCh15Ex11() {
 		assertTracks(0.7, 11);
+		// as in the community answer: a mean error of 1.8 against 3.2457 for the guess of the middle, over
+		// 10 runs of 40 steps; the runs come from java.util.Random, so the means agree within 0.5
+		double error = 0, blind = 0;
+		for (long seed = 0; seed < 10; seed++) {
+			double[] e = track(6, 6, 0.7, 40, seed);
+			error += e[0] / 10;
+			blind += e[1] / 10;
+		}
+		Assert.assertEquals(1.8, error, 0.5);
+		Assert.assertEquals(3.2457, blind, 0.5);
 	}
 
 	/** A factor over boolean variables (indices of Rain_k), as a table indexed by the bits of their values. */
@@ -651,6 +755,18 @@ public class Exercises15Test {
 					sizes[order] = largest[0];
 				Assert.assertEquals(sizes[order], largest[0]);
 				Assert.assertTrue(largest[0] <= 3);
+				if (t == 3) {
+					// as in the community answer: P(r3 | u1, u2, u3) = 0.8945, and the factors that
+					// elimination meets, the CPTs and those it creates, have at most 2 variables in either order
+					Assert.assertEquals(0.8945, p[0] / (p[0] + p[1]), 1e-4);
+					List<Factor> created = factors;
+					int most = factors.stream().mapToInt(x -> x.vars.size()).max().getAsInt();
+					for (int i = 0; i < t; i++) {
+						created = sumOut(order == 0 ? i : t - 1 - i, created, new int[1]);
+						most = Math.max(most, created.get(created.size() - 1).vars.size());
+					}
+					Assert.assertEquals(2, most);
+				}
 			}
 		}
 	}
@@ -698,8 +814,12 @@ public class Exercises15Test {
 	 * quadrant and moves southeast with the given bias.
 	 */
 	private static double excessLocalisationError(double bias, int seeds) {
-		HMM fixed = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.RANDOM, 0);
-		HMM robot = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.SOUTHEAST, bias);
+		return excessLocalisationError(bias, seeds, 0.2);
+	}
+
+	private static double excessLocalisationError(double bias, int seeds, double epsilon) {
+		HMM fixed = MazeHMMFactory.create(ROOM, epsilon, MazeHMMFactory.Policy.RANDOM, 0);
+		HMM robot = MazeHMMFactory.create(ROOM, epsilon, MazeHMMFactory.Policy.SOUTHEAST, bias);
 		List<Object> states = robot.getStates();
 		double[] northwest = new double[states.size()];
 		double mass = 0;
@@ -713,8 +833,11 @@ public class Exercises15Test {
 		HMM trueModel = new HMM(robot.getStateVariable(), robot.getTransitionModel(), robot.getSensorModel(),
 				new Matrix(prior, prior.length));
 		double excess = 0;
+		// one generator for all the runs: java.util.Random seeded with 0, 1, 2, ... gives nearly the same
+		// first draw, and so nearly the same starting square, to every run
+		Random random = new Random(7);
 		for (int seed = 0; seed < seeds; seed++) {
-			Pair<List<Object>, List<Object>> run = robot.sample(30, new Random(seed), northwest);
+			Pair<List<Object>, List<Object>> run = robot.sample(30, random, northwest);
 			excess += localisationError(fixed, run.getFirst(), run.getSecond())
 					- localisationError(trueModel, run.getFirst(), run.getSecond());
 		}
@@ -725,6 +848,17 @@ public class Exercises15Test {
 	@Test
 	public void testCh15Ex07() {
 		Assert.assertTrue(excessLocalisationError(0.9, 150) > excessLocalisationError(0, 150));
+		// as in the community answer: the excess error for biases 0, 0.5, 0.9 and epsilon 0.2, 0.05; the
+		// runs come from java.util.Random and not from the generator of Python, so the means agree within
+		// the spread of 150 runs, here 0.3
+		double[] biases = { 0, 0.5, 0.9 }, noisy = { 1.3227, 1.2307, 2.0118 }, sharp = { 0.3184, 0.3260, 0.3420 };
+		for (int k = 0; k < 3; k++) {
+			double atNoisy = excessLocalisationError(biases[k], 150, 0.2);
+			double atSharp = excessLocalisationError(biases[k], 150, 0.05);
+			Assert.assertEquals(noisy[k], atNoisy, 0.3);
+			Assert.assertEquals(sharp[k], atSharp, 0.3);
+			Assert.assertTrue(0 < atSharp && atSharp < atNoisy);
+		}
 	}
 
 	// 15-Probabilistic-Reasoning-Over-Time/ex_8
@@ -733,12 +867,24 @@ public class Exercises15Test {
 		HMM bump = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.BUMP, 0);
 		HMM randomWalk = MazeHMMFactory.create(ROOM, 0.2, MazeHMMFactory.Policy.RANDOM, 0);
 		double withHeading = 0, without = 0;
+		Random random = new Random(8); // one generator for all the runs, as in exercise 15.7
 		for (int seed = 0; seed < 20; seed++) {
-			Pair<List<Object>, List<Object>> run = bump.sample(30, new Random(seed), null);
+			Pair<List<Object>, List<Object>> run = bump.sample(30, random, null);
 			withHeading += pathError(viterbi(bump, run.getSecond()), run.getFirst());
 			without += pathError(viterbi(randomWalk, run.getSecond()), run.getFirst());
 		}
 		Assert.assertTrue(withHeading < 0.5 * without);
+		// as in the community answer: 0.03 with the heading, 2.0367 without it and 0.67 for a random-walk
+		// robot tracked with its own model; the runs come from java.util.Random, so the means agree within
+		// one square, the spread of a mean over 20 runs
+		double own = 0;
+		for (int seed = 0; seed < 20; seed++) {
+			Pair<List<Object>, List<Object>> run = randomWalk.sample(30, random, null);
+			own += pathError(viterbi(randomWalk, run.getSecond()), run.getFirst());
+		}
+		Assert.assertTrue(withHeading / 20 < 0.25);
+		Assert.assertEquals(2.0367, without / 20, 1);
+		Assert.assertEquals(0.67, own / 20, 1);
 	}
 
 	// 15-Probabilistic-Reasoning-Over-Time/ex_9
@@ -752,10 +898,11 @@ public class Exercises15Test {
 		List<Object> states = observer.getStates();
 		double known = 0, guessed = 0;
 		int runs = 0;
+		Random random = new Random(9); // one generator for all the runs, as in exercise 15.7
 		for (int k = 0; k < policies.size(); k++) {
 			int identified = 0;
 			for (int seed = 0; seed < 20; seed++) {
-				Pair<List<Object>, List<Object>> run = policies.get(k).sample(40, new Random(seed), null);
+				Pair<List<Object>, List<Object>> run = policies.get(k).sample(40, random, null);
 				// the filtered distribution of the mixture, summed over each policy, is its posterior
 				Matrix f = observer.getPrior();
 				for (Object e : run.getSecond())
@@ -773,8 +920,14 @@ public class Exercises15Test {
 				runs++;
 			}
 			Assert.assertTrue(identified >= 0.8 * 20);
+			// as in the community answer, 19, 20 and 20 runs out of 20, here within one run
+			Assert.assertTrue(identified >= new int[] { 19, 20, 20 }[k] - 1);
 		}
 		// tracking with the policy the observer picks costs little more than knowing it
 		Assert.assertTrue(guessed / runs <= known / runs + 0.5);
+		// as in the community answer: 0.3075 knowing the policy and 0.3192 guessing it, here within the
+		// spread of a mean over 60 runs drawn from java.util.Random
+		Assert.assertEquals(0.3075, known / runs, 0.3);
+		Assert.assertEquals(0.3192, guessed / runs, 0.3);
 	}
 }
