@@ -2,6 +2,7 @@ package aima.test.core.unit.learning.numeric;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -278,5 +279,115 @@ public class NumericLearnersTest {
 		LinearRegression h = new LinearRegression(0.5, 3000, new Random(2));
 		h.train(X, y);
 		Assert.assertEquals(4.0, h.predict(new double[] { 10 }), 1e-3);
+	}
+	@Test
+	public void testRegressionOfASingleExample() {
+		// gradient descent fits the single example exactly
+		List<double[]> X = Collections.singletonList(new double[] { 2 });
+		LinearRegression linear = new LinearRegression(0.1, 2000, new Random(0));
+		linear.train(X, Collections.singletonList(5.0));
+		Assert.assertEquals(5.0, linear.predict(new double[] { 2 }), 1e-6);
+		LogisticRegression logistic = new LogisticRegression(1, 2000, new Random(0));
+		logistic.train(X, Collections.singletonList(1.0));
+		Assert.assertTrue(logistic.predict(new double[] { 2 }) > 0.95);
+	}
+
+	@Test
+	public void testRegressionAfterZeroEpochsKeepsTheInitialWeights() {
+		List<double[]> X = Arrays.asList(new double[] { 0, 1 }, new double[] { 1, 0 });
+		List<Double> y = Arrays.asList(1.0, 0.0);
+		for (LinearRegression h : new LinearRegression[] { new LinearRegression(0.1, 0, new Random(4)),
+				new LogisticRegression(0.1, 0, new Random(4)) }) {
+			h.train(X, y);
+			Random random = new Random(4);
+			for (double w : h.getWeights())
+				Assert.assertEquals(random.nextDouble() - 0.5, w, 0);
+		}
+	}
+
+	@Test
+	public void testKNearestNeighborsTies() {
+		NumericDataSet ds = new NumericDataSet();
+		ds.add(new double[] { 1 }, "b");
+		ds.add(new double[] { -1 }, "a");
+		ds.add(new double[] { 3 }, "a");
+		ds.add(new double[] { 4 }, "c");
+		// the two nearest of 0 are at the same distance: the tie is broken by
+		// the order of the data set, so the 1-nearest neighbor is "b"
+		Assert.assertEquals("b", predict(new KNearestNeighborsLearner(1), ds, 0));
+		// one vote each: the class of the nearest neighbor wins
+		Assert.assertEquals("b", predict(new KNearestNeighborsLearner(2), ds, 0));
+		// two votes against one
+		Assert.assertEquals("a", predict(new KNearestNeighborsLearner(3), ds, 0));
+		// a k larger than the data set uses all the examples
+		Assert.assertEquals("a", predict(new KNearestNeighborsLearner(10), ds, 0));
+	}
+
+	private static String predict(KNearestNeighborsLearner knn, NumericDataSet ds, double x) {
+		knn.train(ds);
+		return knn.predict(new double[] { x });
+	}
+
+	@Test
+	public void testSupportVectorMachineOfTwoPoints() {
+		// the maximum-margin separator of (0, 0) and (2, 0) is x1 = 1, i.e.,
+		// w = (1, 0) and b = -1, with both points as support vectors
+		List<double[]> X = Arrays.asList(new double[] { 0, 0 }, new double[] { 2, 0 });
+		SVC svc = new SVC(Kernel.linear(), 10).fit(X, Arrays.asList(-1.0, 1.0));
+		Assert.assertEquals(2, svc.getSupportVectors().size());
+		Assert.assertEquals(-1, svc.getIntercept(), 1e-6);
+		Assert.assertEquals(-1, svc.predictScore(new double[] { 0, 5 }), 1e-6);
+		Assert.assertEquals(1, svc.predictScore(new double[] { 2, -5 }), 1e-6);
+		Assert.assertEquals(0, svc.predictScore(new double[] { 1, 3 }), 1e-6);
+		// a single example has no separator to find: it is no support vector,
+		// and its class is predicted everywhere
+		SVC one = new SVC().fit(Collections.singletonList(new double[] { 1, 1 }), Collections.singletonList(1.0));
+		Assert.assertTrue(one.getSupportVectors().isEmpty());
+		Assert.assertEquals(1, one.predict(new double[] { -30, 4 }), 0);
+	}
+
+	@Test
+	public void testSupportVectorRegressionEdgeCases() {
+		// a single example: the flattest function in its tube is a constant
+		// within epsilon of its target
+		SVR one = new SVR(Kernel.linear(), 10, 0.1).fit(Collections.singletonList(new double[] { 1 }),
+				Collections.singletonList(3.0));
+		for (double x : new double[] { -5, 1, 8 })
+			Assert.assertEquals(3, one.predict(new double[] { x }), 0.1 + 1e-6);
+		// all the targets already lie in the tube of the flat function 0: no
+		// support vector is needed, and 0 is predicted
+		List<double[]> X = Arrays.asList(new double[] { 0 }, new double[] { 1 }, new double[] { 2 });
+		SVR flat = new SVR(Kernel.linear(), 10, 0.5).fit(X, Arrays.asList(0.2, -0.1, 0.3));
+		Assert.assertTrue(flat.getSupportVectors().isEmpty());
+		for (double[] x : X)
+			Assert.assertEquals(0, flat.predict(x), 0.5);
+	}
+
+	@Test
+	public void testPerceptronEdgeCases() {
+		// after 0 epochs the weights are the initial draws
+		NumericDataSet ds = new NumericDataSet();
+		ds.add(new double[] { 0, 1 }, "a");
+		ds.add(new double[] { 1, 0 }, "b");
+		PerceptronLearner untrained = new PerceptronLearner(0.1, 0, new Random(3));
+		untrained.train(ds);
+		Random random = new Random(3);
+		for (double[] unit : untrained.getNetwork().getLayers().get(0).getWeights())
+			for (double w : unit)
+				Assert.assertEquals(random.nextDouble() - 0.5, w, 0);
+		// a single class: one output unit, whose class is always predicted
+		NumericDataSet single = new NumericDataSet();
+		single.add(new double[] { 0, 1 }, "a");
+		single.add(new double[] { 5, 2 }, "a");
+		PerceptronLearner perceptron = new PerceptronLearner(0.1, 10, new Random(0));
+		perceptron.train(single);
+		Assert.assertEquals(1, perceptron.outputs(new double[] { 1, 1 }).length);
+		Assert.assertEquals("a", perceptron.predict(new double[] { -9, 9 }));
+		// a single example of two inputs is fitted: its output unit approaches 1
+		NumericDataSet example = new NumericDataSet();
+		example.add(new double[] { 1, 2 }, "a");
+		PerceptronLearner fitted = new PerceptronLearner(1, 500, new Random(0));
+		fitted.train(example);
+		Assert.assertTrue(fitted.outputs(new double[] { 1, 2 })[0] > 0.95);
 	}
 }
