@@ -88,4 +88,39 @@ public class AlphaBetaCutoffSearchTest {
 			Assert.assertTrue(GamePlay.playGame(game, randomPlayer, alphaBeta) <= 0.5);
 		}
 	}
+
+	// edge cases
+
+	private static TicTacToeState board(String rows, String toMove) {
+		String[] cells = new String[9];
+		for (int i = 0; i < 9; i++)
+			cells[i] = String.valueOf(rows.charAt(i));
+		return new TicTacToeState(cells, toMove);
+	}
+
+	@Test
+	public void testEdgeCaseSingleLegalMove() {
+		TicTacToeGame ttt = new TicTacToeGame();
+		// X O X / X O O / O X -
+		TicTacToeState state = board("XOXXOOOX-", TicTacToeState.X);
+		Assert.assertFalse(ttt.isTerminal(state));
+		Assert.assertEquals(new XYLocation(2, 2), new AlphaBetaCutoffSearch<>(ttt, 2, (s, p) -> 0.5).makeDecision(state));
+	}
+
+	@Test
+	public void testEdgeCaseImmediateWin() {
+		TicTacToeGame ttt = new TicTacToeGame();
+		// X X - / O O - / - - -: X completes the first row
+		TicTacToeState state = board("XX-OO----", TicTacToeState.X);
+		Assert.assertEquals(new XYLocation(2, 0), new AlphaBetaCutoffSearch<>(ttt, 2, (s, p) -> 0.5).makeDecision(state));
+	}
+
+	@Test
+	public void testEdgeCaseTerminalState() {
+		TicTacToeGame ttt = new TicTacToeGame();
+		TicTacToeState won = board("XXXOO----", TicTacToeState.O);
+		Assert.assertTrue(ttt.isTerminal(won));
+		Assert.assertEquals(1.0, new AlphaBetaCutoffSearch<>(ttt, 2, (s, p) -> 0.5).maxValue(won, TicTacToeState.X, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, 0), 0.0);
+		Assert.assertEquals(0.0, ttt.getUtility(won, TicTacToeState.O), 0.0);
+	}
 }
