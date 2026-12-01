@@ -234,7 +234,7 @@ public class MixedRadixNumber extends Number {
 	 * radices.
 	 * 
 	 * @throws IllegalArgumentException
-	 *             if no radices are defined, if any radix is less than two, or
+	 *             if no radices are defined, if any radix is less than one, or
 	 *             if the current value is greater than the maximum value which
 	 *             can be represented by the current array of radices.
 	 */
@@ -244,9 +244,11 @@ public class MixedRadixNumber extends Number {
 					"At least 1 radix must be defined.");
 		}
 		for (int i = 0; i < radices.length; i++) {
-			if (radices[i] < 2) {
+			// a radix of 1 is a position whose only numeral is 0, e.g., a
+			// random variable with a single value in a probability table
+			if (radices[i] < 1) {
 				throw new IllegalArgumentException(
-						"Invalid radix, must be >= 2");
+						"Invalid radix, must be >= 1");
 			}
 		}
 

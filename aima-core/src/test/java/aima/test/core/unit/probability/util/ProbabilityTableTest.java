@@ -250,4 +250,22 @@ public class ProbabilityTableTest {
 		Assert.assertEquals(1, none.size());
 		Assert.assertEquals(1.0, none.getValues()[0], 1e-12);
 	}
+
+	@Test
+	public void testDistributionOverASingleValue() {
+		// a variable with one value has all the probability on it
+		RandVar only = new RandVar("Only", new ArbitraryTokenDomain("sure"));
+		ProbabilityTable t = new ProbabilityTable(new double[] { 0.3 }, only).normalize();
+		Assert.assertEquals(1.0, t.getValue("sure"), 0.0);
+	}
+
+	@Test
+	public void testDistributionOverNoVariables() {
+		// the table over no variables has a single entry, the probability of
+		// the empty event
+		ProbabilityTable t = new ProbabilityTable(new double[] { 1.0 });
+		Assert.assertEquals(1, t.size());
+		Assert.assertTrue(t.getFor().isEmpty());
+		Assert.assertEquals(1.0, t.getValues()[0], 0.0);
+	}
 }
