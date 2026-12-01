@@ -235,4 +235,38 @@ public class DecisionTreeTest {
 		learner.train(ds);
 		Assert.assertEquals(NO, learner.predict(ds.getExample(2)));
 	}
+	@Test
+	public void testTiesOfImportanceGoToTheFirstAttribute() {
+		// wind and sky both split the examples perfectly, with the same gain:
+		// the first attribute in the order of the data set is tested
+		for (boolean windFirst : new boolean[] { true, false }) {
+			DataSetSpecification spec = new DataSetSpecification();
+			if (windFirst)
+				spec.defineStringAttribute("wind", new String[] { "weak", "strong" });
+			spec.defineStringAttribute("sky", new String[] { "clear", "cloudy" });
+			if (!windFirst)
+				spec.defineStringAttribute("wind", new String[] { "weak", "strong" });
+			spec.defineStringAttribute("play", new String[] { YES, NO });
+			DataSet ds = new DataSet(spec);
+			for (String row : windFirst ? new String[] { "weak,clear,Yes", "strong,cloudy,No" }
+					: new String[] { "clear,weak,Yes", "cloudy,strong,No" })
+				ds.add(DataSetFactory.exampleFromString(row, spec, ","));
+			DecisionTreeLearner learner = new DecisionTreeLearner();
+			learner.train(ds);
+			Assert.assertEquals(windFirst ? "wind" : "sky", learner.getDecisionTree().getAttributeName());
+			Assert.assertEquals(0, learner.test(ds)[1]);
+		}
+	}
+
+	@Test
+	public void testTiesOfThePluralityGiveOneOfTheTiedClasses() {
+		// PLURALITY-VALUE breaks the ties randomly: the class of contradictory
+		// examples split evenly is one of the two
+		DataSet ds = windData("weak,No", "weak,Yes");
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		String c = learner.predict(ds.getExample(0));
+		Assert.assertTrue(c.equals(YES) || c.equals(NO));
+		Assert.assertEquals(1, learner.test(ds)[1]);
+	}
 }
