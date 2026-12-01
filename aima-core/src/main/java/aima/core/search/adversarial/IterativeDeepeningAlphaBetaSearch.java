@@ -80,6 +80,9 @@ public class IterativeDeepeningAlphaBetaSearch<S, A, P> implements AdversarialSe
      */
     @Override
     public A makeDecision(S state) {
+        // the game is over in a terminal state: there is no move to choose
+        if (game.isTerminal(state))
+            throw new IllegalArgumentException("No move can be made in a terminal state.");
         metrics = new Metrics();
         StringBuffer logText = null;
         P player = game.getPlayer(state);

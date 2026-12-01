@@ -42,9 +42,9 @@ import java.util.Random;
  */
 
 public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
-	private int iterations = 0;
+	private final int iterations;
 	private final Game<S, A, P> game;
-	private final GameTree<S, A> tree;
+	private GameTree<S, A> tree;
 	
 	public MonteCarloTreeSearch(Game<S, A, P> game, int iterations) {
 		this.game = game;
@@ -52,12 +52,22 @@ public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
 		tree = new GameTree<>();
 	}
 	
+	/**
+	 * Each call grows a new tree with the given number of playouts, so that
+	 * the search can be reused. A terminal state has no move to choose, and
+	 * without playouts (no time remaining) the first legal move is returned.
+	 */
 	@Override
 	public A makeDecision(S state) {
+		if (game.isTerminal(state))
+			throw new IllegalArgumentException("No move can be made in a terminal state.");
+		if (iterations <= 0)
+			return game.getActions(state).get(0);
 		// tree <-- NODE(state)
+		tree = new GameTree<>();
 		tree.addRoot(state);
 		// while TIME-REMAINING() do
-		while (iterations != 0) {
+		for (int remaining = iterations; remaining > 0; remaining--) {
 			// leaf <-- SELECT(tree)
 			Node<S, A> leaf = select(tree);
 			// child <-- EXPAND(leaf)
@@ -67,8 +77,6 @@ public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
 			boolean result = simulate(child);
 			// BACKPROPAGATE(result, child)
 			backpropagate(result, child);
-			// repeat the four steps for set number of iterations
-			--iterations;
 		}
 		// return the move in ACTIONS(state) whose node has highest number of playouts
 		return bestAction(tree.getRoot());
