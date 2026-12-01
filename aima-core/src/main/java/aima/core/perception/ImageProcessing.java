@@ -267,7 +267,10 @@ public class ImageProcessing {
 	/**
 	 * The sum of squared differences for optical flow: the shift (dx, dy) of
 	 * the second frame, cyclic and between -30 and 30 in each direction, that
-	 * best matches the first one.
+	 * best matches the first one. Among the shifts of equal sum, the one
+	 * closest to no motion wins (e.g., on frames smaller than the range of
+	 * the shifts, where the cyclic shifts repeat, identical frames give no
+	 * flow rather than a shift by a whole period).
 	 *
 	 * @return the best shift, by rows and columns, and its sum of squared
 	 *         differences.
@@ -291,7 +294,8 @@ public class ImageProcessing {
 						diff += d * d;
 					}
 				}
-				if (diff < ssd) {
+				if (diff < ssd || (diff == ssd
+						&& Math.abs(dx) + Math.abs(dy) < Math.abs(bestDx) + Math.abs(bestDy))) {
 					ssd = diff;
 					bestDx = dx;
 					bestDy = dy;
