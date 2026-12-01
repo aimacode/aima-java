@@ -161,4 +161,25 @@ public class ConvergentHITSTest {
 		assertEquals(1, hubs, 1e-9);
 		assertEquals(1, authorities, 1e-9);
 	}
+
+	@Test
+	public void testHITSConvergesOnTheQueryPages() {
+		List<Page> result = hits.hits("inherit");
+		double[] expected = new double[2 * result.size()];
+		for (int i = 0; i < result.size(); i++) {
+			expected[2 * i] = result.get(i).authority;
+			expected[2 * i + 1] = result.get(i).hub;
+		}
+		// many other indexed pages, whose scores never change, must not stop
+		// the iterations early
+		for (int i = 0; i < 1000; i++) {
+			page("X" + i, Arrays.<String>asList(), Arrays.<String>asList(), 0, 0, "");
+		}
+		result = hits.hits("inherit");
+		assertEquals(expected.length / 2, result.size());
+		for (int i = 0; i < result.size(); i++) {
+			assertEquals(expected[2 * i], result.get(i).authority, 1e-12);
+			assertEquals(expected[2 * i + 1], result.get(i).hub, 1e-12);
+		}
+	}
 }

@@ -3,6 +3,8 @@ package aima.test.core.unit.nlp.rank;
 import static org.junit.Assert.*;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.Before;
@@ -70,6 +72,29 @@ public class HITSTest {
 		
 	}
 	
+	@Test
+	public void testHITSOfSuccessiveQueries() {
+		Map<String, Page> pageTable = new LinkedHashMap<>();
+		Page a = new Page("A");
+		a.setContent("alpha");
+		Page b = new Page("B");
+		b.setContent("beta");
+		b.getOutlinks().add("C");
+		Page c = new Page("C");
+		c.setContent("beta");
+		c.getInlinks().add("B");
+		pageTable.put("A", a);
+		pageTable.put("B", b);
+		pageTable.put("C", c);
+		HITS h = new HITS(pageTable);
+		assertEquals(1, h.hits("alpha").size());
+		// the convergence of the first query does not leak into the second
+		List<Page> result = h.hits("beta");
+		assertEquals(2, result.size());
+		assertEquals(b, h.getMaxHub(result));
+		assertEquals(c, h.getMaxAuthority(result));
+	}
+
 	@Test
 	public void testGetAveDelta() {
 		double[] one = {0,1,2,3,4,5}; 
