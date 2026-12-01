@@ -1,6 +1,7 @@
 package aima.test.core.unit.learning;
 
 import aima.test.core.unit.learning.knowledge.FOILTest;
+import aima.test.core.unit.learning.reinforcement.TDSelfPlayTest;
 import org.junit.runner.RunWith;
 import org.junit.runners.Suite;
 
@@ -23,7 +24,7 @@ import aima.test.core.unit.learning.reinforcement.agent.QLearningAgentTest;
 		DecisionTreeTest.class,	EnsembleLearningTest.class, LearnerTest.class,
 		BackPropagationTest.class, LayerTest.class,
 		PassiveADPAgentTest.class, PassiveTDAgentTest.class,
-		QLearningAgentTest.class })
+		QLearningAgentTest.class, TDSelfPlayTest.class })
 /**
  * @author Ciaran O'Reilly
  */
