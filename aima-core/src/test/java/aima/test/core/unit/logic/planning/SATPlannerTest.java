@@ -55,4 +55,16 @@ public class SATPlannerTest {
                 PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
         Assert.assertTrue(new SATPlanner().plan(problem, 2).isEmpty());
     }
+
+    @Test
+    public void satPlanWithNoSteps() {
+        // T_max = 0 still tries t = 0: the empty plan if the goal holds at the
+        // start, failure otherwise
+        PlanningProblem solved = new PlanningProblem(new State("Have(Cake)"), Utils.parse("Have(Cake)"),
+                PlanningProblemFactory.haveCakeAndEatCakeTooProblem().getActionSchemas());
+        List<ActionSchema> plan = new SATPlanner().plan(solved, 0);
+        Assert.assertNotNull(plan);
+        Assert.assertTrue(plan.isEmpty());
+        Assert.assertNull(new SATPlanner().plan(PlanningProblemFactory.haveCakeAndEatCakeTooProblem(), 0));
+    }
 }
