@@ -20,6 +20,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import aima.core.robotics.SlidingManipulators;
+import aima.core.search.local.HillClimbingSearch;
 
 /**
  * Tests for the exercises of chapter 25 (Robotics).
@@ -425,6 +427,43 @@ public class Exercises25Test {
 				state = Arrays.asList(state.get(0) + d[0], state.get(1) + d[1]);
 			}
 			Assert.assertEquals(goal, state);
+		}
+	}
+
+	/** Hill climbing on the manipulators, with the ties broken by the order of the actions shuffled by the seed. */
+	private static SlidingManipulators.Configuration climb(SlidingManipulators m, SlidingManipulators.Configuration start,
+			long seed) {
+		Random random = new Random(seed);
+		SlidingManipulators.Configuration goal = new SlidingManipulators.Configuration(-0.5, -7);
+		GeneralProblem<SlidingManipulators.Configuration, SlidingManipulators.Configuration> p = new GeneralProblem<>(start,
+				c -> {
+					List<SlidingManipulators.Configuration> actions = m.actions(c);
+					Collections.shuffle(actions, random);
+					return actions;
+				}, SlidingManipulators.Configuration::plus, goal::equals);
+		HillClimbingSearch<SlidingManipulators.Configuration, SlidingManipulators.Configuration> search = new HillClimbingSearch<>(
+				n -> m.value(n.getState()));
+		search.findState(p);
+		return search.getLastState();
+	}
+
+	// 25-Robotics/ex_4
+	@Test
+	public void testCh25Ex04() {
+		SlidingManipulators.Configuration start = new SlidingManipulators.Configuration(-0.5, 7),
+				goal = new SlidingManipulators.Configuration(-0.5, -7);
+		SlidingManipulators plain = new SlidingManipulators(goal);
+		// rewards A for leaving B's path (|x| >= 2.5) while B has not gone past A
+		SlidingManipulators helped = new SlidingManipulators(goal, 0.5, 10,
+				c -> plain.defaultPotential(c) + (c.y() > -2 ? 10 * Math.max(0, 2.5 - Math.abs(c.x())) : 0));
+		for (long seed = 0; seed < 20; seed++) {
+			SlidingManipulators.Configuration stuck = climb(plain, start, seed);
+			// B stops above A, in a local minimum of the potential
+			Assert.assertNotEquals(goal, stuck);
+			Assert.assertTrue(stuck.y() > 2);
+			for (SlidingManipulators.Configuration a : plain.actions(stuck))
+				Assert.assertTrue(plain.value(stuck.plus(a)) < plain.value(stuck));
+			Assert.assertEquals(goal, climb(helped, start, seed));
 		}
 	}
 }
