@@ -259,4 +259,39 @@ public class CspExtrasTest {
         Assert.assertEquals(Collections.singletonList(A), inferred.getVariables());
         Assert.assertEquals(Integer.valueOf(2), inferred.getValue(A));
     }
+
+    // edge cases
+
+    @Test
+    public void testEmptyDomainIsAnInconsistency() {
+        for (InferenceStrategy<Variable, Integer> strategy : arcConsistencyStrategies()) {
+            CSP<Variable, Integer> csp = twoVariables(Collections.emptyList(), ZERO_TO_FOUR, (a, b) -> true);
+            // A has no value at all, whatever the constraint
+            Assert.assertFalse(new FlexibleBacktrackingSolver<Variable, Integer>().set(strategy).solve(csp).isPresent());
+        }
+    }
+
+    @Test
+    public void testSingleVariableWithoutConstraints() {
+        CSP<Variable, Integer> csp = new CSP<>(Collections.singletonList(A));
+        csp.setDomain(A, new Domain<>(ZERO_TO_FOUR));
+        for (InferenceStrategy<Variable, Integer> strategy : arcConsistencyStrategies()) {
+            Assert.assertFalse(strategy.apply(csp).inconsistencyFound());
+            Assert.assertEquals(5, csp.getDomain(A).size());
+        }
+        Optional<Assignment<Variable, Integer>> result = new MinConflictsSolver<Variable, Integer>(10).solve(csp);
+        Assert.assertTrue(result.isPresent());
+        Assert.assertTrue(result.get().isSolution(csp));
+        Assert.assertEquals(Integer.valueOf(0),
+                new FlexibleBacktrackingSolver<Variable, Integer>().setAll().solve(csp).get().getValue(A));
+    }
+
+    @Test
+    public void testMinConflictsWithNoStepsReturnsOnlyASolutionAtTheStart() {
+        // A != B over a single value cannot be satisfied
+        CSP<Variable, Integer> csp = twoVariables(Collections.singletonList(1), Collections.singletonList(1),
+                (a, b) -> !a.equals(b));
+        Assert.assertFalse(new MinConflictsSolver<Variable, Integer>(0).solve(csp).isPresent());
+        Assert.assertFalse(new MinConflictsSolver<Variable, Integer>(100).solve(csp).isPresent());
+    }
 }

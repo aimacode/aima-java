@@ -68,4 +68,17 @@ public class AC3BackjumpingBacktrackingSolverTest {
 				Assert.assertEquals(start.getValue(var), result.get().getValue(var));
 		}
 	}
+
+	// edge cases
+
+	@Test
+	public void testOneQueen() {
+		assertSolves(new NQueensCSP(1), new AC3BackjumpingBacktrackingSolver<>());
+	}
+
+	@Test
+	public void testTwoAndThreeQueensHaveNoSolution() {
+		Assert.assertFalse(new AC3BackjumpingBacktrackingSolver<Variable, Integer>().solve(new NQueensCSP(2)).isPresent());
+		Assert.assertFalse(new AC3BackjumpingBacktrackingSolver<Variable, Integer>().solve(new NQueensCSP(3)).isPresent());
+	}
 }
