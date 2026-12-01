@@ -26,11 +26,18 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Random;
+import aima.core.probability.domain.ArbitraryTokenDomain;
+import aima.core.probability.example.ExampleRV;
+import aima.core.probability.example.DynamicBayesNetExampleFactory;
+import aima.core.probability.hmm.exact.Viterbi;
+import aima.core.probability.util.ProbabilityTable;
 
 /**
  * Tests for the exercises of chapter 15 (Probabilistic Reasoning over Time).
@@ -217,5 +224,432 @@ public class Exercises15Test {
 	@Test
 	public void testCh15Ex16() {
 		hmmWithFourSymbols();
+	}
+
+	// ---- parity with the other ports ----
+
+	/** One forward step on arrays: B[., o] * (f A), normalized when asked. */
+	private static double[] forwardStep(double[][] a, double[][] b, double[] f, int o, boolean normalize) {
+		int n = f.length;
+		double[] g = new double[n];
+		double s = 0;
+		for (int j = 0; j < n; j++) {
+			for (int i = 0; i < n; i++)
+				g[j] += f[i] * a[i][j];
+			g[j] *= b[j][o];
+			s += g[j];
+		}
+		if (normalize && s > 0)
+			for (int j = 0; j < n; j++)
+				g[j] /= s;
+		return g;
+	}
+
+	private static double[] backwardStep(double[][] a, double[][] b, double[] m, int o) {
+		int n = m.length;
+		double[] g = new double[n];
+		for (int i = 0; i < n; i++)
+			for (int j = 0; j < n; j++)
+				g[i] += a[i][j] * b[j][o] * m[j];
+		return g;
+	}
+
+	private static double[] normalized(double[] x) {
+		double s = Arrays.stream(x).sum();
+		return Arrays.stream(x).map(v -> v / s).toArray();
+	}
+
+	private static double[] times(double[] x, double[] y) {
+		double[] z = new double[x.length];
+		for (int i = 0; i < x.length; i++)
+			z[i] = x[i] * y[i];
+		return z;
+	}
+
+	private static List<double[]> filtering(double[][] a, double[][] b, double[] prior, int[] obs) {
+		List<double[]> out = new ArrayList<>();
+		double[] f = prior;
+		for (int o : obs) {
+			f = forwardStep(a, b, f, o, true);
+			out.add(f);
+		}
+		return out;
+	}
+
+	private static List<double[]> smoothing(double[][] a, double[][] b, double[] prior, int[] obs) {
+		List<double[]> forward = filtering(a, b, prior, obs);
+		double[] m = new double[prior.length];
+		Arrays.fill(m, 1);
+		double[][] out = new double[obs.length][];
+		for (int k = obs.length - 1; k >= 0; k--) {
+			out[k] = normalized(times(forward.get(k), m));
+			m = backwardStep(a, b, m, obs[k]);
+		}
+		return Arrays.asList(out);
+	}
+
+	/** The smoother that splits the range in halves, with the forward message at its start and the backward one at its end. */
+	private static List<double[]> divideSmooth(double[][] a, double[][] b, int[] obs, int lo, int hi, double[] f, double[] m) {
+		if (hi - lo == 1)
+			return new ArrayList<>(Arrays.asList(normalized(times(forwardStep(a, b, f, obs[lo], true), m))));
+		int mid = (lo + hi) / 2;
+		double[] fm = f;
+		for (int k = lo; k < mid; k++)
+			fm = forwardStep(a, b, fm, obs[k], true);
+		double[] bm = m;
+		for (int k = hi - 1; k >= mid; k--)
+			bm = backwardStep(a, b, bm, obs[k]);
+		List<double[]> out = divideSmooth(a, b, obs, lo, mid, f, bm);
+		out.addAll(divideSmooth(a, b, obs, mid, hi, fm, m));
+		return out;
+	}
+
+	private static double pathProbability(double[][] a, double[][] b, double[] prior, int[] obs, int[] path) {
+		double p = 0;
+		for (int i = 0; i < prior.length; i++)
+			p += prior[i] * a[i][path[0]];
+		p *= b[path[0]][obs[0]];
+		for (int k = 1; k < path.length; k++)
+			p *= a[path[k - 1]][path[k]] * b[path[k]][obs[k]];
+		return p;
+	}
+
+	// the umbrella world as arrays: observation 0 no umbrella, 1 umbrella
+	private static final double[][] UMBRELLA_A = { { 0.7, 0.3 }, { 0.3, 0.7 } }, UMBRELLA_B = { { 0.1, 0.9 }, { 0.8, 0.2 } };
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_3
+	@Test
+	public void testCh15Ex03() {
+		Random r = new Random(3);
+		double[][][] models = { UMBRELLA_A, UMBRELLA_B, { { 0.9, 0.1 }, { 0.4, 0.6 } }, { { 0.2, 0.8 }, { 0.7, 0.3 } } };
+		double[][] priors = { { 0.5, 0.5 }, { 0.3, 0.7 } };
+		HMMForwardBackward library = new HMMForwardBackward(HMMExampleFactory.getUmbrellaWorldModel());
+		for (int h = 0; h < 2; h++)
+			for (int t = 0; t < 10; t++) {
+				int[] obs = new int[1 + r.nextInt(9)];
+				for (int k = 0; k < obs.length; k++)
+					obs[k] = r.nextBoolean() ? 1 : 0;
+				double[] ones = { 1, 1 };
+				List<double[]> divided = divideSmooth(models[2 * h], models[2 * h + 1], obs, 0, obs.length, priors[h], ones);
+				List<double[]> reference = smoothing(models[2 * h], models[2 * h + 1], priors[h], obs);
+				for (int k = 0; k < obs.length; k++)
+					Assert.assertArrayEquals(reference.get(k), divided.get(k), 1e-12);
+				if (h == 0) {
+					// and the forward-backward of the library on the umbrella world
+					List<List<AssignmentProposition>> ev = new ArrayList<>();
+					for (int o : obs)
+						ev.add(Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, o == 1)));
+					List<CategoricalDistribution> smoothed = library.forwardBackward(ev,
+							new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV));
+					for (int k = 0; k < obs.length; k++)
+						Assert.assertEquals(divided.get(k)[0], smoothed.get(k).getValues()[0], 1e-9);
+				}
+			}
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_4
+	@Test
+	public void testCh15Ex04() {
+		// states S, A, B, C, D: from S to A (0.4), which stays, or to B (0.6), which splits evenly between C and D;
+		// the sensor tells nothing
+		double[][] a = { { 0, 0.4, 0.6, 0, 0 }, { 0, 1, 0, 0, 0 }, { 0, 0, 0, 0.5, 0.5 }, { 0, 0, 0, 1, 0 }, { 0, 0, 0, 0, 1 } };
+		double[][] b = { { 1 }, { 1 }, { 1 }, { 1 }, { 1 } };
+		double[] prior = { 1, 0, 0, 0, 0 };
+		int[] obs = { 0, 0 };
+		int[] flawed = new int[2];
+		List<double[]> smoothed = smoothing(a, b, prior, obs);
+		for (int k = 0; k < 2; k++)
+			for (int i = 0; i < 5; i++)
+				if (smoothed.get(k)[i] > smoothed.get(k)[flawed[k]])
+					flawed[k] = i;
+		Assert.assertArrayEquals(new int[] { 2, 1 }, flawed); // B then A
+		Assert.assertEquals(0.0, pathProbability(a, b, prior, obs, flawed), 0.0);
+		// the Viterbi of the library finds the possible sequence A, A
+		RandVar state = new RandVar("State", new ArbitraryTokenDomain("S", "A", "B", "C", "D"));
+		RandVar seen = new RandVar("Seen", new ArbitraryTokenDomain("y"));
+		java.util.Map<Object, Matrix> sensor = new java.util.HashMap<>();
+		sensor.put("y", Matrix.identity(5, 5));
+		HMM hmm = new HMM(state, new Matrix(a), sensor, new Matrix(prior, 5));
+		List<List<AssignmentProposition>> ev = Arrays.asList(Collections.singletonList(new AssignmentProposition(seen, "y")),
+				Collections.singletonList(new AssignmentProposition(seen, "y")));
+		Assert.assertEquals(Arrays.<Object>asList("A", "A"), new Viterbi(hmm).mostLikelySequence(ev));
+		Assert.assertEquals(0.4, pathProbability(a, b, prior, obs, new int[] { 1, 1 }), 1e-12);
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_5
+	@Test
+	public void testCh15Ex05() {
+		DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+		for (boolean[] evidence : new boolean[][] { { true }, { true, true, false }, { false, true, false, true } }) {
+			double[] f = { 0.5, 0.5 };
+			for (boolean e : evidence)
+				f = forwardStep(UMBRELLA_A, UMBRELLA_B, f, e ? 1 : 0, false);
+			double likelihood = f[0] + f[1];
+			// P(e_1:t) = prod_k P(e_k | e_1:k-1), each by enumeration over the unrolled network
+			BayesianNetwork net = unrolling.unroll(evidence.length);
+			double chain = 1;
+			List<AssignmentProposition> seen = new ArrayList<>();
+			for (int k = 1; k <= evidence.length; k++) {
+				RandomVariable u = unrolling.variableAt(ExampleRV.UMBREALLA_t_RV, k);
+				double[] p = new EnumerationAsk().ask(new RandomVariable[] { u }, seen.toArray(new AssignmentProposition[0]), net)
+						.getValues();
+				chain *= evidence[k - 1] ? p[0] : p[1];
+				seen.add(new AssignmentProposition(u, evidence[k - 1]));
+			}
+			Assert.assertEquals(likelihood, chain, 1e-12);
+		}
+	}
+
+	private static final String[] MAZE = { "#######", "#.....#", "#.#.#.#", "#.....#", "#######" };
+
+	/** The maze HMM: moves to a random free neighbour; the sensor reports the four wall bits, each wrong with epsilon. */
+	private static double[][][] mazeHmm(double epsilon, List<int[]> cells, int[] trueSymbol) {
+		int[][] moves = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+		for (int r = 0; r < MAZE.length; r++)
+			for (int c = 0; c < MAZE[r].length(); c++)
+				if (MAZE[r].charAt(c) == '.')
+					cells.add(new int[] { r, c });
+		int n = cells.size();
+		double[][] a = new double[n][n], b = new double[n][16];
+		for (int i = 0; i < n; i++) {
+			int[] cell = cells.get(i);
+			List<Integer> nb = new ArrayList<>();
+			int walls = 0;
+			for (int d = 0; d < 4; d++) {
+				int r = cell[0] + moves[d][0], c = cell[1] + moves[d][1];
+				if (MAZE[r].charAt(c) == '.') {
+					for (int j = 0; j < n; j++)
+						if (cells.get(j)[0] == r && cells.get(j)[1] == c)
+							nb.add(j);
+				} else
+					walls |= 1 << d;
+			}
+			for (int j : nb)
+				a[i][j] = 1.0 / nb.size();
+			trueSymbol[i] = walls;
+			for (int s = 0; s < 16; s++) {
+				int wrong = Integer.bitCount(s ^ walls);
+				b[i][s] = Math.pow(epsilon, wrong) * Math.pow(1 - epsilon, 4 - wrong);
+			}
+		}
+		return new double[][][] { a, b };
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_6
+	@Test
+	public void testCh15Ex06() {
+		List<int[]> cells = new ArrayList<>();
+		int[] symbol = new int[20];
+		double[][][] exactModel = mazeHmm(0, cells, symbol);
+		int n = cells.size();
+		int[][] path = { { 1, 1 }, { 1, 2 }, { 1, 3 }, { 2, 3 } };
+		int[] obs = new int[path.length];
+		for (int k = 0; k < path.length; k++)
+			for (int i = 0; i < n; i++)
+				if (cells.get(i)[0] == path[k][0] && cells.get(i)[1] == path[k][1])
+					obs[k] = symbol[i];
+		double[] prior = new double[n];
+		Arrays.fill(prior, 1.0 / n);
+		List<double[]> exact = filtering(exactModel[0], exactModel[1], prior, obs);
+		double[] last = exact.get(exact.size() - 1);
+		// perfect sensing singles out one location
+		Assert.assertEquals(1, Arrays.stream(last).filter(p -> p > 0).count());
+		for (double epsilon : new double[] { 0.01, 0.001 }) {
+			double[][][] noisy = mazeHmm(epsilon, new ArrayList<>(), new int[20]);
+			double[] f = filtering(noisy[0], noisy[1], prior, obs).get(obs.length - 1);
+			Assert.assertEquals(argmax(last), argmax(f));
+		}
+	}
+
+	private static int argmax(double[] x) {
+		int best = 0;
+		for (int i = 1; i < x.length; i++)
+			if (x[i] > x[best])
+				best = i;
+		return best;
+	}
+
+	/**
+	 * Tracking on an n x m grid: states (x, y, heading), the heading kept with probability keep, otherwise (or at a
+	 * wall) a new one at random; the sensor reports the true cell w.p. 0.1, each of the 8 around it w.p. 0.05, each of
+	 * the 16 around those w.p. 0.025, and nothing otherwise. The mean distance of the filtered mode from the truth.
+	 */
+	private static double[] track(int n, int m, double keep, int steps, long seed) {
+		int[][] headings = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
+		int states = n * m * 4, cells = n * m;
+		double[][] a = new double[states][states], b = new double[states][cells + 1];
+		for (int x = 0; x < n; x++)
+			for (int y = 0; y < m; y++)
+				for (int h = 0; h < 4; h++) {
+					int s = (x * m + y) * 4 + h;
+					List<Integer> options = new ArrayList<>();
+					for (int d = 0; d < 4; d++) {
+						int xx = x + headings[d][0], yy = y + headings[d][1];
+						if (xx >= 0 && xx < n && yy >= 0 && yy < m)
+							options.add(d);
+					}
+					boolean straight = options.contains(h);
+					for (int d : options) {
+						double w = straight ? (1 - keep) / options.size() + (d == h ? keep : 0) : 1.0 / options.size();
+						int xx = x + headings[d][0], yy = y + headings[d][1];
+						a[s][(xx * m + yy) * 4 + d] += w;
+					}
+					double rest = 1;
+					for (int k = 0; k < cells; k++) {
+						int ring = Math.max(Math.abs(k / m - x), Math.abs(k % m - y));
+						b[s][k] = ring == 0 ? 0.1 : ring == 1 ? 0.05 : ring == 2 ? 0.025 : 0;
+						rest -= b[s][k];
+					}
+					b[s][cells] = rest;
+				}
+		Random r = new Random(seed);
+		int state = r.nextInt(states);
+		int[] obs = new int[steps];
+		int[][] truth = new int[steps][];
+		for (int t = 0; t < steps; t++) {
+			state = sample(a[state], r);
+			truth[t] = new int[] { state / 4 / m, state / 4 % m };
+			obs[t] = sample(b[state], r);
+		}
+		double[] prior = new double[states];
+		Arrays.fill(prior, 1.0 / states);
+		List<double[]> filtered = filtering(a, b, prior, obs);
+		double error = 0, blind = 0;
+		for (int t = 5; t < steps; t++) {
+			// a guess that ignores the sensor: the middle of the grid
+			blind += Math.abs((n - 1) / 2 - truth[t][0]) + Math.abs((m - 1) / 2 - truth[t][1]);
+			double[] location = new double[cells];
+			for (int s = 0; s < states; s++)
+				location[s / 4] += filtered.get(t)[s];
+			int mode = argmax(location);
+			error += Math.abs(mode / m - truth[t][0]) + Math.abs(mode % m - truth[t][1]);
+		}
+		return new double[] { error / (steps - 5), blind / (steps - 5) };
+	}
+
+	/** Over five seeded runs, the filtered mode stays within two squares and well under the blind guess. */
+	private static void assertTracks(double keep, long seed) {
+		double error = 0, blind = 0;
+		for (long s = seed; s < seed + 5; s++) {
+			double[] e = track(6, 6, keep, 60, s);
+			error += e[0] / 5;
+			blind += e[1] / 5;
+		}
+		Assert.assertTrue(error + " " + blind, error <= 2 && error < 0.7 * blind);
+	}
+
+	private static int sample(double[] p, Random r) {
+		double u = r.nextDouble(), c = 0;
+		for (int i = 0; i < p.length; i++) {
+			c += p[i];
+			if (u < c)
+				return i;
+		}
+		return p.length - 1;
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_10
+	@Test
+	public void testCh15Ex10() {
+		assertTracks(0.8, 10);
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_11
+	@Test
+	public void testCh15Ex11() {
+		assertTracks(0.7, 11);
+	}
+
+	/** A factor over boolean variables (indices of Rain_k), as a table indexed by the bits of their values. */
+	private static class Factor {
+		final List<Integer> vars;
+		final double[] table;
+
+		Factor(List<Integer> vars, java.util.function.ToDoubleFunction<boolean[]> f) {
+			this.vars = vars;
+			table = new double[1 << vars.size()];
+			for (int i = 0; i < table.length; i++)
+				table[i] = f.applyAsDouble(bits(i, vars.size()));
+		}
+
+		double value(java.util.Map<Integer, Boolean> world) {
+			int i = 0;
+			for (int k = 0; k < vars.size(); k++)
+				i |= world.get(vars.get(k)) ? 1 << k : 0;
+			return table[i];
+		}
+	}
+
+	private static boolean[] bits(int i, int n) {
+		boolean[] b = new boolean[n];
+		for (int k = 0; k < n; k++)
+			b[k] = (i >> k & 1) == 1;
+		return b;
+	}
+
+	/** Sums out the variable: the product of the factors that mention it, and the size of that product. */
+	private static List<Factor> sumOut(int v, List<Factor> factors, int[] largest) {
+		List<Factor> touching = new ArrayList<>(), rest = new ArrayList<>();
+		for (Factor f : factors)
+			(f.vars.contains(v) ? touching : rest).add(f);
+		java.util.TreeSet<Integer> joined = new java.util.TreeSet<>();
+		touching.forEach(f -> joined.addAll(f.vars));
+		largest[0] = Math.max(largest[0], joined.size());
+		joined.remove(v);
+		List<Integer> vars = new ArrayList<>(joined);
+		rest.add(new Factor(vars, b -> {
+			java.util.Map<Integer, Boolean> world = new java.util.HashMap<>();
+			for (int k = 0; k < vars.size(); k++)
+				world.put(vars.get(k), b[k]);
+			double s = 0;
+			for (boolean value : new boolean[] { true, false }) {
+				world.put(v, value);
+				double prod = 1;
+				for (Factor f : touching)
+					prod *= f.value(world);
+				s += prod;
+			}
+			return s;
+		}));
+		return rest;
+	}
+
+	// 15-Probabilistic-Reasoning-Over-Time/ex_20
+	@Test
+	public void testCh15Ex20() {
+		DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+		int[] sizes = new int[2];
+		for (int t = 3; t <= 6; t++) {
+			// P(Rain_0), P(Rain_k | Rain_k-1) and P(umbrella_k | Rain_k), with variable k for Rain_k
+			List<Factor> factors = new ArrayList<>(Arrays.asList(new Factor(Arrays.asList(0), b -> 0.5)));
+			for (int k = 1; k <= t; k++) {
+				factors.add(new Factor(Arrays.asList(k - 1, k), b -> b[0] == b[1] ? 0.7 : 0.3));
+				factors.add(new Factor(Arrays.asList(k), b -> b[0] ? 0.9 : 0.2));
+			}
+			List<AssignmentProposition> umbrellas = Collections.singletonList(
+					new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true));
+			List<List<AssignmentProposition>> ev = new ArrayList<>(Collections.nCopies(t, umbrellas));
+			double library = unrolling.filter(ev, ExampleRV.RAIN_t_RV, new EliminationAsk()).getValues()[0];
+			for (int order = 0; order < 2; order++) {
+				int[] largest = { 0 };
+				List<Factor> fs = factors;
+				for (int i = 0; i < t; i++)
+					fs = sumOut(order == 0 ? i : t - 1 - i, fs, largest);
+				java.util.Map<Integer, Boolean> world = new java.util.HashMap<>();
+				double[] p = new double[2];
+				for (int v = 0; v < 2; v++) {
+					world.put(t, v == 0);
+					p[v] = 1;
+					for (Factor f : fs)
+						p[v] *= f.value(world);
+				}
+				Assert.assertEquals(library, p[0] / (p[0] + p[1]), 1e-12);
+				// the largest factor does not grow with t
+				if (t == 3)
+					sizes[order] = largest[0];
+				Assert.assertEquals(sizes[order], largest[0]);
+				Assert.assertTrue(largest[0] <= 3);
+			}
+		}
 	}
 }
