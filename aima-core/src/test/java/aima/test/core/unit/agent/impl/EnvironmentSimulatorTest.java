@@ -40,4 +40,19 @@ public class EnvironmentSimulatorTest {
 				Arrays.asList(ReflexVacuumAgent::new, ModelBasedReflexVacuumAgent::new), 4, 10);
 		Assert.assertEquals(Arrays.asList(1.0, 9.0), scores);
 	}
+
+	// edge cases
+
+	@Test
+	public void testNoStepsScoreZero() {
+		Assert.assertEquals(0.0, EnvironmentSimulator.testAgent(EnvironmentSimulatorTest::environment,
+				ReflexVacuumAgent::new, 3, 0), 0.0);
+	}
+
+	@Test
+	public void testASingleEnvironment() {
+		// both squares dirty: suck, move, suck
+		Assert.assertEquals(19.0, EnvironmentSimulator.testAgent(EnvironmentSimulatorTest::environment,
+				ReflexVacuumAgent::new, 1, 3), 1e-9);
+	}
 }

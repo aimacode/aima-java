@@ -114,4 +114,26 @@ public class AgentProgramsTest {
 		for (Action a : actions)
 			Assert.assertTrue(counts.getOrDefault(a, 0) > 60);
 	}
+
+	// edge cases
+
+	@Test
+	public void testSimpleReflexAgentProgramWithoutRules() {
+		SimpleReflexAgentProgram<DynamicPercept, Action> program = new SimpleReflexAgentProgram<>(
+				new LinkedHashSet<Rule<Action>>()) {
+			@Override
+			protected DynamicState interpretInput(DynamicPercept p) {
+				return new DynamicState();
+			}
+		};
+		Assert.assertEquals(Optional.empty(), program.apply(percept("A", "Dirty")));
+	}
+
+	@Test
+	public void testRandomAgentProgramWithASingleAction() {
+		RandomAgentProgram<DynamicPercept, Action> program = new RandomAgentProgram<>(
+				Collections.singletonList(NO_OP), new Random(1));
+		for (int i = 0; i < 10; i++)
+			Assert.assertEquals(Optional.of(NO_OP), program.apply(percept("A", "Clean")));
+	}
 }
