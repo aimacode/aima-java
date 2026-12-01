@@ -4,6 +4,8 @@ import aima.core.environment.wumpusworld.*;
 import aima.core.logic.propositional.inference.DPLL;
 import aima.core.logic.propositional.inference.EntailmentChecker;
 import aima.core.logic.propositional.inference.OptimizedDPLL;
+import aima.core.logic.propositional.parsing.ast.ComplexSentence;
+import aima.core.logic.propositional.parsing.ast.Connective;
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -209,6 +211,17 @@ public class WumpusKnowledgeBaseTest {
 		Assert.assertTrue(KB.ask(KB.newSymbol(WumpusKnowledgeBase.OK_TO_MOVE_INTO, t, 2, 2)));
 	}
 	
+	@Test
+	public void testAtMostOneWumpusInNonSquareCave() {
+		// in a 3x2 cave the "at most one wumpus" sentences cover every room:
+		// no room is declared wumpus-free, and rooms in column 3 are included
+		WumpusKnowledgeBase KB = new WumpusKnowledgeBase(3, 2, checker);
+		Assert.assertFalse(KB.ask(new ComplexSentence(Connective.NOT,
+				KB.newSymbol(WumpusKnowledgeBase.WUMPUS, 2, 2))));
+		Assert.assertTrue(KB.ask(new ComplexSentence(Connective.NOT, new ComplexSentence(Connective.AND,
+				KB.newSymbol(WumpusKnowledgeBase.WUMPUS, 3, 1), KB.newSymbol(WumpusKnowledgeBase.WUMPUS, 3, 2)))));
+	}
+
 	private void step(WumpusKnowledgeBase KB, WumpusPercept percept, int t) {
 		KB.tellTemporalPhysicsSentences(t);
 		KB.makePerceptSentence(percept, t);

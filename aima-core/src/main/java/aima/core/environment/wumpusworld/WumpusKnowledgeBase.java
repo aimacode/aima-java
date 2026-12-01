@@ -325,9 +325,9 @@ public class WumpusKnowledgeBase extends KnowledgeBase {
             for (int j = i + 1; j < numRooms; j++) {
                 tell(new ComplexSentence(Connective.OR,
                         new ComplexSentence
-                                (Connective.NOT, newSymbol(WUMPUS, (i / caveXDimension) + 1, (i % caveYDimension) + 1)),
+                                (Connective.NOT, newSymbol(WUMPUS, (i % caveXDimension) + 1, (i / caveXDimension) + 1)),
                         new ComplexSentence
-                                (Connective.NOT, newSymbol(WUMPUS, (j / caveXDimension) + 1, (j % caveYDimension) + 1))));
+                                (Connective.NOT, newSymbol(WUMPUS, (j % caveXDimension) + 1, (j / caveXDimension) + 1))));
             }
         }
     }
