@@ -525,4 +525,138 @@ public class Exercises07Test {
 		}
 		return clauses;
 	}
+
+	// ---- parity with the other ports ----
+
+	private static boolean entails(Sentence premise, Sentence conclusion) {
+		KnowledgeBase kb = new KnowledgeBase();
+		kb.tell(premise);
+		return new TTEntails().isEntailed(kb, conclusion);
+	}
+
+	private static Sentence and(Sentence x, Sentence y) {
+		return new ComplexSentence(x, Connective.AND, y);
+	}
+
+	// 7-Logical-Agents/ex_7
+	@Test
+	public void testCh07Ex07() {
+		Random r = new Random(77);
+		List<PropositionSymbol> syms = symbols("P", "Q", "R");
+		for (int i = 0; i < 80; i++) {
+			Sentence x = randomSentence(r, syms, 2), y = randomSentence(r, syms, 2), g = randomSentence(r, syms, 2);
+			// entailment by one conjunct carries to the conjunction
+			if (entails(x, g) || entails(y, g))
+				Assert.assertTrue(entails(and(x, y), g));
+		}
+		// the other two claims have counterexamples
+		Assert.assertTrue(entails(parse("A & B"), parse("A & B")));
+		Assert.assertFalse(entails(parse("A"), parse("A & B")) || entails(parse("B"), parse("A & B")));
+		Assert.assertTrue(entails(parse("A | B"), parse("A | B")));
+		Assert.assertFalse(entails(parse("A | B"), parse("A")) || entails(parse("A | B"), parse("B")));
+	}
+
+	// 7-Logical-Agents/ex_8
+	@Test
+	public void testCh07Ex08() {
+		Random r = new Random(78);
+		List<PropositionSymbol> syms = symbols("P", "Q", "R");
+		for (int i = 0; i < 80; i++) {
+			Sentence x = randomSentence(r, syms, 2), y = randomSentence(r, syms, 2), g = randomSentence(r, syms, 2);
+			if (entails(x, g) || entails(y, g))
+				Assert.assertTrue(entails(and(x, y), g));
+			if (entails(x, and(y, g)))
+				Assert.assertTrue(entails(x, y) && entails(x, g));
+		}
+		// the third claim: (A | B) entails A | B but neither disjunct
+		Assert.assertFalse(entails(parse("A | B"), parse("A")) || entails(parse("A | B"), parse("B")));
+	}
+
+	// 7-Logical-Agents/ex_17
+	@Test
+	public void testCh07Ex17() {
+		String reference = "R => (E <=> C)";
+		String[] candidates = { "(R & E) <=> C", "R => (E <=> C)", "R => ((C => E) | ~E)" };
+		boolean[] same = new boolean[3];
+		for (int i = 0; i < 3; i++)
+			same[i] = ttTrue(parse("(" + candidates[i] + ") <=> (" + reference + ")"));
+		Assert.assertEquals("[false, true, false]", Arrays.toString(same));
+		// the third candidate is valid, so it says nothing
+		Assert.assertTrue(ttTrue(parse(candidates[2])));
+	}
+
+	/** Exactly k of the symbols are true: no k + 1 are all true, and no n - k + 1 are all false. */
+	private static Set<Clause> exactlyK(int k, List<PropositionSymbol> xs) {
+		Set<Clause> clauses = new LinkedHashSet<>();
+		for (List<PropositionSymbol> subset : subsets(xs, k + 1)) {
+			List<Literal> c = new ArrayList<>();
+			for (PropositionSymbol x : subset)
+				c.add(new Literal(x, false));
+			clauses.add(new Clause(c));
+		}
+		for (List<PropositionSymbol> subset : subsets(xs, xs.size() - k + 1)) {
+			List<Literal> c = new ArrayList<>();
+			for (PropositionSymbol x : subset)
+				c.add(new Literal(x, true));
+			clauses.add(new Clause(c));
+		}
+		return clauses;
+	}
+
+	private static List<List<PropositionSymbol>> subsets(List<PropositionSymbol> xs, int size) {
+		List<List<PropositionSymbol>> out = new ArrayList<>();
+		if (size > xs.size() || size <= 0)
+			return out;
+		for (int mask = 0; mask < 1 << xs.size(); mask++)
+			if (Integer.bitCount(mask) == size) {
+				List<PropositionSymbol> s = new ArrayList<>();
+				for (int i = 0; i < xs.size(); i++)
+					if ((mask >> i & 1) == 1)
+						s.add(xs.get(i));
+				out.add(s);
+			}
+		return out;
+	}
+
+	// 7-Logical-Agents/ex_28
+	@Test
+	public void testCh07Ex28() {
+		int[][] kn = { { 1, 3 }, { 2, 4 }, { 2, 5 }, { 3, 5 } };
+		for (int[] c : kn) {
+			int k = c[0], n = c[1];
+			List<PropositionSymbol> xs = new ArrayList<>();
+			for (int i = 0; i < n; i++)
+				xs.add(new PropositionSymbol("X" + i));
+			long binomial = 1;
+			for (int i = 1; i <= k; i++)
+				binomial = binomial * (n - k + i) / i;
+			Set<Clause> clauses = exactlyK(k, xs);
+			long count = 0;
+			for (int mask = 0; mask < 1 << n; mask++) {
+				Model m = new Model();
+				for (int i = 0; i < n; i++)
+					m = m.union(xs.get(i), (mask >> i & 1) == 1);
+				if (m.satisfies(clauses))
+					count++;
+			}
+			Assert.assertEquals(binomial, count);
+		}
+		// a 2 x 3 board where [1,1] and [1,2] were probed safe and each shows 1
+		List<PropositionSymbol> x = symbols("X11", "X12", "X13", "X21", "X22", "X23");
+		Set<Clause> kb = new LinkedHashSet<>();
+		kb.add(new Clause(new Literal(x.get(0), false)));
+		kb.add(new Clause(new Literal(x.get(1), false)));
+		kb.addAll(exactlyK(1, Arrays.asList(x.get(3), x.get(4))));
+		kb.addAll(exactlyK(1, Arrays.asList(x.get(2), x.get(3), x.get(4), x.get(5))));
+		for (int i : new int[] { 2, 5 }) {
+			Set<Clause> withMine = new LinkedHashSet<>(kb);
+			withMine.add(new Clause(new Literal(x.get(i))));
+			Assert.assertNull(new DPLL().solve(withMine));
+		}
+		for (boolean positive : new boolean[] { true, false }) {
+			Set<Clause> both = new LinkedHashSet<>(kb);
+			both.add(new Clause(new Literal(x.get(3), positive)));
+			Assert.assertNotNull(new DPLL().solve(both));
+		}
+	}
 }
