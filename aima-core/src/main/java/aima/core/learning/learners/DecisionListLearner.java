@@ -86,21 +86,32 @@ public class DecisionListLearner implements Learner {
 		if (ds.size() == 0) {
 			return new DecisionList(positive, negative);
 		}
-		List<DLTest> possibleTests = testFactory
-				.createDLTestsWithAttributeCount(ds, 1);
-		DLTest test = getValidTest(possibleTests, ds);
+		// the smallest tests first: on 1 attribute, then on 2, and so on
+		DLTest test = null;
+		int attributes = ds.getNonTargetAttributes().size();
+		for (int i = 1; i <= attributes && test == null; i++) {
+			test = getValidTest(testFactory.createDLTestsWithAttributeCount(ds, i), ds);
+		}
 		if (test == null) {
 			return new DecisionList(null, FAILURE);
 		}
 		// at this point there is a test that classifies some subset of examples
 		// with the same target value
 		DataSet matched = test.matchedExamples(ds);
+		DecisionList rest = decisionListLearning(test.unmatchedExamples(ds));
+		if (rest.isEmpty() && FAILURE.equals(rest.predict(null))) {
+			// no test classifies the remaining examples: the whole list fails
+			return rest;
+		}
 		DecisionList list = new DecisionList(positive, negative);
 		list.add(test, matched.getExample(0).targetValue());
-		return list.mergeWith(decisionListLearning(test.unmatchedExamples(ds)));
+		return list.mergeWith(rest);
 	}
 
 	private DLTest getValidTest(List<DLTest> possibleTests, DataSet ds) {
+		if (possibleTests == null) {
+			return null;
+		}
 		for (DLTest test : possibleTests) {
 			DataSet matched = test.matchedExamples(ds);
 			if (!(matched.size() == 0)) {

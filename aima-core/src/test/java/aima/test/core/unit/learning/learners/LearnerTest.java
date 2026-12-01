@@ -15,6 +15,7 @@ import aima.core.learning.learners.DecisionTreeLearner;
 import aima.core.learning.learners.MajorityLearner;
 import aima.test.core.unit.learning.framework.MockDataSetSpecification;
 import aima.test.core.unit.learning.inductive.MockDLTestFactory;
+import aima.core.learning.framework.DataSetSpecification;
 
 /**
  * @author Ciaran O'Reilly
@@ -144,4 +145,62 @@ public class LearnerTest {
 		Assert.assertEquals(12, result[0]);
 		Assert.assertEquals(0, result[1]);
 	}*/
+
+	// edge cases
+
+	/** A data set of two binary attributes and the target, one row per string "a,b,y". */
+	private static DataSet twoAttributes(String... rows) {
+		DataSetSpecification spec = new DataSetSpecification();
+		spec.defineStringAttribute("a", new String[] { "0", "1" });
+		spec.defineStringAttribute("b", new String[] { "0", "1" });
+		spec.defineStringAttribute("y", new String[] { "Yes", "No" });
+		spec.setTarget("y");
+		DataSet ds = new DataSet(spec);
+		for (String row : rows)
+			ds.add(DataSetFactory.exampleFromString(row, spec, ","));
+		return ds;
+	}
+
+	@Test
+	public void testDecisionListLearnerUsesTestsOnTwoAttributes() {
+		// XOR: no single attribute value isolates examples of one class
+		DataSet ds = twoAttributes("0,0,No", "0,1,Yes", "1,0,Yes", "1,1,No");
+		DecisionListLearner learner = new DecisionListLearner("Yes", "No", new DLTestFactory());
+		learner.train(ds);
+		int[] result = learner.test(ds);
+		Assert.assertEquals(4, result[0]);
+		Assert.assertEquals(0, result[1]);
+	}
+
+	@Test
+	public void testDecisionListLearnerFailsOnContradictoryExamples() {
+		DataSet ds = twoAttributes("0,0,Yes", "1,1,Yes", "1,1,No");
+		DecisionListLearner learner = new DecisionListLearner("Yes", "No", new DLTestFactory());
+		learner.train(ds);
+		Assert.assertEquals(DecisionListLearner.FAILURE, learner.predict(ds.getExample(0)));
+	}
+
+	@Test
+	public void testDecisionListLearnerOnASingleExample() {
+		DataSet ds = twoAttributes("1,0,Yes");
+		DecisionListLearner learner = new DecisionListLearner("Yes", "No", new DLTestFactory());
+		learner.train(ds);
+		Assert.assertEquals("Yes", learner.predict(ds.getExample(0)));
+	}
+
+	@Test
+	public void testDLTestFactoryCountsTheTestsOnTwoAttributes() {
+		DataSet ds = twoAttributes("0,0,No");
+		Assert.assertEquals(4, new DLTestFactory().createDLTestsWithAttributeCount(ds, 1).size());
+		Assert.assertEquals(4, new DLTestFactory().createDLTestsWithAttributeCount(ds, 2).size());
+		Assert.assertTrue(new DLTestFactory().createDLTestsWithAttributeCount(ds, 3).isEmpty());
+	}
+
+	@Test
+	public void testMajorityLearnerOnASingleExample() {
+		DataSet ds = twoAttributes("1,0,No");
+		MajorityLearner learner = new MajorityLearner();
+		learner.train(ds);
+		Assert.assertEquals("No", learner.predict(ds.getExample(0)));
+	}
 }
