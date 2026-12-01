@@ -22,6 +22,11 @@ import java.util.Random;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import aima.core.environment.tictactoe.TicTacToeFeatures;
+import aima.core.environment.tictactoe.TicTacToeGame;
+import aima.core.environment.tictactoe.TicTacToeState;
+import aima.core.learning.reinforcement.TDSelfPlay;
+import aima.core.util.datastructure.XYLocation;
 
 /**
  * Tests for the exercises of chapter 21 (Reinforcement Learning).
@@ -569,5 +574,50 @@ public class Exercises21Test {
 		Assert.assertTrue(best > initial + 0.1);
 		// the scenarios are fixed, so the value of the policy found is exactly the one it was chosen for
 		Assert.assertEquals(best, value.applyAsDouble(pegasus), 1e-12);
+	}
+
+	/** The utility for X of a game between the two players. */
+	private static double playTicTacToe(TicTacToeGame game,
+			java.util.function.Function<TicTacToeState, XYLocation> x,
+			java.util.function.Function<TicTacToeState, XYLocation> o) {
+		TicTacToeState state = game.getInitialState();
+		while (!game.isTerminal(state))
+			state = game.getResult(state, (TicTacToeState.X.equals(state.getPlayerToMove()) ? x : o).apply(state));
+		return game.getUtility(state, TicTacToeState.X);
+	}
+
+	// 21-Reinforcement-Learning/ex_9
+	@Test
+	public void testCh21Ex09() {
+		TicTacToeGame game = new TicTacToeGame();
+		TDSelfPlay<TicTacToeState, XYLocation, String> td = new TDSelfPlay<>(game, TicTacToeFeatures::features);
+		// the untrained evaluation calls every state a draw (the utility of a draw is 0.5)
+		double[] untrained = new double[9];
+		untrained[8] = 0.5;
+		double[] weights = td.train(untrained, 3000, 0.02, 0.1, new Random(9));
+		// a pair of the player to move wins, and the centre is worth more to X than to O
+		Assert.assertTrue(weights[4] > 0 && weights[7] < 0);
+		Assert.assertTrue(weights[2] > weights[3]);
+		Random random = new Random(9);
+		java.util.function.Function<TicTacToeState, XYLocation> randomPlayer = s -> {
+			List<XYLocation> moves = game.getActions(s);
+			return moves.get(random.nextInt(moves.size()));
+		};
+		// the games lost against a random player, as X and as O, looking 0 and 2 moves ahead
+		for (int depth : new int[] { 0, 2 }) {
+			int[] losses = new int[2];
+			double[][] players = { weights, untrained };
+			for (int k = 0; k < 2; k++) {
+				double[] w = players[k];
+				int d = depth;
+				java.util.function.Function<TicTacToeState, XYLocation> player = s -> td.chooseMove(w, s, d);
+				for (int g = 0; g < 300; g++) {
+					losses[k] += playTicTacToe(game, player, randomPlayer) == 0 ? 1 : 0;
+					losses[k] += playTicTacToe(game, randomPlayer, player) == 1 ? 1 : 0;
+				}
+			}
+			// on 220 seeds the ratio is at most 1/3 looking one move ahead and 3/4 with the search
+			Assert.assertTrue(losses[0] < (depth == 0 ? 0.5 : 1) * losses[1]);
+		}
 	}
 }
