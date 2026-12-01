@@ -9,12 +9,14 @@ import aima.core.probability.bayes.exact.EnumerationAsk;
 import aima.core.probability.bayes.impl.BayesNet;
 import aima.core.probability.bayes.impl.FullCPTNode;
 import aima.core.probability.domain.BooleanDomain;
+import aima.core.probability.domain.FiniteDomain;
 import aima.core.probability.proposition.AssignmentProposition;
 import aima.core.probability.util.RandVar;
 import org.junit.Assert;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -40,11 +42,14 @@ public class DecisionNetworkTest {
 		FiniteNode rain = new FullCPTNode(RAIN, new double[] { 0.3, 0.7 });
 		new FullCPTNode(FORECAST, new double[] { 0.7, 0.3, 0.2, 0.8 }, rain);
 		BayesianNetwork network = new BayesNet(rain);
-		return new DecisionNetwork(network, UMBRELLA, Collections.singletonList(RAIN), world -> {
-			boolean raining = (Boolean) world.get(RAIN);
-			boolean take = (Boolean) world.get(UMBRELLA);
-			return raining ? (take ? 70 : 0) : (take ? 20 : 100);
-		}, new EnumerationAsk());
+		return new DecisionNetwork(network, UMBRELLA, Collections.singletonList(RAIN), DecisionNetworkTest::utility,
+				new EnumerationAsk());
+	}
+
+	private static double utility(Map<RandomVariable, Object> world) {
+		boolean raining = (Boolean) world.get(RAIN);
+		boolean take = (Boolean) world.get(UMBRELLA);
+		return raining ? (take ? 70 : 0) : (take ? 20 : 100);
 	}
 
 	private static List<AssignmentProposition> forecast(boolean value) {
@@ -84,7 +89,11 @@ public class DecisionNetworkTest {
 		private final double cost;
 
 		UmbrellaAgent(double cost) {
-			super(umbrellaNetwork(), Collections.singletonList(FORECAST));
+			this(umbrellaNetwork(), Collections.singletonList(FORECAST), cost);
+		}
+
+		UmbrellaAgent(DecisionNetwork network, List<RandomVariable> observable, double cost) {
+			super(network, observable);
 			this.cost = cost;
 		}
 
@@ -147,5 +156,38 @@ public class DecisionNetworkTest {
 		rain.add(new AssignmentProposition(RAIN, true));
 		Assert.assertEquals(70, dn.getExpectedUtility(true, rain), EPSILON);
 		Assert.assertEquals(0, dn.getValueOfPerfectInformation(FORECAST, rain), EPSILON);
+	}
+	@Test
+	public void testTiesGoToTheFirstAction() {
+		// both actions have utility 5: the first value of the decision
+		// variable is chosen
+		FiniteNode rain = new FullCPTNode(RAIN, new double[] { 0.3, 0.7 });
+		DecisionNetwork dn = new DecisionNetwork(new BayesNet(rain), UMBRELLA, Collections.singletonList(RAIN),
+				world -> 5, new EnumerationAsk());
+		Assert.assertEquals(((FiniteDomain) UMBRELLA.getDomain()).getValueAt(0), dn.getBestAction(new ArrayList<>()));
+		Assert.assertEquals(5, dn.getMaximumExpectedUtility(new ArrayList<>()), EPSILON);
+	}
+
+	@Test
+	public void testInformationGatheringAgentWithNothingToObserve() {
+		// no observable variable: the agent acts at once
+		UmbrellaAgent agent = new UmbrellaAgent(umbrellaNetwork(), new ArrayList<>(), 1);
+		Assert.assertEquals(Optional.of("LeaveUmbrella"), agent.act(null));
+	}
+
+	@Test
+	public void testInformationGatheringAgentOnTiedObservations() {
+		// two forecasts of the same quality have the same VPI / Cost: the first
+		// one listed is requested
+		RandVar second = new RandVar("SecondForecast", new BooleanDomain());
+		FiniteNode rain = new FullCPTNode(RAIN, new double[] { 0.3, 0.7 });
+		new FullCPTNode(FORECAST, new double[] { 0.7, 0.3, 0.2, 0.8 }, rain);
+		new FullCPTNode(second, new double[] { 0.7, 0.3, 0.2, 0.8 }, rain);
+		DecisionNetwork dn = new DecisionNetwork(new BayesNet(rain), UMBRELLA, Collections.singletonList(RAIN),
+				DecisionNetworkTest::utility, new EnumerationAsk());
+		Assert.assertEquals(Optional.of("Request(SecondForecast)"),
+				new UmbrellaAgent(dn, Arrays.asList(second, FORECAST), 1).act(null));
+		Assert.assertEquals(Optional.of("Request(Forecast)"),
+				new UmbrellaAgent(dn, Arrays.asList(FORECAST, second), 1).act(null));
 	}
 }
