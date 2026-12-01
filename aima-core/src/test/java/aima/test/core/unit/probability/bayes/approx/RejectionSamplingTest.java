@@ -119,4 +119,15 @@ public class RejectionSamplingTest {
 		CategoricalDistribution d = new RejectionSampling(new PriorSample(new JavaRandomizer(new Random(1)))).rejectionSampling(new RandomVariable[] { edgeX }, new AssignmentProposition[0], single, 50);
 		Assert.assertEquals(1.0, d.getValues()[0], 1e-12);
 	}
+
+	@Test
+	public void testEdgeCaseEvidenceOnTheQueryVariable() {
+		// e extended with X = x_i contradicts the observation X = false for
+		// x_i = true, so all the probability goes to the observed value
+		AssignmentProposition[] e = { new AssignmentProposition(edgeX, Boolean.FALSE) };
+		CategoricalDistribution d = new RejectionSampling(new PriorSample(new JavaRandomizer(new Random(1)))).rejectionSampling(
+				new RandomVariable[] { edgeX }, e, copyNetwork(), 200);
+		Assert.assertEquals(0.0, d.getValue(Boolean.TRUE), 1e-12);
+		Assert.assertEquals(1.0, d.getValue(Boolean.FALSE), 1e-12);
+	}
 }

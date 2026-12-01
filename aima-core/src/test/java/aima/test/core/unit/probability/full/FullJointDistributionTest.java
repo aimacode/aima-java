@@ -1,5 +1,6 @@
 package aima.test.core.unit.probability.full;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -74,9 +75,12 @@ public class FullJointDistributionTest {
 		assertEquals(0.167, p[2], 1e-3);
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void testQueryVariableInTheEvidence() {
-		xy().enumerateJointAsk(X, a(X, 1));
+		// P(X | X = 1, Y = 1) puts all the probability on the observed value
+		assertArrayEquals(new double[] { 0, 1, 0 }, xy().enumerateJointAsk(X, a(X, 1), a(Y, 1)).getValues(), DELTA);
+		// and P(X | X = 1, Y = 0) has evidence of probability 0: all zeros
+		assertArrayEquals(new double[] { 0, 0, 0 }, xy().enumerateJointAsk(X, a(X, 1), a(Y, 0)).getValues(), DELTA);
 	}
 
 	@Test

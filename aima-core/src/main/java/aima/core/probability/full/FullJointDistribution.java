@@ -82,19 +82,27 @@ public class FullJointDistribution {
 	/**
 	 * ENUMERATE-JOINT-ASK: the distribution of the query variable given the
 	 * evidence, obtained by summing out the hidden variables and normalizing.
+	 * When X is itself observed in e, the values of X other than the observed
+	 * one contradict e and get 0, so all the probability goes to the observed
+	 * value (or none, if e has probability 0).
 	 */
 	public CategoricalDistribution enumerateJointAsk(RandomVariable X, AssignmentProposition... e) {
+		AssignmentProposition observed = null;
 		for (AssignmentProposition ap : e) {
 			if (ap.getTermVariable().equals(X)) {
-				throw new IllegalArgumentException("Query variable must be distinct from evidence");
+				observed = ap;
 			}
 		}
 		ProbabilityTable Q = new ProbabilityTable(X);
 		int i = 0;
 		for (Object value : ((FiniteDomain) X.getDomain()).getPossibleValues()) {
-			AssignmentProposition[] extended = Arrays.copyOf(e, e.length + 1);
-			extended[e.length] = new AssignmentProposition(X, value);
-			Q.setValue(i++, enumerateJoint(extended));
+			if (observed != null) {
+				Q.setValue(i++, observed.getValue().equals(value) ? enumerateJoint(e) : 0);
+			} else {
+				AssignmentProposition[] extended = Arrays.copyOf(e, e.length + 1);
+				extended[e.length] = new AssignmentProposition(X, value);
+				Q.setValue(i++, enumerateJoint(extended));
+			}
 		}
 		return Q.normalize();
 	}

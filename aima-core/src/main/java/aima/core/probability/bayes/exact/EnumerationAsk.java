@@ -1,5 +1,7 @@
 package aima.core.probability.bayes.exact;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,9 +77,22 @@ public class EnumerationAsk implements BayesInference {
 			final AssignmentProposition[] observedEvidence,
 			final BayesianNetwork bn) {
 
+		// a query variable that is also observed keeps its slot in e for the
+		// values x_i; its observed value only tells which of them are
+		// consistent with e (the others are contradictory and get 0)
+		final Map<RandomVariable, Object> observedX = new HashMap<RandomVariable, Object>();
+		List<AssignmentProposition> otherEvidence = new ArrayList<AssignmentProposition>();
+		for (AssignmentProposition ap : observedEvidence) {
+			if (Arrays.asList(X).contains(ap.getTermVariable())) {
+				observedX.put(ap.getTermVariable(), ap.getValue());
+			} else {
+				otherEvidence.add(ap);
+			}
+		}
 		// Q(X) <- a distribution over X, initially empty
 		final ProbabilityTable Q = new ProbabilityTable(X);
-		final ObservedEvidence e = new ObservedEvidence(X, observedEvidence, bn);
+		final ObservedEvidence e = new ObservedEvidence(X,
+				otherEvidence.toArray(new AssignmentProposition[otherEvidence.size()]), bn);
 		// for each value x<sub>i</sub> of X do
 		ProbabilityTable.Iterator di = new ProbabilityTable.Iterator() {
 			int cnt = 0;
@@ -90,11 +105,16 @@ public class EnumerationAsk implements BayesInference {
 			 */
 			public void iterate(Map<RandomVariable, Object> possibleWorld,
 					double probability) {
+				boolean consistent = true;
 				for (int i = 0; i < X.length; i++) {
 					e.setExtendedValue(X[i], possibleWorld.get(X[i]));
+					if (observedX.containsKey(X[i])
+							&& !observedX.get(X[i]).equals(possibleWorld.get(X[i]))) {
+						consistent = false;
+					}
 				}
-				Q.setValue(cnt,
-						enumerateAll(bn.getVariablesInTopologicalOrder(), e));
+				Q.setValue(cnt, consistent
+						? enumerateAll(bn.getVariablesInTopologicalOrder(), e) : 0);
 				cnt++;
 			}
 		};

@@ -3,8 +3,11 @@ package aima.core.probability.bayes.exact;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import aima.core.probability.CategoricalDistribution;
@@ -67,6 +70,38 @@ public class EliminationAsk implements BayesInference {
 	 */
 	public CategoricalDistribution eliminationAsk(final RandomVariable[] X,
 			final AssignmentProposition[] e, final BayesianNetwork bn) {
+
+		// a query variable that is also observed: MAKE-FACTOR would fix it in
+		// every factor and drop it from the product, so the query is answered
+		// on the other evidence and the values of X that contradict the
+		// observation get 0, which leaves all the probability on the observed
+		// value, i.e., P(X | e) with X in e
+		final Map<RandomVariable, Object> observedX = new HashMap<RandomVariable, Object>();
+		List<AssignmentProposition> otherEvidence = new ArrayList<AssignmentProposition>();
+		for (AssignmentProposition ap : e) {
+			if (Arrays.asList(X).contains(ap.getTermVariable())) {
+				observedX.put(ap.getTermVariable(), ap.getValue());
+			} else {
+				otherEvidence.add(ap);
+			}
+		}
+		if (!observedX.isEmpty()) {
+			final ProbabilityTable Q = (ProbabilityTable) eliminationAsk(X,
+					otherEvidence.toArray(new AssignmentProposition[otherEvidence.size()]), bn);
+			Q.iterateOverTable(new ProbabilityTable.Iterator() {
+				int cnt = 0;
+
+				public void iterate(Map<RandomVariable, Object> possibleWorld, double probability) {
+					for (Map.Entry<RandomVariable, Object> observed : observedX.entrySet()) {
+						if (!observed.getValue().equals(possibleWorld.get(observed.getKey()))) {
+							Q.setValue(cnt, 0);
+						}
+					}
+					cnt++;
+				}
+			});
+			return Q.normalize();
+		}
 
 		Set<RandomVariable> hidden = new HashSet<RandomVariable>();
 		List<RandomVariable> VARS = new ArrayList<RandomVariable>();
