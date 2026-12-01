@@ -135,4 +135,26 @@ public class TextModelsTest {
 		assertEquals("oranges  apples  lemons  ",
 				TextUtils.translate("orange apple lemon ", c -> c == ' ' ? "s " + c : String.valueOf(c)));
 	}
+
+	// edge cases
+
+	@Test
+	public void testSegmentationOfTheEmptyText() {
+		UnigramWordModel P = new UnigramWordModel(TextUtils.words(CORPUS));
+		Pair<List<String>, Double> seg = ViterbiSegmentation.segment("", P);
+		assertTrue(seg.getFirst().isEmpty());
+		assertEquals(1.0, seg.getSecond(), 0.0);
+	}
+
+	@Test
+	public void testSegmentationOfASingleWord() {
+		UnigramWordModel P = new UnigramWordModel(TextUtils.words(CORPUS));
+		assertEquals(Arrays.asList("easy"), ViterbiSegmentation.segment("easy", P).getFirst());
+	}
+
+	@Test
+	public void testModelsOfAnEmptyText() {
+		assertTrue(new UnigramWordModel(TextUtils.words("")).getValues().isEmpty());
+		assertTrue(new NgramWordModel(2, TextUtils.words("single")).getValues().isEmpty());
+	}
 }

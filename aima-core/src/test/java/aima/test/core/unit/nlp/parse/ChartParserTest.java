@@ -50,4 +50,20 @@ public class ChartParserTest {
 		assertEquals(Arrays.asList(1, 1, 3), Arrays.asList(spans.get(2)[0], spans.get(2)[1], spans.get(2)[2]));
 		assertEquals(Arrays.asList(1, 2, 3), Arrays.asList(spans.get(3)[0], spans.get(3)[1], spans.get(3)[2]));
 	}
+
+	// edge cases
+
+	@Test
+	public void testOneWordAndNoWords() {
+		Chart chart = new Chart(GrammarExamples.E0());
+		// a single noun is a noun phrase, not a sentence
+		assertTrue(chart.parses("stench").isEmpty());
+		assertEquals(1, chart.parses("stench", "NP").size());
+		assertTrue(chart.parses("").isEmpty());
+	}
+
+	@Test
+	public void testUnknownWord() {
+		assertTrue(new Chart(GrammarExamples.E0()).parses("the xyzzy is in 2 2").isEmpty());
+	}
 }

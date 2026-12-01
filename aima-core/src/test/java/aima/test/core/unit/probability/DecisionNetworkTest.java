@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import aima.core.probability.domain.ArbitraryTokenDomain;
 
 /**
  * Tests the decision network of section 16.5 and INFORMATION-GATHERING-AGENT
@@ -122,5 +123,29 @@ public class DecisionNetworkTest {
 		Assert.assertEquals(1, cheap.getObservedEvidence().size());
 		// and the agent acts at once when it costs more
 		Assert.assertEquals(Optional.of("LeaveUmbrella"), new UmbrellaAgent(5).act(null));
+	}
+
+	// edge cases
+
+	@Test
+	public void testDecisionWithASingleAction() {
+		RandVar only = new RandVar("Only", new ArbitraryTokenDomain("go"));
+		FiniteNode rain = new FullCPTNode(RAIN, new double[] { 0.3, 0.7 });
+		DecisionNetwork dn = new DecisionNetwork(new BayesNet(rain), only, Collections.singletonList(RAIN),
+				world -> (Boolean) world.get(RAIN) ? 10 : 0, new EnumerationAsk());
+		List<AssignmentProposition> none = new ArrayList<>();
+		Assert.assertEquals("go", dn.getBestAction(none));
+		Assert.assertEquals(3.0, dn.getMaximumExpectedUtility(none), EPSILON);
+		// with one action nothing is worth knowing
+		Assert.assertEquals(0.0, dn.getValueOfPerfectInformation(RAIN, none), EPSILON);
+	}
+
+	@Test
+	public void testCertainEvidenceMakesTheUtilityKnown() {
+		DecisionNetwork dn = umbrellaNetwork();
+		List<AssignmentProposition> rain = new ArrayList<>();
+		rain.add(new AssignmentProposition(RAIN, true));
+		Assert.assertEquals(70, dn.getExpectedUtility(true, rain), EPSILON);
+		Assert.assertEquals(0, dn.getValueOfPerfectInformation(FORECAST, rain), EPSILON);
 	}
 }
