@@ -80,4 +80,26 @@ public class SimulatedAnnealingAndGeneticAlgorithmTest {
 		Individual<Integer> child = ga.geneticAlgorithm(clones, ind -> 1.0, 5);
 		Assert.assertEquals(Arrays.asList(1, 0, 1), child.getRepresentation());
 	}
+
+	// edge cases
+
+	@Test
+	public void testSimulatedAnnealingStartingAtTheGoal() {
+		Problem<Integer, Integer> atGoal = new GeneralProblem<>(13, s -> Arrays.asList(-1, 1), (s, a) -> s + a,
+				s -> s == 13);
+		// with temperature zero at once, the start is returned and it is a goal
+		SimulatedAnnealingSearch<Integer, Integer> search = new SimulatedAnnealingSearch<>(
+				n -> Math.abs(n.getState() - 13), new Scheduler(1, 0.1, 0));
+		Assert.assertEquals(Optional.of(13), search.findState(atGoal));
+	}
+
+	@Test
+	public void testGeneticAlgorithmWithAGoalInTheInitialPopulation() {
+		GeneticAlgorithm<Integer> ga = new GeneticAlgorithm<>(3, Arrays.asList(0, 1), 0.0, new Random(2));
+		List<Individual<Integer>> population = Arrays.asList(new Individual<>(Arrays.asList(1, 1, 1)),
+				new Individual<>(Arrays.asList(0, 0, 0)));
+		FitnessFunction<Integer> ones = ind -> ind.getRepresentation().stream().mapToInt(i -> i).sum() + 0.01;
+		Individual<Integer> best = ga.geneticAlgorithm(population, ones, ind -> ones.apply(ind) > 3, 0L);
+		Assert.assertEquals(Arrays.asList(1, 1, 1), best.getRepresentation());
+	}
 }
