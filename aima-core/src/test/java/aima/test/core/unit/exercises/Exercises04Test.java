@@ -18,6 +18,7 @@ import aima.core.util.datastructure.XYLocation;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -117,6 +118,8 @@ public class Exercises04Test {
 		Optional<NQueensBoard> solution = rr.findState(queens(randomBoard(r, 8)));
 		Assert.assertTrue(solution.isPresent());
 		Assert.assertEquals(0, solution.get().getNumberOfAttackingPairs());
+		// every state has 56 neighbours, as in the community answer
+		Assert.assertEquals(56, NQueensFunctions.getCSFActions(randomBoard(r, 8)).size());
 	}
 
 	// ---- partial exercises ----
@@ -163,6 +166,27 @@ public class Exercises04Test {
 		return new BreadthFirstSearch<Set<Integer>, String>().findActions(p);
 	}
 
+	/** The belief state after the action. */
+	private static Set<Integer> predict(Set<Integer> belief, String action) {
+		Set<Integer> next = new TreeSet<>();
+		for (int s : belief)
+			next.addAll(erratic(s, action));
+		return next;
+	}
+
+	/** The belief states reachable from the given one. */
+	private static Set<Set<Integer>> reachableBeliefs(Set<Integer> start) {
+		Set<Set<Integer>> seen = new HashSet<>(Collections.singleton(start));
+		ArrayDeque<Set<Integer>> frontier = new ArrayDeque<>(seen);
+		while (!frontier.isEmpty()) {
+			Set<Integer> b = frontier.pop();
+			for (String a : Arrays.asList("Left", "Right", "Suck"))
+				if (seen.add(predict(b, a)))
+					frontier.push(predict(b, a));
+		}
+		return seen;
+	}
+
 	// 4-Beyond-Classical-Search/ex_10
 	@Test
 	public void testCh04Ex10() {
@@ -170,13 +194,27 @@ public class Exercises04Test {
 		for (int s = 0; s < 8; s++)
 			all.add(s);
 		Assert.assertFalse(sensorless(all).isPresent());
+		// as in the community answer: only three belief states are reachable, and
+		// Suck leaves each of them unchanged
+		Set<Integer> left = new TreeSet<>(Arrays.asList(0, 2, 4, 6)), right = new TreeSet<>(Arrays.asList(1, 3, 5, 7));
+		Assert.assertEquals(new HashSet<>(Arrays.asList(all, left, right)), reachableBeliefs(all));
+		Assert.assertEquals(all, predict(all, "Suck"));
+		Assert.assertEquals(left, predict(left, "Suck"));
+		Assert.assertEquals(right, predict(right, "Suck"));
 	}
 
 	// 4-Beyond-Classical-Search/ex_11
 	@Test
 	public void testCh04Ex11() {
 		// the states in which the agent is in the left square
-		Assert.assertFalse(sensorless(new TreeSet<>(Arrays.asList(0, 2, 4, 6))).isPresent());
+		Set<Integer> left = new TreeSet<>(Arrays.asList(0, 2, 4, 6)), right = new TreeSet<>(Arrays.asList(1, 3, 5, 7));
+		Assert.assertFalse(sensorless(left).isPresent());
+		// two belief states, Suck leaves each unchanged, as in the community answer
+		Assert.assertEquals(new HashSet<>(Arrays.asList(left, right)), reachableBeliefs(left));
+		Assert.assertEquals(left, predict(left, "Suck"));
+		Assert.assertEquals(right, predict(right, "Suck"));
+		Assert.assertEquals(right, predict(left, "Right"));
+		Assert.assertEquals(left, predict(right, "Left"));
 	}
 
 	// ---- parity with the other ports ----
@@ -422,19 +460,42 @@ public class Exercises04Test {
 		ToDoubleFunction<Node<List<String>, String>> h = n -> n.getState().stream().mapToInt(hStar::get).max()
 				.getAsInt();
 		for (List<String> initial : Arrays.asList(all, Arrays.asList("L11", "R11"), Arrays.asList("L00", "L10", "R01"))) {
-			Problem<List<String>, String> p = new GeneralProblem<>(new ArrayList<>(new TreeSet<>(initial)),
-					b -> VACUUM_ACTIONS, (b, a) -> {
-						TreeSet<String> next = new TreeSet<>();
-						for (String s : b)
-							next.add(vacuumResult(s, a));
-						return new ArrayList<>(next);
-					}, b -> b.stream().allMatch(s -> s.endsWith("00")));
+			Problem<List<String>, String> p = sensorlessVacuum(initial);
 			int cost = new BreadthFirstSearch<List<String>, String>().findActions(p).get().size();
 			Assert.assertTrue(h.applyAsDouble(new Node<>(p.getInitialState())) <= cost);
 			Assert.assertEquals(cost, new AStarSearch<>(new GraphSearch<>(), h).findActions(p).get().size());
 			if (initial == all)
 				Assert.assertEquals(4, cost);
 		}
+		// as in the community answer: the costs of the physical states, h = 3 and the
+		// cost 4 of the belief state of all of them, and h exact on 95 of the 255
+		// nonempty belief states
+		List<Integer> costs = new ArrayList<>(hStar.values());
+		Collections.sort(costs);
+		Assert.assertEquals(Arrays.asList(0, 0, 1, 1, 2, 2, 3, 3), costs);
+		Assert.assertEquals(3.0, h.applyAsDouble(new Node<>(sensorlessVacuum(all).getInitialState())), 0.0);
+		int exact = 0;
+		for (int mask = 1; mask < 256; mask++) {
+			List<String> belief = new ArrayList<>();
+			for (int i = 0; i < 8; i++)
+				if ((mask >> i & 1) != 0)
+					belief.add(all.get(i));
+			Problem<List<String>, String> p = sensorlessVacuum(belief);
+			if (h.applyAsDouble(new Node<>(p.getInitialState())) == new BreadthFirstSearch<List<String>, String>()
+					.findActions(p).get().size())
+				exact++;
+		}
+		Assert.assertEquals(95, exact);
+	}
+
+	/** The belief-state problem of a sensorless agent in the deterministic vacuum world. */
+	private static Problem<List<String>, String> sensorlessVacuum(List<String> initial) {
+		return new GeneralProblem<>(new ArrayList<>(new TreeSet<>(initial)), b -> VACUUM_ACTIONS, (b, a) -> {
+			TreeSet<String> next = new TreeSet<>();
+			for (String s : b)
+				next.add(vacuumResult(s, a));
+			return new ArrayList<>(next);
+		}, b -> b.stream().allMatch(s -> s.endsWith("00")));
 	}
 
 	// 4-Beyond-Classical-Search/ex_15
