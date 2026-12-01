@@ -72,6 +72,11 @@ public class HITS {
 			// p.HUB <- 1
 			p.hub = 1;
 		}
+		// the convergence of this call only, not of the previous ones
+		prevAuthVals = null;
+		prevHubVals = null;
+		prevAveHubDelta = 0;
+		prevAveAuthDelta = 0;
 		// repeat until convergence do
 		while (!convergence(pages)) {
 			// for each p in pages do

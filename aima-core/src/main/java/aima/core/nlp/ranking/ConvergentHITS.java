@@ -1,6 +1,7 @@
 package aima.core.nlp.ranking;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,7 @@ import java.util.Map;
  * one; (iii) NORMALIZE divides the scores by the square root of the sum of
  * their squares, so that the vectors of the scores have norm 1 and the
  * iteration converges; (iv) convergence is reached when the average change of
- * both the hub and the authority scores of the pages of the table falls below
+ * both the hub and the authority scores of the pages of the query falls below
  * 0.01 ({@link ConvergenceDetector}). The links a page does not have yet are
  * found by a {@link LinkFinder}, by default the {@link HrefLinkFinder}.
  *
@@ -46,7 +47,7 @@ public class ConvergentHITS extends HITS {
 			p.authority = 1;
 			p.hub = 1;
 		}
-		ConvergenceDetector convergence = new ConvergenceDetector(pTable);
+		ConvergenceDetector convergence = new ConvergenceDetector(pages);
 		while (!convergence.detect()) {
 			Map<String, Double> authority = new HashMap<>();
 			Map<String, Double> hub = new HashMap<>();
@@ -168,24 +169,29 @@ public class ConvergentHITS extends HITS {
 	}
 
 	/**
-	 * Detects when the hub and authority scores of the pages of a table no
-	 * longer change: the average change of both, since the last call that did
-	 * not detect convergence, is below 0.01.
+	 * Detects when the hub and authority scores of some pages (those of a
+	 * table, or those of a query) no longer change: the average change of
+	 * both, since the last call that did not detect convergence, is below
+	 * 0.01.
 	 */
 	public static class ConvergenceDetector {
-		private final Map<String, Page> pTable;
+		private final Collection<Page> pages;
 		private double[] hubHistory;
 		private double[] authHistory;
 
 		public ConvergenceDetector(Map<String, Page> pTable) {
-			this.pTable = pTable;
+			this(pTable.values());
+		}
+
+		public ConvergenceDetector(Collection<Page> pages) {
+			this.pages = pages;
 		}
 
 		public boolean detect() {
-			double[] hubs = new double[pTable.size()];
-			double[] auths = new double[pTable.size()];
+			double[] hubs = new double[pages.size()];
+			double[] auths = new double[pages.size()];
 			int i = 0;
-			for (Page p : pTable.values()) {
+			for (Page p : pages) {
 				hubs[i] = p.hub;
 				auths[i] = p.authority;
 				i++;
