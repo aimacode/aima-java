@@ -94,4 +94,16 @@ public class FixedLagSmoothingTest {
 		Assert.assertArrayEquals(new double[] { 0.861, 0.138 }, smoothed
 				.getValues(), DELTA_THRESHOLD);
 	}
+	@Test
+	public void testFixedLagSmoothingWithLag0IsFiltering() {
+		// with d = 0 the estimate of day t uses the evidence up to day t:
+		// P(R1 | u1) = 0.818 and P(R2 | u1, u2) = 0.883 (Section 14.2.1)
+		FixedLagSmoothing uw = new FixedLagSmoothing(HMMExampleFactory.getUmbrellaWorldModel(), 0);
+		List<AssignmentProposition> umbrella = new ArrayList<AssignmentProposition>();
+		umbrella.add(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, Boolean.TRUE));
+		Assert.assertArrayEquals(new double[] { 0.818, 0.182 }, uw.fixedLagSmoothing(umbrella).getValues(),
+				DELTA_THRESHOLD);
+		Assert.assertArrayEquals(new double[] { 0.883, 0.117 }, uw.fixedLagSmoothing(umbrella).getValues(),
+				DELTA_THRESHOLD);
+	}
 }

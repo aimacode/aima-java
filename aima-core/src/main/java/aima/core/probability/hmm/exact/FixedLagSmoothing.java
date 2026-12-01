@@ -116,8 +116,10 @@ public class FixedLagSmoothing {
 		O_t = e_tmd_to_t.get(e_tmd_to_t.size() - 1);
 		// if t > d then
 		if (t > d) {
-			// remove e<sub>t-d-1</sub> from the beginning of e<sub>t-d:t</sub>
-			e_tmd_to_t.remove(0);
+			// remove e<sub>t-d-1</sub> from the beginning of e<sub>t-d:t</sub>,
+			// if there is one (there is none at t = d + 1)
+			if (e_tmd_to_t.size() > d + 1)
+				e_tmd_to_t.remove(0);
 			// <b>O</b><sub>t-d</sub> <- diagonal matrix containing
 			// <b>P</b>(e<sub>t-d</sub> | X<sub>t-d</sub>)
 			O_tmd = e_tmd_to_t.get(0);
