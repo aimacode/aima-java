@@ -144,4 +144,21 @@ public class ExpectiminimaxSearchTest {
 			Assert.assertTrue(utility == 2.0 || utility == 3.0);
 		}
 	}
+
+	// edge cases
+
+	@Test
+	public void testLeafValueIsItsUtility() {
+		Figure512Game game = new Figure512Game(2, 5, 3, 7, 1, 9, 4, 8);
+		ExpectiminimaxSearch<String, String, String, Integer> search = new ExpectiminimaxSearch<>(game);
+		Assert.assertEquals(9.0, search.expectiminimax("M21r", Figure512Game.MAX), 0.0);
+		Assert.assertEquals(-9.0, search.expectiminimax("M21r", Figure512Game.MIN), 0.0);
+	}
+
+	@Test
+	public void testTiesKeepTheFirstMove() {
+		// both chance nodes are worth the same
+		Figure512Game game = new Figure512Game(1, 1, 1, 1, 1, 1, 1, 1);
+		Assert.assertEquals("a1", new ExpectiminimaxSearch<>(game).makeDecision("A"));
+	}
 }

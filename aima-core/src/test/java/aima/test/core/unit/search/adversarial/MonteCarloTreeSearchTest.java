@@ -7,6 +7,7 @@ import aima.core.search.adversarial.MonteCarloTreeSearch;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import aima.core.util.datastructure.XYLocation;
 
 /**
  * @author jsuyash1514
@@ -46,5 +47,23 @@ public class MonteCarloTreeSearchTest {
 		String[] expectedBoard = new String[]{TicTacToeState.O, TicTacToeState.X, TicTacToeState.O, TicTacToeState.O, TicTacToeState.X, TicTacToeState.X, TicTacToeState.EMPTY, TicTacToeState.EMPTY, TicTacToeState.EMPTY};
 		TicTacToeState expectedState = new TicTacToeState(expectedBoard, TicTacToeState.X);
 		Assert.assertEquals(expectedState, game.getResult(state, monteCarloTreeSearch.makeDecision(state)));
+	}
+
+	// edge cases
+
+	private static TicTacToeState board(String rows, String toMove) {
+		String[] cells = new String[9];
+		for (int i = 0; i < 9; i++)
+			cells[i] = String.valueOf(rows.charAt(i));
+		return new TicTacToeState(cells, toMove);
+	}
+
+	@Test
+	public void testEdgeCaseSingleLegalMove() {
+		TicTacToeGame ttt = new TicTacToeGame();
+		// X O X / X O O / O X -
+		TicTacToeState state = board("XOXXOOOX-", TicTacToeState.X);
+		Assert.assertFalse(ttt.isTerminal(state));
+		Assert.assertEquals(new XYLocation(2, 2), new MonteCarloTreeSearch<>(ttt, 50).makeDecision(state));
 	}
 }

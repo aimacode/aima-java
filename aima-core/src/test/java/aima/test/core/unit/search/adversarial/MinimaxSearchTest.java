@@ -7,6 +7,9 @@ import aima.core.search.adversarial.MinimaxSearch;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import aima.core.environment.tictactoe.TicTacToeGame;
+import aima.core.environment.tictactoe.TicTacToeState;
+import aima.core.util.datastructure.XYLocation;
 
 /**
  * @author jsuyash1514
@@ -37,5 +40,40 @@ public class MinimaxSearchTest {
 		Assert.assertEquals("A", game.getInitialState().toString());
 		Assert.assertEquals("MAX", game.getPlayer(game.getInitialState()));
 		Assert.assertEquals("Action[name=moveTo, location=B]", minimaxSearch.makeDecision(game.getInitialState()).toString());
+	}
+
+	// edge cases
+
+	private static TicTacToeState board(String rows, String toMove) {
+		String[] cells = new String[9];
+		for (int i = 0; i < 9; i++)
+			cells[i] = String.valueOf(rows.charAt(i));
+		return new TicTacToeState(cells, toMove);
+	}
+
+	@Test
+	public void testEdgeCaseSingleLegalMove() {
+		TicTacToeGame ttt = new TicTacToeGame();
+		// X O X / X O O / O X -
+		TicTacToeState state = board("XOXXOOOX-", TicTacToeState.X);
+		Assert.assertFalse(ttt.isTerminal(state));
+		Assert.assertEquals(new XYLocation(2, 2), MinimaxSearch.createFor(ttt).makeDecision(state));
+	}
+
+	@Test
+	public void testEdgeCaseImmediateWin() {
+		TicTacToeGame ttt = new TicTacToeGame();
+		// X X - / O O - / - - -: X completes the first row
+		TicTacToeState state = board("XX-OO----", TicTacToeState.X);
+		Assert.assertEquals(new XYLocation(2, 0), MinimaxSearch.createFor(ttt).makeDecision(state));
+	}
+
+	@Test
+	public void testEdgeCaseTerminalState() {
+		TicTacToeGame ttt = new TicTacToeGame();
+		TicTacToeState won = board("XXXOO----", TicTacToeState.O);
+		Assert.assertTrue(ttt.isTerminal(won));
+		Assert.assertEquals(1.0, MinimaxSearch.createFor(ttt).maxValue(won, TicTacToeState.X), 0.0);
+		Assert.assertEquals(0.0, ttt.getUtility(won, TicTacToeState.O), 0.0);
 	}
 }
