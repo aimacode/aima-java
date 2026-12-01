@@ -63,4 +63,23 @@ public class KBAgentTest {
 		Assert.assertTrue(kb.askWithTTEntails("DidSuck0 & DidRight1 & DidSuck2"));
 		Assert.assertTrue(kb.askWithTTEntails("~Suck1"));
 	}
+	@Test
+	public void testNoEntailedActionGivesNoAction() {
+		// ASK finds no action the KB entails: the agent does nothing, tells
+		// that it did nothing, and goes on to the next time step
+		VacuumKBAgent agent = new VacuumKBAgent() {
+			@Override
+			public String ask(KnowledgeBase kb, Sentence actionQuery) {
+				return new TTEntails().isEntailed(kb, actionQuery) ? "Suck" : null;
+			}
+
+			@Override
+			public Sentence makeActionSentence(String action, int t) {
+				return PARSER.parse("Did" + (action == null ? "Nothing" : action) + t);
+			}
+		};
+		Assert.assertEquals(Optional.empty(), agent.act(false));
+		Assert.assertEquals(Optional.of("Suck"), agent.act(true));
+		Assert.assertTrue(agent.getKB().askWithTTEntails("DidNothing0 & DidSuck1"));
+	}
 }

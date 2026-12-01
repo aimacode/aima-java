@@ -124,4 +124,13 @@ public class HybridWumpusAgentTest {
 		}
 		return allRooms;
 	}
+	@Test
+	public void testPlanRouteWithoutAPath() {
+		// only the room of the agent is allowed: (1,1) cannot be reached, and
+		// the plan is empty, as PLAN-ROUTE gives no action to take
+		HybridWumpusAgent hwa = new HybridWumpusAgent(4, 4, new AgentPosition(3, 1, AgentPosition.Orientation.FACING_EAST));
+		Assert.assertEquals(Collections.emptyList(), hwa.planRouteToRooms(
+				new LinkedHashSet<>(Collections.singletonList(new Room(1, 1))),
+				new LinkedHashSet<>(Collections.singletonList(new Room(3, 1)))));
+	}
 }
