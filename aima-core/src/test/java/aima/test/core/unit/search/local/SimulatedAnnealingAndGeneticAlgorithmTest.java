@@ -102,4 +102,37 @@ public class SimulatedAnnealingAndGeneticAlgorithmTest {
 		Individual<Integer> best = ga.geneticAlgorithm(population, ones, ind -> ones.apply(ind) > 3, 0L);
 		Assert.assertEquals(Arrays.asList(1, 1, 1), best.getRepresentation());
 	}
+
+	@Test
+	public void testSimulatedAnnealingOnAStateWithoutSuccessors() {
+		// no successor to move to: current stays the start until T = 0
+		Problem<Integer, Integer> stuck = new GeneralProblem<>(7, s -> Collections.<Integer>emptyList(),
+				(s, a) -> s + a, s -> s == 13);
+		SimulatedAnnealingSearch<Integer, Integer> search = new SimulatedAnnealingSearch<>(
+				n -> Math.abs(n.getState() - 13), new Scheduler(1, 0.1, 5));
+		Assert.assertEquals(Optional.of(7), search.findState(stuck));
+	}
+
+	@Test
+	public void testGeneticAlgorithmRunsAtLeastOneGeneration() {
+		// 'repeat ... until' makes one generation even with no iterations allowed
+		GeneticAlgorithm<Integer> ga = new GeneticAlgorithm<>(3, Arrays.asList(0, 1), 0.0, new Random(4));
+		List<Individual<Integer>> population = Arrays.asList(new Individual<>(Arrays.asList(0, 1, 0)),
+				new Individual<>(Arrays.asList(1, 0, 1)));
+		FitnessFunction<Integer> ones = ind -> ind.getRepresentation().stream().mapToInt(i -> i).sum() + 0.01;
+		Assert.assertNotNull(ga.geneticAlgorithm(population, ones, 0));
+		Assert.assertEquals(1, ga.getIterations());
+	}
+
+	@Test
+	public void testGeneticAlgorithmOnASingleIndividual() {
+		// both parents are the only individual, so with no mutation the
+		// children are copies of it
+		GeneticAlgorithm<Integer> ga = new GeneticAlgorithm<>(4, Arrays.asList(0, 1), 0.0, new Random(5));
+		List<Individual<Integer>> population = Collections.singletonList(new Individual<>(Arrays.asList(1, 0, 0, 1)));
+		FitnessFunction<Integer> ones = ind -> ind.getRepresentation().stream().mapToInt(i -> i).sum() + 0.01;
+		Individual<Integer> best = ga.geneticAlgorithm(population, ones, 3);
+		Assert.assertEquals(Arrays.asList(1, 0, 0, 1), best.getRepresentation());
+		Assert.assertEquals(1, ga.getPopulationSize());
+	}
 }
