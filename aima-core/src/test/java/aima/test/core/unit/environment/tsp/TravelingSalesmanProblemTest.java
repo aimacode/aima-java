@@ -33,4 +33,19 @@ public class TravelingSalesmanProblemTest {
 		Assert.assertEquals(2.0, tsp.h(Arrays.asList(0, 4)), 1e-9);
 		Assert.assertEquals(0.0, tsp.h(Arrays.asList(0, 1, 2, 3, 4)), 1e-9);
 	}
+
+	// edge cases
+
+	@Test
+	public void testTwoCities() {
+		TravelingSalesmanProblem tsp = new TravelingSalesmanProblem(new double[][] { { 0, 0 }, { 3, 4 } });
+		List<Integer> actions = new AStarSearch<>(new GraphSearch<List<Integer>, Integer>(), tsp::h)
+				.findActions(tsp).get();
+		List<Integer> tour = tsp.getInitialState();
+		for (Integer city : actions)
+			tour = tsp.getResult(tour, city);
+		Assert.assertTrue(tsp.testGoal(tour));
+		// there and back
+		Assert.assertEquals(10.0, tsp.length(tour), 1e-9);
+	}
 }

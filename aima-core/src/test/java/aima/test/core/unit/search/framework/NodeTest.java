@@ -35,4 +35,16 @@ public class NodeTest {
 		Assert.assertEquals(node2, path.get(1));
 		Assert.assertEquals(node3, path.get(2));
 	}
+
+	// edge cases
+
+	@Test
+	public void testRootDepthAndCost() {
+		Node<String, String> root = new Node<>("state1");
+		Assert.assertEquals(0, root.getDepth());
+		Assert.assertEquals(0.0, root.getPathCost(), 0.0);
+		Assert.assertNull(root.getAction());
+		Assert.assertEquals(1, SearchUtils.getPathFromRoot(root).size());
+		Assert.assertTrue(SearchUtils.getSequenceOfActions(root).isEmpty());
+	}
 }
