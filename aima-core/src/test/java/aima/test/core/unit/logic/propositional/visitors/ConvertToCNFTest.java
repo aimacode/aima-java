@@ -153,4 +153,22 @@ public class ConvertToCNFTest {
 		Sentence transformed = ConvertToCNF.apply(s);
 		Assert.assertEquals("A & B & C & D & (E | F) & (E | G) & H & I & J & K", transformed.toString());
 	}
+
+	// edge cases
+
+	@Test
+	public void testConstantsTransform() {
+		Assert.assertEquals("True", ConvertToCNF.apply(parser.parse("True")).toString());
+		Assert.assertEquals("False", ConvertToCNF.apply(parser.parse("False")).toString());
+	}
+
+	@Test
+	public void testDoubleNegation() {
+		Assert.assertEquals("A", ConvertToCNF.apply(parser.parse("~~A")).toString());
+	}
+
+	@Test
+	public void testCNFIsUnchanged() {
+		Assert.assertEquals("(A | B) & C", ConvertToCNF.apply(parser.parse("(A | B) & C")).toString());
+	}
 }

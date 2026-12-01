@@ -62,4 +62,25 @@ public class WalkSATTest {
 	public void testFailsOnAnUnsatisfiableSentence() {
 		Assert.assertNull(new WalkSAT(new Random(0)).walkSAT(clauses("(A | B) & ~A & ~B"), 0.5, 200));
 	}
+
+	// edge cases
+
+	@Test
+	public void testUnsatisfiableGivesFailure() {
+		Assert.assertNull(new WalkSAT(new Random(2)).walkSAT(clauses("A & ~A"), 0.5, 100));
+	}
+
+	@Test
+	public void testNoFlipsAllowed() {
+		// with max_flips = 0 the random model is never checked against the clauses
+		Assert.assertNull(new WalkSAT(new Random(3)).walkSAT(clauses("A & B & C & D & E"), 0.5, 0));
+	}
+
+	@Test
+	public void testProbabilityOneIsARandomWalk() {
+		Set<Clause> cs = clauses("A & ~B");
+		Model m = new WalkSAT(new Random(4)).walkSAT(cs, 1.0, 1000);
+		Assert.assertNotNull(m);
+		Assert.assertTrue(m.satisfies(cs));
+	}
 }

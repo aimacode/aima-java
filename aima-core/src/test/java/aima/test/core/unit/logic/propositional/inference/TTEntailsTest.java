@@ -130,4 +130,26 @@ public class TTEntailsTest {
 		Sentence kbs = kb.asSentence();
 		Assert.assertEquals(true, model.isTrue(kbs));
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptyKBEntailsOnlyValidSentences() {
+		Assert.assertTrue(kb.askWithTTEntails("A | ~A"));
+		Assert.assertFalse(kb.askWithTTEntails("A"));
+	}
+
+	@Test
+	public void testFalseKBEntailsAnything() {
+		kb.tell("A & ~A");
+		Assert.assertTrue(kb.askWithTTEntails("B"));
+		Assert.assertTrue(kb.askWithTTEntails("~B"));
+	}
+
+	@Test
+	public void testTrueIsAlwaysEntailed() {
+		kb.tell("A");
+		Assert.assertTrue(kb.askWithTTEntails("True"));
+		Assert.assertFalse(kb.askWithTTEntails("False"));
+	}
 }
