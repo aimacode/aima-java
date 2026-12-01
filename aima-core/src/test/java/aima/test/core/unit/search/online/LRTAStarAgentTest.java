@@ -135,4 +135,32 @@ public class LRTAStarAgentTest {
 			envChanges.append(action).append(":");
 		}
 	}
+	private MapEnvironment oneDimensionalRun(String start) {
+		OneDimensionalStateSpace map = new OneDimensionalStateSpace();
+		MapEnvironment me = new MapEnvironment(map);
+		OnlineSearchProblem<String, MoveToAction> problem = new GeneralProblem<>(null,
+				MapFunctions.createActionsFunction(map), null, Predicate.isEqual(OneDimensionalStateSpace.STATE_5),
+				MapFunctions.createDistanceStepCostFunction(map));
+		me.addAgent(new LRTAStarAgent<>(problem, MapFunctions.createPerceptToStateFunction(),
+				OneDimensionalStateSpace::leastCost), start);
+		me.addEnvironmentListener(new TestEnvironmentView());
+		me.step(30);
+		return me;
+	}
+
+	@Test
+	public void testOneDimensionalStateSpaceFromTheGoal() {
+		oneDimensionalRun(OneDimensionalStateSpace.STATE_5);
+		Assert.assertEquals("", envChanges.toString());
+	}
+
+	@Test
+	public void testOneDimensionalStateSpaceFromTheBoundary() {
+		// State_1 has a single neighbor, so the first move is to State_2,
+		// and the agent still reaches State_5
+		MapEnvironment me = oneDimensionalRun(OneDimensionalStateSpace.STATE_1);
+		Assert.assertTrue(envChanges.toString().startsWith("Action[name=moveTo, location=State_2]:"));
+		Assert.assertEquals(OneDimensionalStateSpace.STATE_5, me.getAgentLocation(me.getAgents().get(0)));
+		Assert.assertTrue(me.isDone());
+	}
 }
