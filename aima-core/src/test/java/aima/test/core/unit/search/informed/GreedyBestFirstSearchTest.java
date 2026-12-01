@@ -22,6 +22,10 @@ import aima.core.search.framework.qsearch.TreeSearch;
 import aima.core.search.informed.GreedyBestFirstSearch;
 
 import java.util.function.Predicate;
+import aima.core.environment.map.ExtendableMap;
+import java.util.Optional;
+import java.util.List;
+import java.util.Collections;
 
 /**
  * @author Ruediger Lunde
@@ -118,5 +122,44 @@ public class GreedyBestFirstSearchTest {
 		Assert.assertEquals("3", agent.getInstrumentation().getProperty("nodesExpanded"));
 		Assert.assertEquals("4", agent.getInstrumentation().getProperty("queueSize"));
 		Assert.assertEquals("5", agent.getInstrumentation().getProperty("maxQueueSize"));
+	}
+
+	// edge cases
+
+	/** A - B - C with unit links and A - C of length 2 (a tie), and Z, which only leads to A. */
+	private static ExtendableMap edgeCaseMap() {
+		ExtendableMap map = new ExtendableMap();
+		map.addBidirectionalLink("A", "B", 1.0);
+		map.addBidirectionalLink("B", "C", 1.0);
+		map.addBidirectionalLink("A", "C", 2.0);
+		map.addUnidirectionalLink("Z", "A", 1.0);
+		return map;
+	}
+
+	private static Problem<String, MoveToAction> edgeCaseProblem(String from, String to) {
+		ExtendableMap map = edgeCaseMap();
+		return new GeneralProblem<>(from, MapFunctions.createActionsFunction(map), MapFunctions.createResultFunction(), Predicate.isEqual(to), MapFunctions.createDistanceStepCostFunction(map));
+	}
+
+	private static double edgeCaseCost(Problem<String, MoveToAction> p, List<MoveToAction> actions) {
+		String s = p.getInitialState();
+		double c = 0;
+		for (MoveToAction a : actions) {
+			String t = p.getResult(s, a);
+			c += p.getStepCosts(s, a, t);
+			s = t;
+		}
+		Assert.assertTrue(p.testGoal(s));
+		return c;
+	}
+
+	@Test
+	public void testEdgeCaseStartIsGoal() {
+		Assert.assertEquals(Optional.of(Collections.emptyList()), new GreedyBestFirstSearch<String, MoveToAction>(new GraphSearch<>(), n -> 0.0).findActions(edgeCaseProblem("A", "A")));
+	}
+
+	@Test
+	public void testEdgeCaseGoalUnreachable() {
+		Assert.assertFalse(new GreedyBestFirstSearch<String, MoveToAction>(new GraphSearch<>(), n -> 0.0).findActions(edgeCaseProblem("A", "Z")).isPresent());
 	}
 }

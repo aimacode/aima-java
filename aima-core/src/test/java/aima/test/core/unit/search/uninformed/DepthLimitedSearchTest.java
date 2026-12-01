@@ -13,6 +13,11 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Optional;
+import aima.core.environment.map.ExtendableMap;
+import aima.core.environment.map.MapFunctions;
+import aima.core.environment.map.MoveToAction;
+import java.util.Collections;
+import java.util.function.Predicate;
 
 /**
  * Tests depth-limited search.
@@ -63,5 +68,51 @@ public class DepthLimitedSearchTest {
 		Assert.assertEquals("Action[name=placeQueenAt, location=(5, 6)]", actions.get(5).toString());
 		Assert.assertEquals("Action[name=placeQueenAt, location=(6, 1)]", actions.get(6).toString());
 		Assert.assertEquals("Action[name=placeQueenAt, location=(7, 3)]", actions.get(7).toString());
+	}
+
+	// edge cases
+
+	/** A - B - C with unit links and A - C of length 2 (a tie), and Z, which only leads to A. */
+	private static ExtendableMap edgeCaseMap() {
+		ExtendableMap map = new ExtendableMap();
+		map.addBidirectionalLink("A", "B", 1.0);
+		map.addBidirectionalLink("B", "C", 1.0);
+		map.addBidirectionalLink("A", "C", 2.0);
+		map.addUnidirectionalLink("Z", "A", 1.0);
+		return map;
+	}
+
+	private static Problem<String, MoveToAction> edgeCaseProblem(String from, String to) {
+		ExtendableMap map = edgeCaseMap();
+		return new GeneralProblem<>(from, MapFunctions.createActionsFunction(map), MapFunctions.createResultFunction(), Predicate.isEqual(to), MapFunctions.createDistanceStepCostFunction(map));
+	}
+
+	private static double edgeCaseCost(Problem<String, MoveToAction> p, List<MoveToAction> actions) {
+		String s = p.getInitialState();
+		double c = 0;
+		for (MoveToAction a : actions) {
+			String t = p.getResult(s, a);
+			c += p.getStepCosts(s, a, t);
+			s = t;
+		}
+		Assert.assertTrue(p.testGoal(s));
+		return c;
+	}
+
+	@Test
+	public void testEdgeCaseStartIsGoal() {
+		Assert.assertEquals(Optional.of(Collections.emptyList()), new DepthLimitedSearch<String, MoveToAction>(5).findActions(edgeCaseProblem("A", "A")));
+	}
+
+	@Test
+	public void testEdgeCaseGoalUnreachable() {
+		Assert.assertFalse(new DepthLimitedSearch<String, MoveToAction>(5).findActions(edgeCaseProblem("A", "Z")).isPresent());
+	}
+
+	@Test
+	public void testEdgeCaseLimitZero() {
+		DepthLimitedSearch<String, MoveToAction> dls = new DepthLimitedSearch<>(0);
+		Assert.assertEquals(Optional.of(Collections.emptyList()), dls.findActions(edgeCaseProblem("A", "A")));
+		Assert.assertTrue(dls.isCutoffResult(dls.findNode(edgeCaseProblem("A", "C"))));
 	}
 }
