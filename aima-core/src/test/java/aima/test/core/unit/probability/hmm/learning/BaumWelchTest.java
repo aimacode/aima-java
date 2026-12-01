@@ -55,4 +55,24 @@ public class BaumWelchTest {
 		BaumWelch.learn(HMMExampleFactory.getUmbrellaWorldModel(), Collections.singletonList(
 				Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true))), 1);
 	}
+	@Test(expected = IllegalArgumentException.class)
+	public void testBaumWelchWithoutObservations() {
+		BaumWelch.learn(HMMExampleFactory.getUmbrellaWorldModel(), new ArrayList<>(), 1);
+	}
+
+	@Test
+	public void testBaumWelchWithNoIterationsReturnsTheModel() {
+		HiddenMarkovModel umbrella = HMMExampleFactory.getUmbrellaWorldModel();
+		List<List<AssignmentProposition>> ev = new ArrayList<>();
+		for (boolean v : new boolean[] { true, false, true })
+			ev.add(Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, v)));
+		HiddenMarkovModel same = BaumWelch.learn(umbrella, ev, 0);
+		Assert.assertArrayEquals(umbrella.getTransitionModel().getRowPackedCopy(),
+				same.getTransitionModel().getRowPackedCopy(), 0);
+		Assert.assertArrayEquals(umbrella.getPrior().getRowPackedCopy(), same.getPrior().getRowPackedCopy(), 0);
+		for (Object e : umbrella.getSensorModel().keySet())
+			Assert.assertArrayEquals(umbrella.getSensorModel().get(e).getRowPackedCopy(),
+					same.getSensorModel().get(e).getRowPackedCopy(), 0);
+		Assert.assertEquals(BaumWelch.logLikelihood(umbrella, ev), BaumWelch.logLikelihood(same, ev), 0);
+	}
 }
