@@ -287,11 +287,42 @@ public class CspExtrasTest {
     }
 
     @Test
-    public void testMinConflictsWithNoStepsReturnsOnlyASolutionAtTheStart() {
+    public void testMinConflictsWithNoStepsFailsEvenOnASolutionAtTheStart() {
+        // A = B over a single value: the only complete assignment, and so the
+        // initial one, is a solution, but the loop 'for i = 1 to max_steps'
+        // of Figure 6.9 never runs with max_steps = 0, so the result is failure
+        CSP<Variable, Integer> csp = twoVariables(Collections.singletonList(1), Collections.singletonList(1),
+                (a, b) -> a.equals(b));
+        Assert.assertFalse(new MinConflictsSolver<Variable, Integer>(0).solve(csp).isPresent());
+        // with one step the initial solution is checked and returned
+        Optional<Assignment<Variable, Integer>> result = new MinConflictsSolver<Variable, Integer>(1).solve(csp);
+        Assert.assertTrue(result.isPresent());
+        Assert.assertTrue(result.get().isSolution(csp));
+    }
+
+    @Test
+    public void testMinConflictsWithNoStepsFailsOnAnUnsatisfiableCsp() {
         // A != B over a single value cannot be satisfied
         CSP<Variable, Integer> csp = twoVariables(Collections.singletonList(1), Collections.singletonList(1),
                 (a, b) -> !a.equals(b));
         Assert.assertFalse(new MinConflictsSolver<Variable, Integer>(0).solve(csp).isPresent());
         Assert.assertFalse(new MinConflictsSolver<Variable, Integer>(100).solve(csp).isPresent());
+    }
+
+    @Test
+    public void testMinConflictsReturnsAnInitialSolutionUnchanged() {
+        // the start is already a solution: no variable is conflicted, so it is
+        // returned at the first step, without any change
+        CSP<Variable, Integer> csp = twoVariables(Arrays.asList(1, 2), Arrays.asList(1, 2), (a, b) -> !a.equals(b));
+        Variable a = csp.getVariables().get(0);
+        Variable b = csp.getVariables().get(1);
+        Assignment<Variable, Integer> start = new Assignment<>();
+        start.add(a, 2);
+        start.add(b, 1);
+        Optional<Assignment<Variable, Integer>> result = new MinConflictsSolver<Variable, Integer>(10).solve(csp,
+                start);
+        Assert.assertTrue(result.isPresent());
+        Assert.assertEquals(2, (int) result.get().getValue(a));
+        Assert.assertEquals(1, (int) result.get().getValue(b));
     }
 }
