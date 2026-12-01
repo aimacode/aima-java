@@ -1,6 +1,7 @@
 package aima.test.core.unit.perception;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.TreeSet;
@@ -78,11 +79,7 @@ public class PerceptionTest {
 	public void testEdgeDetectors() {
 		// a vertical step: the edges are where the intensity changes
 		double[][] image = step(6, 6, 3, 100);
-		List<UnaryOperator<double[][]>> detectors = new ArrayList<>();
-		detectors.add(ImageProcessing::gradientEdgeDetector);
-		detectors.add(ImageProcessing::gaussianDerivativeEdgeDetector);
-		detectors.add(ImageProcessing::laplacianEdgeDetector);
-		for (UnaryOperator<double[][]> detector : detectors) {
+		for (UnaryOperator<double[][]> detector : edgeDetectors()) {
 			double[][] edges = detector.apply(image);
 			TreeSet<Double> values = distinct(edges);
 			Assert.assertEquals(0, values.first(), DELTA);
@@ -242,5 +239,109 @@ public class PerceptionTest {
 		double[][] result = ImageProcessing.convolve2D(image, identity);
 		for (int i = 0; i < 2; i++)
 			Assert.assertArrayEquals(image[i], result[i], DELTA);
+	}
+	private static List<UnaryOperator<double[][]>> edgeDetectors() {
+		List<UnaryOperator<double[][]>> detectors = new ArrayList<>();
+		detectors.add(ImageProcessing::gradientEdgeDetector);
+		detectors.add(ImageProcessing::gaussianDerivativeEdgeDetector);
+		detectors.add(ImageProcessing::laplacianEdgeDetector);
+		return detectors;
+	}
+
+	@Test
+	public void testEdgeDetectorsOnAUniformImage() {
+		// away from the zero-padded border a uniform image has no edge: the
+		// response is the same everywhere inside
+		double[][] image = new double[8][8];
+		for (double[] row : image)
+			Arrays.fill(row, 7);
+		for (UnaryOperator<double[][]> detector : edgeDetectors()) {
+			double[][] edges = detector.apply(image);
+			TreeSet<Double> inside = new TreeSet<>();
+			for (int r = 2; r < 6; r++)
+				for (int c = 2; c < 6; c++) {
+					Assert.assertTrue(Double.isFinite(edges[r][c]));
+					inside.add(edges[r][c]);
+				}
+			Assert.assertEquals(1, inside.size());
+		}
+	}
+
+	@Test
+	public void testEdgeDetectorsOnASinglePixel() {
+		// a single value has no spread: it is normalized to the bottom of the
+		// range
+		for (UnaryOperator<double[][]> detector : edgeDetectors()) {
+			double[][] edges = detector.apply(new double[][] { { 9 } });
+			Assert.assertEquals(1, edges.length);
+			Assert.assertArrayEquals(new double[] { 0 }, edges[0], DELTA);
+		}
+	}
+
+	@Test
+	public void testHistogramOfOrientedGradientsEdgeCases() {
+		// a uniform image has no gradient, hence no feature
+		double[][] uniform = new double[16][16];
+		for (double[] row : uniform)
+			Arrays.fill(row, 100);
+		double[] flat = ImageProcessing.hog(uniform, 8, 9, 2);
+		Assert.assertEquals(2 * 2 * 9, flat.length);
+		for (double f : flat)
+			Assert.assertEquals(0, f, DELTA);
+		// an image of a single cell: no block of 2 x 2 cells fits, and the
+		// histogram of the cell is returned; a horizontal ramp has horizontal
+		// gradients, in the first bin
+		double[][] ramp = new double[8][8];
+		for (double[] row : ramp)
+			for (int c = 0; c < 8; c++)
+				row[c] = c;
+		double[] cell = ImageProcessing.hog(ramp, 8, 9, 2);
+		Assert.assertEquals(9, cell.length);
+		Assert.assertEquals(64, cell[0], DELTA);
+		for (int k = 1; k < 9; k++)
+			Assert.assertEquals(0, cell[k], DELTA);
+	}
+
+	@Test
+	public void testFlowOfASinglePixel() {
+		// every cyclic shift of a single pixel is the pixel itself: they all
+		// match, and no motion is preferred
+		ImageProcessing.FlowEstimate flow = ImageProcessing.sumSquaredDifference(new double[][] { { 3 } },
+				new double[][] { { 5 } });
+		Assert.assertEquals(0, flow.getDx());
+		Assert.assertEquals(0, flow.getDy());
+		Assert.assertEquals(4, flow.getSsd(), DELTA);
+	}
+
+	@Test
+	public void testSegmentationEdgeCases() {
+		// a single pixel, and a single level, give a black picture
+		Assert.assertArrayEquals(new double[] { 0 }, Segmentation.genGrayScalePicture(1)[0], DELTA);
+		for (double[] row : Segmentation.genGrayScalePicture(4, 1))
+			Assert.assertArrayEquals(new double[4], row, DELTA);
+		// k-means of a single pixel, or of a constant image, keeps it as it is
+		Assert.assertArrayEquals(new double[] { 42 },
+				Segmentation.groupContourDetection(new double[][] { { 42 } }, 3, new Random(0))[0], DELTA);
+		double[][] constant = new double[6][6];
+		for (double[] row : constant)
+			Arrays.fill(row, 90);
+		Assert.assertEquals(new TreeSet<>(Arrays.asList(90.0)),
+				distinct(Segmentation.groupContourDetection(constant, 2, new Random(0))));
+		// a constant image has no contour: the half discs see no difference
+		Assert.assertEquals(new TreeSet<>(Arrays.asList(0.0)), distinct(
+				Segmentation.probabilityContourDetection(constant, Segmentation.genDiscs(4).get(0), 0)));
+	}
+
+	@Test
+	public void testRegionOfInterestPoolingEdgeCases() {
+		double[][][] featureMap = new double[4][4][1];
+		for (int r = 0; r < 4; r++)
+			for (int c = 0; c < 4; c++)
+				featureMap[r][c][0] = 4 * r + c;
+		// the whole map pooled to a single value: its maximum
+		Assert.assertArrayEquals(new double[] { 15 },
+				Segmentation.poolRoi(featureMap, new double[] { 0, 0, 1, 1 }, 1, 1)[0], DELTA);
+		// no regions of interest, nothing pooled
+		Assert.assertTrue(Segmentation.poolRois(featureMap, new double[0][], 2, 2).isEmpty());
 	}
 }
