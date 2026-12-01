@@ -2,6 +2,9 @@ package aima.test.core.unit.probability.bayes.hybrid;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -123,5 +126,70 @@ public class HybridAndDiscreteBayesNetTest {
 				.getValues();
 		assertEquals(0.15 / 0.71, q[0], 1e-9);
 		assertEquals(0.56 / 0.71, q[1], 1e-9);
+	}
+	@Test
+	public void testReadBIFEdgeCases() {
+		// no variables: the empty network
+		BayesianNetwork empty = BIFReader.read("");
+		assertTrue(empty.getVariablesInTopologicalOrder().isEmpty());
+		empty = BIFReader.read("network n { }\n");
+		assertTrue(empty.getVariablesInTopologicalOrder().isEmpty());
+
+		// a single variable, a root with its prior
+		BayesianNetwork single = BIFReader
+				.read("variable A { type discrete [ 3 ] { x, y, z }; }\nprobability ( A ) { table 0.2, 0.5, 0.3; }\n");
+		assertEquals(1, single.getVariablesInTopologicalOrder().size());
+		RandomVariable a = single.getVariablesInTopologicalOrder().get(0);
+		assertTrue(single.getNode(a).isRoot());
+		assertEquals(0.5, single.getNode(a).getCPD().getValue("y"), DELTA);
+		assertArrayEquals(new double[] { 0.2, 0.5, 0.3 }, new EnumerationAsk()
+				.ask(new RandomVariable[] { a }, new AssignmentProposition[0], single).getValues(), 1e-9);
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testReadBIFWithAnUndeclaredParent() {
+		BIFReader.read("variable A { type discrete [ 2 ] { yes, no }; }\n"
+				+ "probability ( A | C ) { (yes) 0.1, 0.9; (no) 0.5, 0.5; }\n");
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testReadBIFWithAnUnknownValue() {
+		BIFReader.read("variable A { type discrete [ 2 ] { yes, no }; }\n"
+				+ "variable B { type discrete [ 2 ] { yes, no }; }\n" //
+				+ "probability ( A ) { table 0.3, 0.7; }\n"
+				+ "probability ( B | A ) { (yes) 0.1, 0.9; (maybe) 0.5, 0.5; }\n");
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testReadBIFWithoutAProbabilityBlock() {
+		BIFReader.read("variable A { type discrete [ 2 ] { yes, no }; }\n");
+	}
+
+	@Test
+	public void testBayesianNetworkWithoutNodesOrWithAnUnknownVariable() {
+		BayesianNetwork empty = new BayesNet();
+		assertTrue(empty.getVariablesInTopologicalOrder().isEmpty());
+		RandVar a = new RandVar("A", new ArbitraryTokenDomain("yes", "no"));
+		assertNull(empty.getNode(a));
+		BayesianNetwork one = new BayesNet(new FullCPTNode(a, new double[] { 0.4, 0.6 }));
+		assertNull(one.getNode(new RandVar("B", new ArbitraryTokenDomain("yes", "no"))));
+		// a value outside the domain of the variable is not in its table
+		try {
+			one.getNode(a).getCPD().getValue("maybe");
+			fail("an unknown value has a probability");
+		} catch (IllegalArgumentException expected) {
+		}
+	}
+	@Test
+	public void testAContinuousVariableWithoutParents() {
+		// a single continuous variable: N(b, sigma^2), whatever the (absent)
+		// parents
+		ContinuousBayesNode harvest = new ContinuousBayesNode("Harvest", Collections.emptyList(),
+				Collections.emptyList(), Map.of("", new LinearGaussianDistribution(2, 5, Collections.emptyMap())));
+		assertTrue(harvest.getParents().isEmpty());
+		assertEquals(1 / (2 * Math.sqrt(2 * Math.PI)),
+				harvest.continuousP(5.0, Collections.emptyMap(), Collections.<String, Object>emptyMap()), DELTA);
+		assertEquals(1 / (2 * Math.sqrt(2 * Math.PI)) * Math.exp(-0.5),
+				harvest.continuousP(3.0, Collections.emptyMap(), Collections.<String, Object>emptyMap()), DELTA);
 	}
 }
