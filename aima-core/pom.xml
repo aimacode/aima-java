@@ -99,6 +99,20 @@
 				</includes>
 			</resource>
 		</resources>
+		<testResources>
+			<testResource>
+				<directory>src/test/resources</directory>
+			</testResource>
+			<!-- the texts of aima-data used by the tests of the exercises -->
+			<testResource>
+				<directory>${project.basedir}/../aima-data/EN-text</directory>
+				<targetPath>aima-data/EN-text</targetPath>
+				<includes>
+					<include>flatland.txt</include>
+					<include>zola.txt</include>
+				</includes>
+			</testResource>
+		</testResources>
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
