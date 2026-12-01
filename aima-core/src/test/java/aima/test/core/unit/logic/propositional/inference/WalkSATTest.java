@@ -83,4 +83,22 @@ public class WalkSATTest {
 		Assert.assertNotNull(m);
 		Assert.assertTrue(m.satisfies(cs));
 	}
+
+	@Test
+	public void testNoClausesGiveTheEmptyModel() {
+		// the empty model satisfies no clauses, and it is checked at the first flip
+		Model m = new WalkSAT(new Random(5)).walkSAT(new java.util.LinkedHashSet<Clause>(), 0.5, 1);
+		Assert.assertNotNull(m);
+		Assert.assertTrue(m.getAssignedSymbols().isEmpty());
+	}
+
+	@Test
+	public void testSingleVariable() {
+		// the only model of ~A sets A to false, whatever the random start
+		for (int seed = 0; seed < 5; seed++) {
+			Model m = new WalkSAT(new Random(seed)).walkSAT(clauses("~A"), 0.5, 2);
+			Assert.assertNotNull(m);
+			Assert.assertTrue(m.isFalse(new PropositionSymbol("A")));
+		}
+	}
 }
