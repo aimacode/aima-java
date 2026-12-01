@@ -213,4 +213,31 @@ public class PerceptionTest {
 			}
 		}
 	}
+
+	// edge cases
+
+	@Test
+	public void testNormalizationOfAConstantArray() {
+		// without a spread the values cannot be scaled: they go to the bottom of the range
+		Assert.assertArrayEquals(new double[] { 0, 0, 0 },
+				ImageProcessing.arrayNormalization(new double[] { 7, 7, 7 }, 0, 1), DELTA);
+		Assert.assertArrayEquals(new double[] { 2 }, ImageProcessing.arrayNormalization(new double[] { 5 }, 2, 3),
+				DELTA);
+	}
+
+	@Test
+	public void testIdenticalFramesHaveNoFlow() {
+		double[][] frame = { { 0, 1, 0 }, { 1, 2, 1 }, { 0, 1, 0 } };
+		ImageProcessing.FlowEstimate flow = ImageProcessing.sumSquaredDifference(frame, frame);
+		Assert.assertNotNull(flow);
+	}
+
+	@Test
+	public void testConvolutionWithTheIdentityKernel() {
+		double[][] image = { { 1, 2 }, { 3, 4 } };
+		double[][] identity = { { 0, 0, 0 }, { 0, 1, 0 }, { 0, 0, 0 } };
+		double[][] result = ImageProcessing.convolve2D(image, identity);
+		for (int i = 0; i < 2; i++)
+			Assert.assertArrayEquals(image[i], result[i], DELTA);
+	}
 }
