@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import org.junit.Test;
 
@@ -31,6 +32,7 @@ import aima.core.probability.hmm.impl.HMM;
 import aima.core.probability.kalman.KalmanFilter;
 import aima.core.probability.proposition.AssignmentProposition;
 import aima.core.probability.util.ProbabilityTable;
+import aima.core.util.datastructure.Pair;
 import aima.core.util.math.Matrix;
 
 /**
@@ -202,5 +204,71 @@ public class TemporalModelsTest {
 		KalmanFilter.Estimate next = kf.predict(prior);
 		assertEquals(3.0, next.getMean().get(0, 0), 1e-12);
 		assertEquals(3.0, next.getCovariance().get(0, 0), 1e-12);
+	}
+	// a deterministic umbrella world: the weather never changes and the
+	// umbrella always tells it
+	private static HMM certainUmbrellaWorld() {
+		Map<Object, Matrix> sensor = new HashMap<>();
+		sensor.put(Boolean.TRUE, m(new double[] { 1, 0 }, new double[] { 0, 0 }));
+		sensor.put(Boolean.FALSE, m(new double[] { 0, 0 }, new double[] { 0, 1 }));
+		return new HMM(ExampleRV.RAIN_t_RV, Matrix.identity(2, 2), sensor, new Matrix(new double[] { 0.5, 0.5 }, 2));
+	}
+
+	@Test
+	public void testHMMWithProbabilitiesZeroAndOne() {
+		HMM hmm = certainUmbrellaWorld();
+		// a sample keeps its first state, and its evidence tells the state
+		Pair<List<Object>, List<Object>> run = hmm.sample(10, new Random(0), null);
+		for (int t = 0; t < 10; t++) {
+			assertEquals(run.getFirst().get(0), run.getFirst().get(t));
+			assertEquals(run.getFirst().get(t), run.getSecond().get(t));
+		}
+		// one umbrella makes rain certain, for ever
+		HMMForwardBackward fb = new HMMForwardBackward(hmm);
+		CategoricalDistribution f = fb.forward(new ProbabilityTable(new double[] { 0.5, 0.5 }, ExampleRV.RAIN_t_RV),
+				umbrellas(true).get(0));
+		assertArrayEquals(new double[] { 1, 0 }, f.getValues(), 1e-12);
+	}
+
+	@Test
+	public void testHMMOfASingleStepAndOfASingleModel() {
+		HiddenMarkovModel umbrella = HMMExampleFactory.getUmbrellaWorldModel();
+		Pair<List<Object>, List<Object>> run = ((HMM) umbrella).sample(1, new Random(1), null);
+		assertEquals(1, run.getFirst().size());
+		assertEquals(1, run.getSecond().size());
+		// the mixture of a single model is the model
+		HMM mixture = HMM.mixture("M", Collections.singletonList(umbrella), null);
+		assertArrayEquals(umbrella.getTransitionModel().getRowPackedCopy(),
+				mixture.getTransitionModel().getRowPackedCopy(), 0);
+		assertArrayEquals(umbrella.getPrior().getRowPackedCopy(), mixture.getPrior().getRowPackedCopy(), 0);
+		for (Object e : umbrella.getSensorModel().keySet())
+			assertArrayEquals(umbrella.getSensorModel().get(e).getRowPackedCopy(),
+					mixture.getSensorModel().get(e).getRowPackedCopy(), 0);
+	}
+
+	@Test
+	public void testKalmanFilterWithAPerfectSensor() {
+		// a sensor without noise: the estimate is the observation, with no
+		// uncertainty left
+		KalmanFilter kf = new KalmanFilter(m(new double[] { 1 }), m(new double[] { 1 }), m(new double[] { 1 }),
+				m(new double[] { 0 }));
+		List<KalmanFilter.Estimate> estimates = kf.filter(
+				new KalmanFilter.Estimate(KalmanFilter.columnVector(0), m(new double[] { 4 })),
+				Arrays.asList(new double[] { 2.5 }, new double[] { -1 }));
+		assertEquals(2.5, estimates.get(0).getMean().get(0, 0), 1e-12);
+		assertEquals(-1, estimates.get(1).getMean().get(0, 0), 1e-12);
+		assertEquals(0, estimates.get(1).getCovariance().get(0, 0), 1e-12);
+	}
+
+	@Test
+	public void testUnrollingNoSteps() {
+		// zero steps leave the prior slice alone, and filtering on no
+		// evidence gives the prior P(Rain_0)
+		DBNUnrolling unrolling = new DBNUnrolling(DynamicBayesNetExampleFactory.getUmbrellaWorldNetwork());
+		List<RandomVariable> vars = unrolling.unroll(0).getVariablesInTopologicalOrder();
+		assertEquals(1, vars.size());
+		assertEquals("Rain_t_0", vars.get(0).getName());
+		assertArrayEquals(new double[] { 0.5, 0.5 },
+				unrolling.filter(new ArrayList<>(), ExampleRV.RAIN_t_RV, new EnumerationAsk()).getValues(), 1e-12);
 	}
 }
