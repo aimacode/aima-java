@@ -4,6 +4,7 @@ import aima.core.environment.grid.GridDirection;
 import aima.core.environment.grid.GridProblem;
 import aima.core.environment.grid.PeakFindingProblem;
 import aima.core.search.framework.Node;
+import aima.core.search.framework.problem.GeneralProblem;
 import aima.core.search.local.FirstChoiceHillClimbingSearch;
 import aima.core.search.local.HillClimbingSearch;
 import aima.core.search.local.LocalBeamSearch;
@@ -163,5 +164,52 @@ public class LocalSearchVariantsTest {
 	@Test(expected = IllegalArgumentException.class)
 	public void testEmptyGridIsRejected() {
 		new PeakFindingProblem(at(0, 0), new double[0][0]);
+	}
+
+	// edge cases
+
+	@Test
+	public void testStochasticVariantsAtTheGoal() {
+		// the start is the goal: the empty plan, and no move
+		GridProblem problem = new GridProblem(at(2, 2), at(2, 2), 4, 4, Collections.emptyList());
+		ToDoubleFunction<Node<XYLocation, GridDirection>> value = n -> -problem.h(n);
+		StochasticHillClimbingSearch<XYLocation, GridDirection> stochastic = new StochasticHillClimbingSearch<>(
+				value, new Random(6));
+		Assert.assertEquals(Optional.of(Collections.emptyList()), stochastic.findActions(problem));
+		Assert.assertEquals(at(2, 2), stochastic.getLastState());
+		FirstChoiceHillClimbingSearch<XYLocation, GridDirection> firstChoice = new FirstChoiceHillClimbingSearch<>(
+				value, new Random(6));
+		Assert.assertEquals(Optional.of(Collections.emptyList()), firstChoice.findActions(problem));
+		Assert.assertEquals(at(2, 2), firstChoice.getLastState());
+	}
+
+	@Test
+	public void testStochasticVariantsWithoutSuccessors() {
+		// no action at the start, which is not a goal: failure, at the start
+		GeneralProblem<XYLocation, GridDirection> stuck = new GeneralProblem<>(at(0, 0),
+				s -> Collections.<GridDirection>emptyList(), (s, a) -> s, s -> s.equals(at(1, 1)));
+		StochasticHillClimbingSearch<XYLocation, GridDirection> stochastic = new StochasticHillClimbingSearch<>(
+				n -> 0, new Random(7));
+		Assert.assertFalse(stochastic.findActions(stuck).isPresent());
+		Assert.assertEquals(at(0, 0), stochastic.getLastState());
+		FirstChoiceHillClimbingSearch<XYLocation, GridDirection> firstChoice = new FirstChoiceHillClimbingSearch<>(
+				n -> 0, new Random(7));
+		Assert.assertFalse(firstChoice.findActions(stuck).isPresent());
+		Assert.assertEquals(at(0, 0), firstChoice.getLastState());
+	}
+
+	@Test
+	public void testRandomRestartHillClimbingFromTheGoalAndWithNoRestarts() {
+		GridProblem problem = new GridProblem(at(0, 0), at(3, 3), 4, 4, Collections.emptyList());
+		RandomRestartHillClimbingSearch<XYLocation, GridDirection> fromGoal = new RandomRestartHillClimbingSearch<>(
+				n -> -problem.h(n), () -> at(3, 3), 5);
+		Assert.assertEquals(Optional.of(Collections.emptyList()), fromGoal.findActions(problem));
+		Assert.assertEquals(1, fromGoal.getMetrics().getInt(RandomRestartHillClimbingSearch.METRIC_RESTARTS));
+		// no restart allowed: no hill climbing is run, and the result is failure
+		RandomRestartHillClimbingSearch<XYLocation, GridDirection> none = new RandomRestartHillClimbingSearch<>(
+				n -> -problem.h(n), () -> at(3, 3), 0);
+		Assert.assertFalse(none.findActions(problem).isPresent());
+		Assert.assertEquals(0, none.getMetrics().getInt(RandomRestartHillClimbingSearch.METRIC_RESTARTS));
+		Assert.assertNull(none.getLastState());
 	}
 }
