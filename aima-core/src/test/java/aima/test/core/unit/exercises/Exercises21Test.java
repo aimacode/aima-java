@@ -19,6 +19,9 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Tests for the exercises of chapter 21 (Reinforcement Learning).
@@ -71,5 +74,500 @@ public class Exercises21Test {
 				Assert.assertEquals(e.getKey() + " " + c, truth.get(c), e.getValue().get(c), 0.1);
 			}
 		}
+	}
+
+	// ---- parity with the other ports ----
+
+	/** A finite model as arrays: P[s][a][s'], the reward of each state, the terminal states. */
+	private static final class Tab {
+		final double[][][] p;
+		final double[] r;
+		final boolean[] terminal;
+		final int start;
+		final List<Cell<Double>> cells;
+
+		Tab(double[][][] p, double[] r, boolean[] terminal, int start, List<Cell<Double>> cells) {
+			this.p = p;
+			this.r = r;
+			this.terminal = terminal;
+			this.start = start;
+			this.cells = cells;
+		}
+
+		int at(int x, int y) {
+			for (int i = 0; i < cells.size(); i++)
+				if (cells.get(i).getX() == x && cells.get(i).getY() == y)
+					return i;
+			throw new IllegalArgumentException(x + "," + y);
+		}
+
+		int sample(int s, int a, double u) {
+			double c = 0;
+			for (int n = 0; n < r.length; n++) {
+				c += p[s][a][n];
+				if (u < c)
+					return n;
+			}
+			for (int n = r.length - 1;; n--)
+				if (p[s][a][n] > 0)
+					return n;
+		}
+	}
+
+	private static final List<CellWorldAction> MOVES = Arrays.asList(CellWorldAction.Up, CellWorldAction.Down,
+			CellWorldAction.Left, CellWorldAction.Right);
+
+	private static Tab fourByThree() {
+		CellWorld<Double> cw = CellWorldFactory.createCellWorldForFig17_1();
+		MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = MDPFactory.createMDPForFigure17_3(cw);
+		List<Cell<Double>> cells = new ArrayList<>(cw.getCells());
+		int n = cells.size();
+		double[][][] p = new double[n][4][n];
+		double[] r = new double[n];
+		boolean[] terminal = new boolean[n];
+		for (int s = 0; s < n; s++) {
+			r[s] = mdp.reward(cells.get(s));
+			terminal[s] = mdp.actions(cells.get(s)).isEmpty();
+			if (!terminal[s])
+				for (int a = 0; a < 4; a++)
+					for (int t = 0; t < n; t++)
+						p[s][a][t] = mdp.transitionProbability(cells.get(t), cells.get(s), MOVES.get(a));
+		}
+		return new Tab(p, r, terminal, cells.indexOf(cw.getCellAt(1, 1)), cells);
+	}
+
+	/** Passive ADP with prioritized sweeping: at most k Bellman updates per percept, by priority. */
+	private static final class PrioritizedSweeping {
+		final int n, k;
+		final double[] u, r;
+		final boolean[] known, terminal;
+		final int[] nsa;
+		final int[][] nsas;
+		int previous = -1, updates, steps;
+
+		PrioritizedSweeping(int n, boolean[] terminal, int k) {
+			this.n = n;
+			this.k = k;
+			this.terminal = terminal;
+			u = new double[n];
+			r = new double[n];
+			known = new boolean[n];
+			nsa = new int[n];
+			nsas = new int[n][n];
+		}
+
+		double p(int s, int t) {
+			return nsa[s] == 0 ? 0 : (double) nsas[s][t] / nsa[s];
+		}
+
+		double bellman(int s) {
+			double v = r[s];
+			if (!terminal[s])
+				for (int t = 0; t < n; t++)
+					v += p(s, t) * u[t];
+			return v;
+		}
+
+		void perceive(int s, double reward) {
+			if (!known[s]) {
+				known[s] = true;
+				r[s] = reward;
+				u[s] = reward;
+			}
+			if (previous >= 0) {
+				steps++;
+				nsa[previous]++;
+				nsas[previous][s]++;
+			}
+			double[] priority = new double[n];
+			Arrays.fill(priority, -1);
+			priority[previous >= 0 ? previous : s] = Double.POSITIVE_INFINITY;
+			for (int budget = k; budget > 0; budget--) {
+				int x = -1;
+				for (int i = 0; i < n; i++)
+					if (priority[i] >= 0 && (x < 0 || priority[i] > priority[x]))
+						x = i;
+				if (x < 0)
+					break;
+				priority[x] = -1;
+				double updated = bellman(x), delta = Math.abs(updated - u[x]);
+				u[x] = updated;
+				updates++;
+				for (int pred = 0; pred < n; pred++) {
+					double q = delta * p(pred, x);
+					if (pred != x && q > 1e-12 && q > priority[pred])
+						priority[pred] = q;
+				}
+			}
+			previous = terminal[s] ? -1 : s;
+		}
+	}
+
+	// 21-Reinforcement-Learning/ex_3
+	@Test
+	public void testCh21Ex03() {
+		Tab w = fourByThree();
+		CellWorld<Double> cw = CellWorldFactory.createCellWorldForFig17_1();
+		Map<Cell<Double>, CellWorldAction> pi = optimalPolicy(cw);
+		int n = w.r.length;
+		Random random = new Random(213);
+		PrioritizedSweeping swept = new PrioritizedSweeping(n, w.terminal, 5);
+		// full ADP on the same experience: the model from the counts, the utilities solved exactly
+		int[][] counts = new int[n][n];
+		boolean[] seen = new boolean[n];
+		for (int trial = 0; trial < 40; trial++) {
+			int s = w.start, prev = -1;
+			while (true) {
+				swept.perceive(s, w.r[s]);
+				seen[s] = true;
+				if (prev >= 0)
+					counts[prev][s]++;
+				if (w.terminal[s])
+					break;
+				prev = s;
+				Cell<Double> c = w.cells.get(s);
+				s = w.sample(s, MOVES.indexOf(pi.get(cw.getCellAt(c.getX(), c.getY()))), random.nextDouble());
+			}
+		}
+		double[] full = new double[n];
+		for (int it = 0; it < 20000; it++) {
+			double[] next = new double[n];
+			for (int s = 0; s < n; s++) {
+				if (!seen[s])
+					continue;
+				int total = Arrays.stream(counts[s]).sum();
+				next[s] = w.r[s];
+				for (int t = 0; t < n && total > 0; t++)
+					next[s] += (double) counts[s][t] / total * full[t];
+			}
+			full = next;
+		}
+		Assert.assertTrue(swept.updates <= 5 * (swept.steps + 40));
+		for (int[] xy : new int[][] { { 1, 1 }, { 1, 2 }, { 1, 3 }, { 2, 3 }, { 3, 3 } }) {
+			int s = w.at(xy[0], xy[1]);
+			Assert.assertEquals(full[s], swept.u[s], 0.05);
+		}
+	}
+
+	// 21-Reinforcement-Learning/ex_6
+	@Test
+	public void testCh21Ex06() {
+		// the vacuum world with the location and the two dirt bits observable: state = loc * 4 + dirtA * 2 + dirtB
+		java.util.function.BiFunction<Integer, Integer, Integer> move = (s, a) -> {
+			int loc = s / 4, dirtA = s / 2 % 2, dirtB = s % 2;
+			if (a == 0)
+				loc = 0;
+			else if (a == 1)
+				loc = 1;
+			else if (loc == 0)
+				dirtA = 0;
+			else
+				dirtB = 0;
+			return loc * 4 + dirtA * 2 + dirtB;
+		};
+		java.util.function.IntPredicate clean = s -> s % 4 == 0;
+		double[][] q = new double[8][3];
+		int[][] nsa = new int[8][3];
+		double gamma = 0.9, optimistic = 2;
+		int ne = 3;
+		Random random = new Random(216);
+		List<Integer> starts = new ArrayList<>();
+		for (int s = 0; s < 8; s++)
+			if (!clean.test(s))
+				starts.add(s);
+		for (int trial = 0; trial < 400; trial++) {
+			int s = starts.get(trial % starts.size());
+			for (int step = 0; step < 100 && !clean.test(s); step++) {
+				// the exploration function: an action tried fewer than ne times looks worth the optimistic reward
+				int a = 0;
+				double best = Double.NEGATIVE_INFINITY;
+				for (int b = 0; b < 3; b++) {
+					double f = nsa[s][b] < ne ? optimistic : q[s][b];
+					if (f > best || f == best && random.nextBoolean()) {
+						best = f;
+						a = b;
+					}
+				}
+				int next = move.apply(s, a);
+				double future = clean.test(next) ? 1.0 : Math.max(q[next][0], Math.max(q[next][1], q[next][2]));
+				nsa[s][a]++;
+				q[s][a] += 60.0 / (59 + nsa[s][a]) * (-0.1 + gamma * future - q[s][a]);
+				s = next;
+			}
+		}
+		for (int start : starts) {
+			int s = start, steps = 0;
+			while (!clean.test(s) && steps <= 3) {
+				int a = 0;
+				for (int b = 1; b < 3; b++)
+					if (q[s][b] > q[s][a])
+						a = b;
+				s = move.apply(s, a);
+				steps++;
+			}
+			Assert.assertTrue("from " + start, steps <= 3);
+		}
+	}
+
+	/** A 10x10 world of reward -0.04 per step with the goal of +1, with the moves of the 4x3 world or deterministic ones. */
+	private static Tab grid10(int gx, int gy, boolean deterministic) {
+		double[][][] p = new double[100][4][100];
+		double[] r = new double[100];
+		boolean[] terminal = new boolean[100];
+		int[][] d = { { 0, 1 }, { 0, -1 }, { -1, 0 }, { 1, 0 } };
+		int[][] sides = { { 2, 3 }, { 2, 3 }, { 0, 1 }, { 0, 1 } };
+		for (int x = 0; x < 10; x++)
+			for (int y = 0; y < 10; y++) {
+				int s = x * 10 + y;
+				terminal[s] = x == gx && y == gy;
+				r[s] = terminal[s] ? 1 : -0.04;
+				if (terminal[s])
+					continue;
+				for (int a = 0; a < 4; a++)
+					for (int[] dir : deterministic ? new int[][] { { a, 10 } }
+							: new int[][] { { a, 8 }, { sides[a][0], 1 }, { sides[a][1], 1 } }) {
+						int nx = x + d[dir[0]][0], ny = y + d[dir[0]][1];
+						int t = nx >= 0 && nx < 10 && ny >= 0 && ny < 10 ? nx * 10 + ny : s;
+						p[s][a][t] += dir[1] / 10.0;
+					}
+			}
+		return new Tab(p, r, terminal, 0, null);
+	}
+
+	/** Value iteration with the reward on entering a state, the goal worth 0 once entered. */
+	private static double[] values(Tab w, double gamma, double eps) {
+		int n = w.r.length;
+		double[] u = new double[n];
+		for (double delta = Double.POSITIVE_INFINITY; delta > eps;) {
+			double[] next = new double[n];
+			delta = 0;
+			for (int s = 0; s < n; s++) {
+				if (w.terminal[s])
+					continue;
+				next[s] = Double.NEGATIVE_INFINITY;
+				for (int a = 0; a < 4; a++) {
+					double v = 0;
+					for (int t = 0; t < n; t++)
+						if (w.p[s][a][t] > 0)
+							v += w.p[s][a][t] * (-0.04 + (w.terminal[t] ? 1 : 0) + gamma * u[t]);
+					next[s] = Math.max(next[s], v);
+				}
+				delta = Math.max(delta, Math.abs(next[s] - u[s]));
+			}
+			u = next;
+		}
+		return u;
+	}
+
+	/** The residual sum of squares of the least-squares fit, with a tiny ridge for features that depend on each other. */
+	private static double leastSquaresResidual(List<double[]> rows, List<Double> ys) {
+		int m = rows.get(0).length;
+		double[][] a = new double[m][m + 1];
+		for (int i = 0; i < m; i++) {
+			for (int j = 0; j < m; j++)
+				for (double[] row : rows)
+					a[i][j] += row[i] * row[j];
+			a[i][i] += 1e-9;
+			for (int k = 0; k < rows.size(); k++)
+				a[i][m] += rows.get(k)[i] * ys.get(k);
+		}
+		for (int c = 0; c < m; c++) {
+			int pivot = c;
+			for (int i = c + 1; i < m; i++)
+				if (Math.abs(a[i][c]) > Math.abs(a[pivot][c]))
+					pivot = i;
+			double[] tmp = a[c];
+			a[c] = a[pivot];
+			a[pivot] = tmp;
+			for (int i = 0; i < m; i++)
+				if (i != c) {
+					double f = a[i][c] / a[c][c];
+					for (int j = c; j <= m; j++)
+						a[i][j] -= f * a[c][j];
+				}
+		}
+		double rss = 0;
+		for (int k = 0; k < rows.size(); k++) {
+			double y = 0;
+			for (int i = 0; i < m; i++)
+				y += rows.get(k)[i] * a[i][m] / a[i][i];
+			rss += (y - ys.get(k)) * (y - ys.get(k));
+		}
+		return rss;
+	}
+
+	// 21-Reinforcement-Learning/ex_7
+	@Test
+	public void testCh21Ex07() {
+		double[] residuals = new double[2];
+		int[][] goals = { { 9, 9 }, { 4, 4 } };
+		for (int g = 0; g < 2; g++) {
+			Tab w = grid10(goals[g][0], goals[g][1], false);
+			double[] u = values(w, 0.9, 1e-4);
+			int[] policy = new int[100];
+			for (int s = 0; s < 100; s++)
+				for (int a = 1; a < 4; a++) {
+					double va = 0, vb = 0;
+					for (int t = 0; t < 100; t++) {
+						double rt = -0.04 + (w.terminal[t] ? 1 : 0) + 0.9 * u[t];
+						va += w.p[s][a][t] * rt;
+						vb += w.p[s][policy[s]][t] * rt;
+					}
+					if (va > vb)
+						policy[s] = a;
+				}
+			// direct utility estimation: the average discounted reward-to-go of each visit, R(s) in the states
+			double[] sum = new double[100];
+			int[] visits = new int[100];
+			Random random = new Random(217);
+			for (int trial = 0; trial < 150; trial++) {
+				int s;
+				do
+					s = random.nextInt(100);
+				while (w.terminal[s]);
+				List<Integer> path = new ArrayList<>();
+				while (true) {
+					path.add(s);
+					if (w.terminal[s])
+						break;
+					s = w.sample(s, policy[s], random.nextDouble());
+				}
+				double togo = 0;
+				for (int i = path.size() - 1; i >= 0; i--) {
+					togo = w.r[path.get(i)] + 0.9 * togo;
+					sum[path.get(i)] += togo;
+					visits[path.get(i)]++;
+				}
+			}
+			List<double[]> rows = new ArrayList<>();
+			List<Double> ys = new ArrayList<>();
+			for (int s = 0; s < 100; s++)
+				if (visits[s] > 0) {
+					rows.add(new double[] { 1, s / 10, s % 10 });
+					ys.add(sum[s] / visits[s]);
+				}
+			residuals[g] = leastSquaresResidual(rows, ys) / rows.size();
+		}
+		Assert.assertTrue(residuals[0] < residuals[1] / 4);
+	}
+
+	// 21-Reinforcement-Learning/ex_10
+	@Test
+	public void testCh21Ex10() {
+		int[][] goals = { { 9, 9 }, { 4, 4 } };
+		double[] xyFits = new double[2];
+		for (int g = 0; g < 2; g++) {
+			Tab w = grid10(goals[g][0], goals[g][1], true);
+			double[] u = values(w, 0.9, 1e-10);
+			List<double[]> xy = new ArrayList<>(), withDistance = new ArrayList<>();
+			List<Double> ys = new ArrayList<>();
+			for (int s = 0; s < 100; s++) {
+				if (w.terminal[s])
+					continue;
+				int x = s / 10, y = s % 10, d = Math.abs(x - goals[g][0]) + Math.abs(y - goals[g][1]);
+				// d steps of -0.04, the last of which also enters the goal
+				double geometric = Math.pow(0.9, d - 1);
+				for (int t = 0; t < d; t++)
+					geometric -= 0.04 * Math.pow(0.9, t);
+				Assert.assertEquals(geometric, u[s], 1e-6);
+				xy.add(new double[] { 1, x, y });
+				withDistance.add(new double[] { 1, x, y, d, Math.pow(0.9, d) });
+				ys.add(u[s]);
+			}
+			xyFits[g] = leastSquaresResidual(xy, ys);
+			Assert.assertTrue(leastSquaresResidual(withDistance, ys) < xyFits[g] / 10);
+		}
+		Assert.assertTrue(xyFits[0] < xyFits[1]);
+	}
+
+	/**
+	 * The discounted return from (1,1) of the softmax policy theta[s][a] in the 4x3 world (gamma 0.9, reward
+	 * on entering a state), drawing actions and outcomes from the fixed numbers rs as in PEGASUS; the visited
+	 * states, the chosen actions, their probabilities and the rewards go to the lists when not null.
+	 */
+	private static double rollout(Tab w, double[][] theta, double[] rs, List<int[]> steps, List<double[]> probs,
+			List<Double> rewards) {
+		double g = 0, discount = 1;
+		int s = w.start, i = 0;
+		for (int t = 0; t < 60 && !w.terminal[s]; t++, i += 2) {
+			double top = Arrays.stream(theta[s]).max().getAsDouble(), total = 0;
+			double[] pr = new double[4];
+			for (int a = 0; a < 4; a++)
+				total += pr[a] = Math.exp(theta[s][a] - top);
+			int k = 3;
+			double c = 0, pick = rs[i % rs.length];
+			for (int a = 0; a < 4; a++) {
+				pr[a] /= total;
+				c += pr[a];
+				if (pick < c && k == 3 && a < 3)
+					k = a;
+			}
+			int next = w.sample(s, k, rs[(i + 1) % rs.length]);
+			double reward = w.r[next];
+			if (steps != null) {
+				steps.add(new int[] { s, k });
+				probs.add(pr);
+				rewards.add(reward);
+			}
+			g += discount * reward;
+			discount *= 0.9;
+			s = next;
+		}
+		return g;
+	}
+
+	// 21-Reinforcement-Learning/ex_11
+	@Test
+	public void testCh21Ex11() {
+		Tab w = fourByThree();
+		int n = w.r.length;
+		Random random = new Random(2111);
+		double[][] scenarios = new double[20][200];
+		for (double[] sc : scenarios)
+			for (int i = 0; i < 200; i++)
+				sc[i] = random.nextDouble();
+		java.util.function.ToDoubleFunction<double[][]> value = theta -> {
+			double v = 0;
+			for (double[] sc : scenarios)
+				v += rollout(w, theta, sc, null, null, null);
+			return v / scenarios.length;
+		};
+		double initial = value.applyAsDouble(new double[n][4]);
+		// REINFORCE: theta += alpha G_t grad log pi(a_t | s_t), on fresh episodes
+		double[][] reinforce = new double[n][4];
+		for (int episode = 0; episode < 200; episode++) {
+			double[] rs = new double[200];
+			for (int i = 0; i < 200; i++)
+				rs[i] = random.nextDouble();
+			List<int[]> steps = new ArrayList<>();
+			List<double[]> probs = new ArrayList<>();
+			List<Double> rewards = new ArrayList<>();
+			rollout(w, reinforce, rs, steps, probs, rewards);
+			double[] togo = new double[steps.size() + 1];
+			for (int t = steps.size() - 1; t >= 0; t--)
+				togo[t] = rewards.get(t) + 0.9 * togo[t + 1];
+			for (int t = 0; t < steps.size(); t++)
+				for (int a = 0; a < 4; a++)
+					reinforce[steps.get(t)[0]][a] += 0.1 * togo[t] * ((a == steps.get(t)[1] ? 1 : 0) - probs.get(t)[a]);
+		}
+		// PEGASUS: hill climbing on the value of the fixed scenarios
+		double[][] pegasus = new double[n][4];
+		double best = initial;
+		for (int it = 0; it < 80; it++) {
+			int s = random.nextInt(n), a = random.nextInt(4);
+			double[][] candidate = new double[n][];
+			for (int i = 0; i < n; i++)
+				candidate[i] = pegasus[i].clone();
+			candidate[s][a] += random.nextDouble() < 0.5 ? 1 : -1;
+			double v = value.applyAsDouble(candidate);
+			if (v > best) {
+				best = v;
+				pegasus = candidate;
+			}
+		}
+		Assert.assertTrue(value.applyAsDouble(reinforce) > initial + 0.1);
+		Assert.assertTrue(best > initial + 0.1);
+		// the scenarios are fixed, so the value of the policy found is exactly the one it was chosen for
+		Assert.assertEquals(best, value.applyAsDouble(pegasus), 1e-12);
 	}
 }
