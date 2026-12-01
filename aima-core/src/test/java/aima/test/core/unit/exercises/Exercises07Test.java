@@ -27,6 +27,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import aima.core.environment.wumpusworld.OneCNFWumpusAgent;
+import aima.core.environment.wumpusworld.Room;
+import aima.core.environment.wumpusworld.WumpusCave;
+import aima.core.environment.wumpusworld.WumpusEnvironment;
 
 /**
  * Tests for the exercises of chapter 7 (Logical Agents).
@@ -658,5 +662,76 @@ public class Exercises07Test {
 			both.add(new Clause(new Literal(x.get(3), positive)));
 			Assert.assertNotNull(new DPLL().solve(both));
 		}
+	}
+
+	/** What the whole history of percepts entails: the literals of every perceived room. */
+	private static OneCNFWumpusAgent.Literals fullKb(OneCNFWumpusAgent agent) {
+		OneCNFWumpusAgent.Literals l = new OneCNFWumpusAgent.Literals();
+		for (java.util.Map.Entry<Room, boolean[]> o : agent.getObservations().entrySet()) {
+			l.breezes.put(o.getKey(), o.getValue()[0]);
+			l.stenches.put(o.getKey(), o.getValue()[1]);
+			l.pits.put(o.getKey(), false);
+			l.wumpus.put(o.getKey(), false);
+		}
+		return OneCNFWumpusAgent.entailedLiterals(4, l);
+	}
+
+	// 7-Logical-Agents/ex_35
+	@Test
+	public void testCh07Ex35() {
+		// the world of Figure 7.2: [2,1] is breezy, [1,2] is not, so only the full KB knows P[3,1]
+		Room p31 = new Room(3, 1), w13 = new Room(1, 3);
+		java.util.Map<Boolean, OneCNFWumpusAgent.Literals> beliefs = new java.util.HashMap<>();
+		for (boolean extra : new boolean[] { false, true }) {
+			WumpusCave cave = new WumpusCave(4, 4);
+			for (Room pit : Arrays.asList(p31, new Room(3, 3), new Room(4, 4)))
+				cave.setPit(pit, true);
+			cave.setWumpus(w13);
+			cave.setGold(new Room(2, 3));
+			WumpusEnvironment env = new WumpusEnvironment(cave);
+			OneCNFWumpusAgent agent = new OneCNFWumpusAgent(4, extra);
+			env.addAgent(agent);
+			Set<Room> firstThree = new HashSet<>(Arrays.asList(new Room(1, 1), new Room(2, 1), new Room(1, 2)));
+			for (int step = 0; step < 50 && !agent.getObservations().keySet().equals(firstThree); step++)
+				env.step();
+			Assert.assertEquals(firstThree, agent.getObservations().keySet());
+			beliefs.put(extra, agent.getBelief());
+			Assert.assertEquals(Boolean.TRUE, fullKb(agent).pits.get(p31));
+			Assert.assertEquals(Boolean.TRUE, fullKb(agent).wumpus.get(w13));
+		}
+		Assert.assertNull(beliefs.get(false).pits.get(p31));
+		Assert.assertEquals(Boolean.TRUE, beliefs.get(false).wumpus.get(w13));
+		Assert.assertEquals(Boolean.TRUE, beliefs.get(true).pits.get(p31));
+		// on random caves the 1-CNF belief state is sound, and with B and S it is complete
+		int[] unsafeEntries = new int[2];
+		for (int seed = 0; seed < 40; seed++)
+			for (boolean extra : new boolean[] { false, true }) {
+				WumpusEnvironment env = new WumpusEnvironment(WumpusCave.createRandom(4, 4, 0.2, new Random(seed)));
+				OneCNFWumpusAgent agent = new OneCNFWumpusAgent(4, extra);
+				env.addAgent(agent);
+				for (int step = 0; step < 200 && !env.isDone(); step++) {
+					OneCNFWumpusAgent.Literals known = fullKb(agent);
+					Room before = env.getAgentPosition(agent).getRoom();
+					env.step();
+					Room room = env.getAgentPosition(agent).getRoom();
+					if (!room.equals(before) && (Boolean.TRUE.equals(known.pits.get(room))
+							|| Boolean.TRUE.equals(known.wumpus.get(room))))
+						unsafeEntries[extra ? 1 : 0]++;
+					if (!agent.isAlive())
+						continue;
+					OneCNFWumpusAgent.Literals full = fullKb(agent), belief = agent.getBelief();
+					for (java.util.Map.Entry<Room, Boolean> e : belief.pits.entrySet())
+						Assert.assertEquals(e.getValue(), full.pits.get(e.getKey()));
+					for (java.util.Map.Entry<Room, Boolean> e : belief.wumpus.entrySet())
+						Assert.assertEquals(e.getValue(), full.wumpus.get(e.getKey()));
+					if (extra) {
+						Assert.assertEquals(full.pits, belief.pits);
+						Assert.assertEquals(full.wumpus, belief.wumpus);
+					}
+				}
+			}
+		// only the agent without the extra symbols walks into rooms the full KB proves unsafe
+		Assert.assertEquals(0, unsafeEntries[1]);
+		Assert.assertTrue(unsafeEntries[0] > 0);
 	}
 }
