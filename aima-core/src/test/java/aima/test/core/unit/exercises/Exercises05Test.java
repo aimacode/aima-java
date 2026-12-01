@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.function.DoubleUnaryOperator;
+import java.util.Arrays;
 
 /**
  * Tests for the exercises of chapter 5 (Adversarial Search).
@@ -266,6 +267,403 @@ public class Exercises05Test {
 			Assert.assertEquals(t.value(0), search.expectiminimax(0, "MAX"), 1e-9);
 			int move = search.makeDecision(0);
 			Assert.assertEquals(t.value(0), t.value(move), 1e-9);
+		}
+	}
+
+	// ---- parity with the other ports ----
+
+	/**
+	 * Pursuit-evasion on an undirected map of unit roads: P moves first; the game ends when P reaches E, with
+	 * payoff to P minus the number of moves, or after maxDepth moves, with payoff -(maxDepth + 1). A state is
+	 * (P's node, E's node, P to move, moves made).
+	 */
+	private static class PursuitEvasion implements Game<List<Object>, String, String> {
+		final java.util.Map<String, List<String>> neighbours = new java.util.HashMap<>();
+		final String p, e;
+		final int maxDepth;
+
+		PursuitEvasion(String[][] edges, String p, String e, int maxDepth) {
+			for (String[] edge : edges) {
+				neighbours.computeIfAbsent(edge[0], k -> new ArrayList<>()).add(edge[1]);
+				neighbours.computeIfAbsent(edge[1], k -> new ArrayList<>()).add(edge[0]);
+			}
+			this.p = p;
+			this.e = e;
+			this.maxDepth = maxDepth;
+		}
+
+		public List<Object> getInitialState() {
+			return java.util.Arrays.asList(p, e, true, 0);
+		}
+
+		public String[] getPlayers() {
+			return new String[] { "P", "E" };
+		}
+
+		public String getPlayer(List<Object> s) {
+			return (Boolean) s.get(2) ? "P" : "E";
+		}
+
+		public List<String> getActions(List<Object> s) {
+			return isTerminal(s) ? Collections.emptyList() : neighbours.get((Boolean) s.get(2) ? s.get(0) : s.get(1));
+		}
+
+		public List<Object> getResult(List<Object> s, String a) {
+			int depth = (Integer) s.get(3) + 1;
+			return (Boolean) s.get(2) ? java.util.Arrays.asList(a, s.get(1), false, depth)
+					: java.util.Arrays.asList(s.get(0), a, true, depth);
+		}
+
+		public boolean isTerminal(List<Object> s) {
+			return s.get(0).equals(s.get(1)) || (Integer) s.get(3) >= maxDepth;
+		}
+
+		public double getUtility(List<Object> s, String player) {
+			double u = s.get(0).equals(s.get(1)) ? -(Integer) s.get(3) : -(maxDepth + 1);
+			return player.equals("P") ? u : -u;
+		}
+	}
+
+	private static <S, A, P> double minimaxValue(Game<S, A, P> g, S s, P max) {
+		if (g.isTerminal(s))
+			return g.getUtility(s, max);
+		boolean isMax = g.getPlayer(s).equals(max);
+		double v = isMax ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+		for (A a : g.getActions(s)) {
+			double c = minimaxValue(g, g.getResult(s, a), max);
+			v = isMax ? Math.max(v, c) : Math.min(v, c);
+		}
+		return v;
+	}
+
+	// 5-Adversarial-Search/ex_3
+	@Test
+	public void testCh05Ex03() {
+		PursuitEvasion cyclic = new PursuitEvasion(
+				new String[][] { { "a", "b" }, { "b", "c" }, { "c", "d" }, { "d", "a" }, { "b", "e" }, { "e", "d" } }, "b",
+				"d", 7);
+		PursuitEvasion path = new PursuitEvasion(new String[][] { { "a", "b" }, { "b", "c" }, { "c", "d" }, { "c", "e" } },
+				"a", "d", 9);
+		for (PursuitEvasion g : Arrays.asList(cyclic, path)) {
+			List<Object> s = g.getInitialState();
+			double root = minimaxValue(g, s, "P");
+			Assert.assertEquals(root, minimaxValue(g, g.getResult(s, MinimaxSearch.createFor(g).makeDecision(s)), "P"),
+					0.0);
+			Assert.assertEquals(root,
+					minimaxValue(g, g.getResult(s, AlphaBetaSearch.createFor(g).makeDecision(s)), "P"), 0.0);
+		}
+		// on a tree the pursuer catches the evader
+		Assert.assertTrue(minimaxValue(path, path.getInitialState(), "P") > -10);
+	}
+
+	/**
+	 * The line of n squares: A starts on 1 and B on n, each moves to a neighbouring square, jumping over the other
+	 * if it is there; A wins on reaching n and B on reaching 1. The values are found backwards from the end states;
+	 * the states never resolved are draws by endless play.
+	 */
+	private static int loopAwareValue(int n) {
+		java.util.function.Function<List<Integer>, Boolean> terminal = s -> s.get(0) == n || s.get(1) == 1;
+		java.util.function.Function<List<Integer>, List<List<Integer>>> moves = s -> {
+			List<List<Integer>> out = new ArrayList<>();
+			if (terminal.apply(s))
+				return out;
+			boolean aToMove = s.get(2) == 1;
+			int me = aToMove ? s.get(0) : s.get(1), other = aToMove ? s.get(1) : s.get(0);
+			for (int d : new int[] { -1, 1 }) {
+				int to = me + d == other ? me + 2 * d : me + d;
+				if (to >= 1 && to <= n)
+					out.add(aToMove ? Arrays.asList(to, s.get(1), 0) : Arrays.asList(s.get(0), to, 1));
+			}
+			return out;
+		};
+		List<Integer> start = Arrays.asList(1, n, 1);
+		java.util.Set<List<Integer>> states = new java.util.HashSet<>();
+		java.util.ArrayDeque<List<Integer>> stack = new java.util.ArrayDeque<>(Collections.singleton(start));
+		while (!stack.isEmpty()) {
+			List<Integer> s = stack.pop();
+			if (states.add(s))
+				moves.apply(s).forEach(stack::push);
+		}
+		java.util.Map<List<Integer>, Integer> value = new java.util.HashMap<>();
+		for (List<Integer> s : states)
+			if (terminal.apply(s))
+				value.put(s, s.get(0) == n ? 1 : -1);
+		boolean grown = true;
+		while (grown) {
+			java.util.Map<List<Integer>, Integer> resolved = new java.util.HashMap<>();
+			for (List<Integer> s : states) {
+				if (value.containsKey(s))
+					continue;
+				int good = s.get(2) == 1 ? 1 : -1;
+				List<List<Integer>> next = moves.apply(s);
+				if (next.stream().anyMatch(t -> Integer.valueOf(good).equals(value.get(t))))
+					resolved.put(s, good);
+				else if (next.stream().allMatch(t -> Integer.valueOf(-good).equals(value.get(t))))
+					resolved.put(s, -good);
+			}
+			value.putAll(resolved);
+			grown = !resolved.isEmpty();
+		}
+		return value.getOrDefault(start, 0);
+	}
+
+	// 5-Adversarial-Search/ex_8
+	@Test
+	public void testCh05Ex08() {
+		for (int n = 3; n <= 8; n++)
+			Assert.assertEquals("n = " + n, n % 2 == 0 ? 1 : -1, loopAwareValue(n));
+	}
+
+	private static long nodes(int n, int marked) {
+		// with no winning line, every square is filled in turn
+		long count = 1;
+		if (marked < n)
+			count += (n - marked) * nodes(n, marked + 1);
+		return count;
+	}
+
+	/** k-in-a-row on a w x h board; the state is the board (X, O or -), the player to move and the winner. */
+	private static class KInARow implements Game<String, Integer, Character> {
+		final int w, h, k;
+		final boolean reversed;
+
+		KInARow(int w, int h, int k, boolean reversed) {
+			this.w = w;
+			this.h = h;
+			this.k = k;
+			this.reversed = reversed;
+		}
+
+		String state(char toMove, int[][] xs, int[][] os) {
+			char[] b = new char[w * h];
+			Arrays.fill(b, '-');
+			for (int[] c : xs)
+				b[(c[1] - 1) * w + c[0] - 1] = 'X';
+			for (int[] c : os)
+				b[(c[1] - 1) * w + c[0] - 1] = 'O';
+			return new String(b) + toMove + '-';
+		}
+
+		public String getInitialState() {
+			return state('X', new int[0][], new int[0][]);
+		}
+
+		public Character[] getPlayers() {
+			return new Character[] { 'X', 'O' };
+		}
+
+		public Character getPlayer(String s) {
+			return s.charAt(w * h);
+		}
+
+		public List<Integer> getActions(String s) {
+			List<Integer> acts = new ArrayList<>();
+			if (isTerminal(s))
+				return acts;
+			for (int i = 0; i < w * h; i++)
+				if (s.charAt(i) == '-')
+					acts.add(i);
+			if (reversed)
+				Collections.reverse(acts);
+			return acts;
+		}
+
+		public String getResult(String s, Integer i) {
+			char p = s.charAt(w * h);
+			char[] b = s.substring(0, w * h).toCharArray();
+			b[i] = p;
+			char winner = wins(b, i, p) ? p : '-';
+			return new String(b) + (p == 'X' ? 'O' : 'X') + winner;
+		}
+
+		boolean wins(char[] b, int i, char p) {
+			int x = i % w, y = i / w;
+			for (int[] d : new int[][] { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 1, -1 } }) {
+				int run = 1;
+				for (int sgn : new int[] { 1, -1 })
+					for (int t = 1;; t++) {
+						int xx = x + sgn * t * d[0], yy = y + sgn * t * d[1];
+						if (xx < 0 || yy < 0 || xx >= w || yy >= h || b[yy * w + xx] != p)
+							break;
+						run++;
+					}
+				if (run >= k)
+					return true;
+			}
+			return false;
+		}
+
+		public boolean isTerminal(String s) {
+			return s.charAt(w * h + 1) != '-' || s.indexOf('-') >= w * h;
+		}
+
+		public double getUtility(String s, Character player) {
+			char winner = s.charAt(w * h + 1);
+			// a win outweighs any evaluation of the marks
+			return winner == '-' ? 0 : winner == player ? 100 : -100;
+		}
+
+		/** The marks weighed by their square, positive for the player's marks. */
+		double evaluation(String s, char player) {
+			if (s.charAt(w * h + 1) != '-')
+				return getUtility(s, player);
+			double v = 0;
+			for (int i = 0; i < w * h; i++)
+				if (s.charAt(i) != '-')
+					v += ((i % w + 1) * 7 + (i / w + 1) * 3) % 5 * (s.charAt(i) == player ? 1 : -1);
+			return v;
+		}
+	}
+
+	// 5-Adversarial-Search/ex_10
+	@Test
+	public void testCh05Ex10() {
+		for (int n = 1; n <= 6; n++) {
+			// a board of N squares in one row where a line needs N + 1 marks: nobody ever wins
+			KInARow game = new KInARow(n, 1, n + 1, false);
+			long expected = 0;
+			for (int k = 0; k <= n; k++) {
+				long f = 1;
+				for (int i = n - k + 1; i <= n; i++)
+					f *= i;
+				expected += f;
+			}
+			Assert.assertEquals(expected, countNodes(game, game.getInitialState()));
+			Assert.assertEquals(expected, nodes(n, 0));
+		}
+	}
+
+	private static long countNodes(KInARow g, String s) {
+		long n = 1;
+		for (int a : g.getActions(s))
+			n += countNodes(g, g.getResult(s, a));
+		return n;
+	}
+
+	private static double cutoffValue(KInARow g, String s, int depth, char player) {
+		if (depth > 2 || g.isTerminal(s))
+			return g.evaluation(s, player);
+		boolean max = g.getPlayer(s) == player;
+		double v = max ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+		for (int a : g.getActions(s)) {
+			double c = cutoffValue(g, g.getResult(s, a), depth + 1, player);
+			v = max ? Math.max(v, c) : Math.min(v, c);
+		}
+		return v;
+	}
+
+	// 5-Adversarial-Search/ex_11
+	@Test
+	public void testCh05Ex11() {
+		Object[][] cases = { { 4, 4, 3, 'X', new int[][] { { 2, 2 }, { 1, 1 } }, new int[][] { { 2, 3 }, { 4, 4 } } },
+				{ 5, 5, 4, 'O', new int[][] { { 3, 3 }, { 3, 4 }, { 2, 2 } }, new int[][] { { 1, 1 }, { 4, 4 } } } };
+		for (Object[] c : cases) {
+			for (boolean reversed : new boolean[] { false, true }) {
+				KInARow g = new KInARow((Integer) c[0], (Integer) c[1], (Integer) c[2], reversed);
+				char player = (Character) c[3];
+				String s = g.state(player, (int[][]) c[4], (int[][]) c[5]);
+				double root = Double.NEGATIVE_INFINITY;
+				for (int a : g.getActions(s))
+					root = Math.max(root, cutoffValue(g, g.getResult(s, a), 1, player));
+				AlphaBetaCutoffSearch<String, Integer, Character> search = new AlphaBetaCutoffSearch<>(g, 2,
+						(state, p) -> g.evaluation(state, p));
+				Assert.assertEquals(root, cutoffValue(g, g.getResult(s, search.makeDecision(s)), 1, player), 0.0);
+			}
+		}
+	}
+
+	/** An explicit tree: kind 'L' leaf, 'C' chance, 'X' max, 'N' min. */
+	private static class ChanceTree {
+		final char kind;
+		final double value;
+		final List<ChanceTree> children;
+		final List<Double> probabilities;
+
+		ChanceTree(char kind, double value, List<ChanceTree> children, List<Double> probabilities) {
+			this.kind = kind;
+			this.value = value;
+			this.children = children;
+			this.probabilities = probabilities;
+		}
+
+		double expected() {
+			switch (kind) {
+			case 'L':
+				return value;
+			case 'C':
+				double s = 0;
+				for (int i = 0; i < children.size(); i++)
+					s += probabilities.get(i) * children.get(i).expected();
+				return s;
+			default:
+				double v = kind == 'X' ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+				for (ChanceTree c : children)
+					v = kind == 'X' ? Math.max(v, c.expected()) : Math.min(v, c.expected());
+				return v;
+			}
+		}
+	}
+
+	/** *-alpha-beta (Ballard's Star1), with the leaves bounded in [low, high]; leaves[0] counts the leaves seen. */
+	private static double star1(ChanceTree node, double alpha, double beta, double low, double high, int[] leaves) {
+		if (node.kind == 'L') {
+			leaves[0]++;
+			return node.value;
+		}
+		if (node.kind == 'X' || node.kind == 'N') {
+			boolean max = node.kind == 'X';
+			double v = max ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+			for (ChanceTree c : node.children) {
+				v = max ? Math.max(v, star1(c, Math.max(alpha, v), beta, low, high, leaves))
+						: Math.min(v, star1(c, alpha, Math.min(beta, v), low, high, leaves));
+				if (max ? v >= beta : v <= alpha)
+					break;
+			}
+			return v;
+		}
+		double a = 0;
+		for (int i = 0; i < node.children.size(); i++) {
+			double p = node.probabilities.get(i), r = 0;
+			for (int j = i + 1; j < node.children.size(); j++)
+				r += node.probabilities.get(j);
+			double restHigh = r == 0 ? 0 : r * high, restLow = r == 0 ? 0 : r * low;
+			double lo = (alpha - a - restHigh) / p, hi = (beta - a - restLow) / p;
+			a += p * star1(node.children.get(i), Math.max(lo, low), Math.min(hi, high), low, high, leaves);
+			if (a + restHigh <= alpha)
+				return a + restHigh;
+			if (a + restLow >= beta)
+				return a + restLow;
+		}
+		return a;
+	}
+
+	private static ChanceTree chance(Random r, java.util.function.Supplier<ChanceTree> make) {
+		double w1 = r.nextDouble() + 0.1, w2 = r.nextDouble() + 0.1;
+		return new ChanceTree('C', 0, Arrays.asList(make.get(), make.get()), Arrays.asList(w1 / (w1 + w2), w2 / (w1 + w2)));
+	}
+
+	// 5-Adversarial-Search/ex_19
+	@Test
+	public void testCh05Ex19() {
+		Random r = new Random(19);
+		for (int t = 0; t < 20; t++) {
+			List<ChanceTree> maxChildren = new ArrayList<>();
+			for (int i = 0; i < 3; i++)
+				maxChildren.add(chance(r, () -> {
+					List<ChanceTree> minChildren = new ArrayList<>();
+					for (int j = 0; j < 3; j++)
+						minChildren.add(chance(r,
+								() -> new ChanceTree('L', Math.round((r.nextDouble() * 2 - 1) * 100) / 100.0, null, null)));
+					return new ChanceTree('N', 0, minChildren, null);
+				}));
+			ChanceTree tree = new ChanceTree('X', 0, maxChildren, null);
+			int[] full = { 0 }, pruned = { 0 };
+			double exact = star1(tree, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
+					Double.POSITIVE_INFINITY, full);
+			double bounded = star1(tree, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, -1, 1, pruned);
+			Assert.assertEquals(tree.expected(), exact, 1e-12);
+			Assert.assertEquals(exact, bounded, 1e-12);
+			Assert.assertTrue(pruned[0] <= full[0]);
 		}
 	}
 }
