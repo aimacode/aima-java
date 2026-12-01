@@ -24,6 +24,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import aima.core.learning.inductive.DecisionTree;
+import java.util.Collections;
+import java.util.HashMap;
 
 /**
  * Tests for the exercises of chapter 18 (Learning from Examples).
@@ -413,5 +416,332 @@ public class Exercises18Test {
 			Assert.assertTrue(linearlySeparable(rows));
 		}
 		Assert.assertFalse(linearlySeparable(new int[][] { { 0, 0, 0 }, { 0, 1, 1 }, { 1, 0, 1 }, { 1, 1, 0 } }));
+	}
+
+	// ---- parity with the other ports ----
+
+	private static int leaves(DecisionTree tree) {
+		if (tree.getAttributeValues().isEmpty())
+			return 1;
+		int n = 0;
+		for (String v : tree.getAttributeValues())
+			n += leaves(tree.getSubtree(v));
+		return n;
+	}
+
+	private static int depth(DecisionTree tree) {
+		int d = 0;
+		for (String v : tree.getAttributeValues())
+			d = Math.max(d, 1 + depth(tree.getSubtree(v)));
+		return d;
+	}
+
+	/** The fewest leaves of a tree consistent with the rows, trying every attribute that splits them. */
+	private static int minimalLeaves(List<int[]> rows, List<Integer> attrs) {
+		int y = rows.get(0).length - 1;
+		if (rows.stream().mapToInt(r -> r[y]).distinct().count() <= 1)
+			return 1;
+		int best = Integer.MAX_VALUE;
+		for (int a : attrs) {
+			if (rows.stream().mapToInt(r -> r[a]).distinct().count() <= 1)
+				continue;
+			List<Integer> rest = new ArrayList<>(attrs);
+			rest.remove(Integer.valueOf(a));
+			int n = 0;
+			for (int v = 0; v <= 1; v++) {
+				int value = v;
+				List<int[]> part = new ArrayList<>();
+				for (int[] r : rows)
+					if (r[a] == value)
+						part.add(r);
+				if (!part.isEmpty())
+					n += minimalLeaves(part, rest);
+			}
+			best = Math.min(best, n);
+		}
+		return best == Integer.MAX_VALUE ? 1 : best;
+	}
+
+	// 18-Learning-From-Examples/ex_9
+	@Test
+	public void testCh18Ex09() {
+		int[][] rows = { { 0, 1, 0, 0, 1 }, { 1, 1, 0, 0, 1 }, { 1, 1, 1, 0, 0 }, { 1, 1, 0, 1, 0 } };
+		DataSet ds = binaryDataSet(rows);
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		for (Example e : ds)
+			Assert.assertEquals(e.targetValue(), learner.predict(e));
+		// the greedy tree is larger than the smallest consistent one
+		Assert.assertTrue(leaves(learner.getDecisionTree()) > minimalLeaves(Arrays.asList(rows), Arrays.asList(0, 1, 2, 3)));
+	}
+
+	/** Chi-squared deviation of the split on the attribute, against the class proportions of the rows. */
+	private static double deviation(List<int[]> rows, int attr) {
+		int y = rows.get(0).length - 1;
+		double d = 0;
+		for (int v = 0; v <= 1; v++) {
+			int value = v;
+			List<int[]> part = new ArrayList<>();
+			for (int[] r : rows)
+				if (r[attr] == value)
+					part.add(r);
+			for (int c = 0; c <= 1; c++) {
+				int cls = c;
+				double total = rows.stream().filter(r -> r[y] == cls).count();
+				double expected = total * part.size() / rows.size();
+				if (expected > 0) {
+					double observed = part.stream().filter(r -> r[y] == cls).count();
+					d += (observed - expected) * (observed - expected) / expected;
+				}
+			}
+		}
+		return d;
+	}
+
+	/** A tree with chi-squared pruning, as nested lists: [attr, sub0, sub1] or [class]; top down or bottom up. */
+	private static List<Object> chi2Tree(List<int[]> rows, List<Integer> attrs, boolean topDown) {
+		int y = rows.get(0).length - 1;
+		long ones = rows.stream().filter(r -> r[y] == 1).count();
+		List<Object> majority = Arrays.asList(ones * 2 > rows.size() ? 1 : 0);
+		if (ones == 0 || ones == rows.size() || attrs.isEmpty())
+			return majority;
+		int best = attrs.get(0);
+		double bestGain = Double.NEGATIVE_INFINITY;
+		for (int a : attrs) {
+			double g = gain(rows.toArray(new int[0][]), a);
+			if (g > bestGain) {
+				bestGain = g;
+				best = a;
+			}
+		}
+		if (topDown && deviation(rows, best) < 3.841)
+			return majority;
+		List<Integer> rest = new ArrayList<>(attrs);
+		rest.remove(Integer.valueOf(best));
+		List<Object> fork = new ArrayList<>(Arrays.asList(best));
+		boolean allLeaves = true;
+		for (int v = 0; v <= 1; v++) {
+			int value = v;
+			List<int[]> part = new ArrayList<>();
+			for (int[] r : rows)
+				if (r[best] == value)
+					part.add(r);
+			List<Object> sub = part.isEmpty() ? majority : chi2Tree(part, rest, topDown);
+			allLeaves &= sub.size() == 1;
+			fork.add(sub);
+		}
+		if (!topDown && allLeaves && deviation(rows, best) < 3.841)
+			return majority;
+		return fork;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static int classify(List<Object> tree, int[] row) {
+		return tree.size() == 1 ? (Integer) tree.get(0) : classify((List<Object>) tree.get(1 + row[(Integer) tree.get(0)]), row);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static int treeDepth(List<Object> tree) {
+		return tree.size() == 1 ? 0 : 1 + Math.max(treeDepth((List<Object>) tree.get(1)), treeDepth((List<Object>) tree.get(2)));
+	}
+
+	// 18-Learning-From-Examples/ex_11
+	@Test
+	public void testCh18Ex11() {
+		List<int[]> rows = new ArrayList<>();
+		for (int k = 0; k < 10; k++)
+			for (int a = 0; a <= 1; a++)
+				for (int b = 0; b <= 1; b++)
+					rows.add(new int[] { a, b, a ^ b });
+		int[][] array = rows.toArray(new int[0][]);
+		Assert.assertEquals(0.0, gain(array, 0), 1e-12);
+		Assert.assertEquals(0.0, gain(array, 1), 1e-12);
+		// top down, no split is significant; bottom up the XOR is kept
+		Assert.assertEquals(1, chi2Tree(rows, Arrays.asList(0, 1), true).size());
+		List<Object> bottomUp = chi2Tree(rows, Arrays.asList(0, 1), false);
+		Assert.assertEquals(2, treeDepth(bottomUp));
+		for (int[] r : rows)
+			Assert.assertEquals(r[2], classify(bottomUp, r));
+	}
+
+	/** Class weights for an example with missing (null) values: a test on a missing attribute follows every branch. */
+	private static java.util.Map<String, Double> classifyWithMissing(DecisionTree tree, java.util.Map<String, String> example,
+			List<Example> examples) {
+		java.util.Map<String, Double> weights = new java.util.TreeMap<>();
+		if (tree.getAttributeValues().isEmpty() || tree instanceof aima.core.learning.inductive.ConstantDecisonTree) {
+			weights.put(tree.predict(examples.get(0)).toString(), 1.0);
+			return weights;
+		}
+		String attr = tree.getAttributeName(), value = example.get(attr);
+		for (String v : tree.getAttributeValues()) {
+			if (value != null && !value.equals(v))
+				continue;
+			List<Example> reaching = new ArrayList<>();
+			for (Example e : examples)
+				if (e.getAttributeValueAsString(attr).equals(v))
+					reaching.add(e);
+			if (reaching.isEmpty())
+				continue;
+			double share = value != null ? 1 : (double) reaching.size() / examples.size();
+			classifyWithMissing(tree.getSubtree(v), example, reaching).forEach((c, w) -> weights.merge(c, w * share, Double::sum));
+		}
+		return weights;
+	}
+
+	// 18-Learning-From-Examples/ex_12
+	@Test
+	public void testCh18Ex12() throws Exception {
+		DataSet ds = DataSetFactory.getRestaurantDataSet();
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		DecisionTree tree = learner.getDecisionTree();
+		List<String> attrs = ds.getNonTargetAttributes();
+		Random r = new Random(12);
+		for (Example e : ds) {
+			java.util.Map<String, String> full = new HashMap<>();
+			for (String a : attrs)
+				full.put(a, e.getAttributeValueAsString(a));
+			java.util.Map<String, Double> w = classifyWithMissing(tree, full, ds.examples);
+			Assert.assertEquals(Collections.singletonMap(learner.predict(e), 1.0), w);
+			// three values deleted: the weights still sum to one
+			List<String> shuffled = new ArrayList<>(attrs);
+			Collections.shuffle(shuffled, r);
+			for (String a : shuffled.subList(0, 3))
+				full.put(a, null);
+			Assert.assertEquals(1.0, classifyWithMissing(tree, full, ds.examples).values().stream().mapToDouble(x -> x).sum(),
+					1e-12);
+		}
+	}
+
+	private static double information(List<Example> exs, String attr) {
+		java.util.Map<String, Integer> counts = new HashMap<>();
+		for (Example e : exs)
+			counts.merge(e.getAttributeValueAsString(attr), 1, Integer::sum);
+		double h = 0;
+		for (int c : counts.values()) {
+			double p = (double) c / exs.size();
+			h -= p * Math.log(p) / Math.log(2);
+		}
+		return h;
+	}
+
+	private static double gain(List<Example> exs, String attr, String target) {
+		java.util.Map<String, List<Example>> split = new HashMap<>();
+		for (Example e : exs)
+			split.computeIfAbsent(e.getAttributeValueAsString(attr), k -> new ArrayList<>()).add(e);
+		double remainder = 0;
+		for (List<Example> part : split.values())
+			remainder += (double) part.size() / exs.size() * information(part, target);
+		return information(exs, target) - remainder;
+	}
+
+	// 18-Learning-From-Examples/ex_13
+	@Test
+	public void testCh18Ex13() throws Exception {
+		DataSet restaurant = DataSetFactory.getRestaurantDataSet();
+		// a data set with a unique ID as an extra attribute
+		DataSetSpecification spec = new DataSetSpecification();
+		String[] ids = new String[restaurant.size()];
+		for (int i = 0; i < ids.length; i++)
+			ids[i] = "id" + i;
+		spec.defineStringAttribute("ID", ids);
+		for (String a : restaurant.specification.getAttributeNames())
+			spec.defineStringAttribute(a, restaurant.getPossibleAttributeValues(a).toArray(new String[0]));
+		spec.setTarget(restaurant.getTargetAttributeName());
+		DataSet ds = new DataSet(spec);
+		for (int i = 0; i < restaurant.size(); i++) {
+			StringBuilder row = new StringBuilder("id" + i);
+			for (String a : restaurant.specification.getAttributeNames())
+				row.append(',').append(restaurant.getExample(i).getAttributeValueAsString(a));
+			ds.add(DataSetFactory.exampleFromString(row.toString(), spec, ","));
+		}
+		String target = ds.getTargetAttributeName();
+		String byGain = null, byRatio = null;
+		double bestGain = Double.NEGATIVE_INFINITY, bestRatio = Double.NEGATIVE_INFINITY;
+		for (String a : ds.getNonTargetAttributes()) {
+			double g = gain(ds.examples, a, target), intrinsic = information(ds.examples, a);
+			double ratio = intrinsic > 0 ? g / intrinsic : 0;
+			if (g > bestGain) {
+				bestGain = g;
+				byGain = a;
+			}
+			if (ratio > bestRatio) {
+				bestRatio = ratio;
+				byRatio = a;
+			}
+		}
+		Assert.assertEquals("ID", byGain);
+		Assert.assertNotEquals("ID", byRatio);
+		// and so does the decision tree learner of the library, splitting on the ID at the root
+		DecisionTreeLearner learner = new DecisionTreeLearner();
+		learner.train(ds);
+		Assert.assertEquals("ID", learner.getDecisionTree().getAttributeName());
+	}
+
+	// 18-Learning-From-Examples/ex_21
+	@Test
+	public void testCh18Ex21() {
+		java.util.function.DoubleBinaryOperator[] shapes = { (x1, x2) -> Math.pow(x1 - 1, 2) + Math.pow(x2 + 0.5, 2) - 0.64,
+				(x1, x2) -> 2 * Math.pow(x1 - 0.5, 2) + 0.5 * Math.pow(x2 - 1, 2) - 1 };
+		for (int k = 0; k < 2; k++) {
+			List<double[]> xs = new ArrayList<>();
+			List<Integer> ys = new ArrayList<>();
+			for (int i = -10; i <= 10; i++)
+				for (int j = -10; j <= 10; j++) {
+					double x1 = i / 10.0 * 2 + 0.5, x2 = j / 10.0 * 2 + 0.25, f = shapes[k].applyAsDouble(x1, x2);
+					if (Math.abs(f) < 0.1)
+						continue;
+					xs.add(k == 0 ? new double[] { x1, x2, x1 * x1, x2 * x2, 1 } : new double[] { x1, x2, x1 * x1, x2 * x2, x1 * x2, 1 });
+					ys.add(f < 0 ? 1 : 0);
+				}
+			// the perceptron rule with a hard threshold, the last input being the bias
+			double[] w = new double[xs.get(0).length];
+			boolean perfect = false;
+			for (int epoch = 0; epoch < 2000 && !perfect; epoch++) {
+				perfect = true;
+				for (int n = 0; n < xs.size(); n++) {
+					double in = 0;
+					for (int i = 0; i < w.length; i++)
+						in += w[i] * xs.get(n)[i];
+					int out = in >= 0 ? 1 : 0;
+					if (out != ys.get(n)) {
+						perfect = false;
+						for (int i = 0; i < w.length; i++)
+							w[i] += 0.1 * (ys.get(n) - out) * xs.get(n)[i];
+					}
+				}
+			}
+			Assert.assertTrue(perfect);
+		}
+	}
+
+	// 18-Learning-From-Examples/ex_29
+	@Test
+	public void testCh18Ex29() {
+		Random r = new Random(1829);
+		aima.core.learning.neural.PureLinearActivationFunction linear = new aima.core.learning.neural.PureLinearActivationFunction();
+		double[][] w1 = new double[4][4], w2 = new double[2][5];
+		for (double[] row : w1)
+			for (int i = 0; i < row.length; i++)
+				row[i] = r.nextDouble() - 0.5;
+		for (double[] row : w2)
+			for (int i = 0; i < row.length; i++)
+				row[i] = r.nextDouble() - 0.5;
+		// y = W2 (W1 x + b1) + b2: the weights W2 W1 and the bias W2 b1 + b2 (the bias is the last input)
+		double[][] composed = new double[2][4];
+		for (int o = 0; o < 2; o++) {
+			for (int k = 0; k < 3; k++)
+				for (int j = 0; j < 4; j++)
+					composed[o][k] += w2[o][j] * w1[j][k];
+			composed[o][3] = w2[o][4];
+			for (int j = 0; j < 4; j++)
+				composed[o][3] += w2[o][j] * w1[j][3];
+		}
+		DenseNetwork deep = new DenseNetwork(Arrays.asList(layer(w1, linear), layer(w2, linear)));
+		DenseNetwork single = new DenseNetwork(Arrays.asList(layer(composed, linear)));
+		for (int t = 0; t < 5; t++) {
+			double[] x = { r.nextDouble() * 4 - 2, r.nextDouble() * 4 - 2, r.nextDouble() * 4 - 2 };
+			Assert.assertArrayEquals(single.forward(x), deep.forward(x), 1e-12);
+		}
 	}
 }
