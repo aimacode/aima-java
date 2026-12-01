@@ -300,7 +300,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md): every change comes with its tests, the t
 
 ## Authors
 
-In order of the lines they wrote in the current files: Ciaran O'Reilly, Ruediger Lunde, Donato Meoli, Samagra Sharma, Jan Phillip Kretzschmar; see also [all the contributors](https://github.com/aimacode/aima-java/graphs/contributors).
+In order of the lines they wrote in the current files: [Ciaran O'Reilly](https://github.com/ctjoreilly), [Ruediger Lunde](https://github.com/RuedigerLunde), [Donato Meoli](https://github.com/dmeoli), [Samagra Sharma](https://github.com/samagra14), [Jan Phillip Kretzschmar](https://github.com/janphkre); see also [all the contributors](https://github.com/aimacode/aima-java/graphs/contributors).
 
 ## Other aimacode projects
 
