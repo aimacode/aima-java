@@ -42,4 +42,17 @@ public class GaussianNaiveBayesLearnerTest {
 		Assert.assertEquals("x", nb.predict(new double[] { 100, -100 }));
 		Assert.assertEquals(1.5, nb.getMean("x", 0), 1e-12);
 	}
+	@Test
+	public void testSingleExample() {
+		// the mean of each attribute is the example itself, and its class is
+		// predicted everywhere
+		NumericDataSet ds = new NumericDataSet();
+		ds.add(new double[] { 4, -1 }, "only");
+		GaussianNaiveBayesLearner nb = new GaussianNaiveBayesLearner();
+		nb.train(ds);
+		Assert.assertEquals(4, nb.getMean("only", 0), 0);
+		Assert.assertEquals(-1, nb.getMean("only", 1), 0);
+		Assert.assertEquals("only", nb.predict(new double[] { 4, -1 }));
+		Assert.assertEquals("only", nb.predict(new double[] { 50, 50 }));
+	}
 }
