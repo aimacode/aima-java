@@ -1,5 +1,6 @@
 package aima.test.core.unit.agent.impl;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -54,5 +55,26 @@ public class EnvironmentSimulatorTest {
 		// both squares dirty: suck, move, suck
 		Assert.assertEquals(19.0, EnvironmentSimulator.testAgent(EnvironmentSimulatorTest::environment,
 				ReflexVacuumAgent::new, 1, 3), 1e-9);
+	}
+	@Test
+	public void testEnvironmentWithoutAgentsIsDone() {
+		VacuumEnvironment env = new VacuumEnvironment(LocationState.Dirty, LocationState.Dirty);
+		Assert.assertTrue(env.isDone());
+		env.step();
+		Assert.assertEquals(LocationState.Dirty, env.getCurrentState().getLocationState(VacuumEnvironment.LOCATION_A));
+		// and no agents to compare give no scores
+		Assert.assertTrue(EnvironmentSimulator.compareAgents(EnvironmentSimulatorTest::environment,
+				new ArrayList<>(), 3, 10).isEmpty());
+	}
+
+	@Test
+	public void testAnAgentThatIsNotAliveEndsTheRun() {
+		// the environment is done at once, so the agent scores nothing in
+		// the dirty squares
+		Assert.assertEquals(0.0, EnvironmentSimulator.testAgent(EnvironmentSimulatorTest::environment, () -> {
+			ReflexVacuumAgent agent = new ReflexVacuumAgent();
+			agent.setAlive(false);
+			return agent;
+		}, 2, 10), 0.0);
 	}
 }

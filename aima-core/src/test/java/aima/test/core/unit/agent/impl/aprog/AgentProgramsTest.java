@@ -161,4 +161,14 @@ public class AgentProgramsTest {
 		for (int i = 0; i < 10; i++)
 			Assert.assertEquals(Optional.of(NO_OP), program.apply(percept("A", "Clean")));
 	}
+	@Test(expected = IllegalArgumentException.class)
+	public void testRandomAgentProgramWithoutActions() {
+		new RandomAgentProgram<DynamicPercept, Action>(Collections.emptyList(), new Random(1));
+	}
+
+	@Test
+	public void testAgentWithoutAProgramDoesNothing() {
+		Assert.assertEquals(Optional.empty(), new aima.core.agent.impl.SimpleAgent<DynamicPercept, Action>()
+				.act(percept("A", "Dirty")));
+	}
 }
