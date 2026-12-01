@@ -86,4 +86,18 @@ public class TableDrivenVacuumAgentTest {
 				"Action[name=Suck], Action[name=Right], Action[name=Suck]",
 				actionTracker.getActions());
 	}
+
+	// edge cases
+
+	@Test
+	public void testDirtyDirtyFromB() {
+		VacuumEnvironment tve = new VacuumEnvironment(
+				VacuumEnvironment.LocationState.Dirty,
+				VacuumEnvironment.LocationState.Dirty);
+		tve.addAgent(agent, VacuumEnvironment.LOCATION_B);
+		tve.addEnvironmentListener(actionTracker);
+		tve.stepUntilDone();
+		Assert.assertEquals(VacuumEnvironment.LocationState.Clean, tve.getLocationState(VacuumEnvironment.LOCATION_A));
+		Assert.assertEquals(VacuumEnvironment.LocationState.Clean, tve.getLocationState(VacuumEnvironment.LOCATION_B));
+	}
 }

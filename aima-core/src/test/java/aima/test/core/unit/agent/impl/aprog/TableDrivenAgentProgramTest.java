@@ -63,4 +63,21 @@ public class TableDrivenAgentProgramTest {
 	private static List<DynamicPercept> createPerceptSequence(DynamicPercept... percepts) {
 		return Arrays.asList(percepts);
 	}
+
+	// edge cases
+
+	@Test
+	public void testEmptyTableGivesNoAction() {
+		SimpleAgent<DynamicPercept, Action> empty = new MockAgent<>(
+				new TableDrivenAgentProgram<>(new HashMap<List<DynamicPercept>, Action>()));
+		Assert.assertEquals(Optional.empty(), empty.act(new DynamicPercept("key1", "value1")));
+	}
+
+	@Test
+	public void testSequenceLongerThanTheTable() {
+		Assert.assertEquals(Optional.of(ACTION_1), agent.act(new DynamicPercept("key1", "value1")));
+		Assert.assertEquals(Optional.of(ACTION_2), agent.act(new DynamicPercept("key1", "value2")));
+		Assert.assertEquals(Optional.of(ACTION_3), agent.act(new DynamicPercept("key1", "value3")));
+		Assert.assertEquals(Optional.empty(), agent.act(new DynamicPercept("key1", "value4")));
+	}
 }
