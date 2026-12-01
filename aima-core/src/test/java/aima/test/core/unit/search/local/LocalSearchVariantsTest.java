@@ -135,4 +135,33 @@ public class LocalSearchVariantsTest {
 						.value(first.getLastState()));
 		}
 	}
+
+	// edge cases
+
+	@Test
+	public void testHillClimbingFromThePeak() {
+		Assert.assertEquals(at(1, 3), climb(at(1, 3), THREE_ROWS));
+	}
+
+	@Test
+	public void testSingleCellGrid() {
+		double[][] one = { { 7 } };
+		Assert.assertEquals(at(0, 0), climb(at(0, 0), one));
+		PeakFindingProblem problem = new PeakFindingProblem(at(0, 0), one);
+		LocalBeamSearch<XYLocation, GridDirection> beam = new LocalBeamSearch<>(problem::value, 3);
+		beam.findState(problem);
+		Assert.assertEquals(at(0, 0), beam.getLastState());
+	}
+
+	@Test
+	public void testPlateauStopsHillClimbing() {
+		// all values equal: no neighbour is better, so the search stays put
+		double[][] flat = { { 1, 1 }, { 1, 1 } };
+		Assert.assertEquals(at(0, 1), climb(at(0, 1), flat));
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testEmptyGridIsRejected() {
+		new PeakFindingProblem(at(0, 0), new double[0][0]);
+	}
 }
