@@ -10,10 +10,12 @@ import java.util.Set;
 
 import org.junit.Test;
 
+import aima.core.agent.impl.DynamicAction;
 import aima.core.probability.mdp.POMDP;
 import aima.core.probability.mdp.search.DynamicDecisionNetwork;
 import aima.test.core.unit.probability.POMDP.Action;
 import aima.test.core.unit.probability.POMDP.State;
+import aima.test.core.unit.probability.POMDPValueIterationTest.DeterministicPOMDP;
 
 /**
  * @author Donato Meoli
@@ -134,5 +136,22 @@ public class DynamicDecisionNetworkTest {
 		// after STAY from ONE, perceiving ONE makes ONE more likely:
 		// 0.9 * 0.9 / (0.9 * 0.9 + 0.1 * 0.1)
 		assertEquals(0.81 / 0.82, ddn.updateBelief(inOne, Action.STAY, State.ONE).get(State.ONE), DELTA);
+	}
+	@Test
+	public void testLookaheadWithASingleActionOrASingleState() {
+		// a single action is always chosen, whatever the belief and the depth
+		DynamicDecisionNetwork<Integer, DynamicAction> one = new DynamicDecisionNetwork<>(
+				new DeterministicPOMDP(2, 0.5, "Stay"));
+		for (int depth = 1; depth <= 3; depth++)
+			assertEquals("Stay", one.lookahead(Map.of(0, 0.3, 1, 0.7), depth).getName());
+		// with a single state the belief is certain, and the utility of d
+		// steps is R (1 + gamma + ... + gamma^(d-1)) with R = 1
+		DynamicDecisionNetwork<Integer, DynamicAction> single = new DynamicDecisionNetwork<>(
+				new DeterministicPOMDP(1, 0.5, "Stay", "Move"));
+		Map<Integer, Double> certain = Map.of(0, 1.0);
+		assertEquals(1.75, single.utility(certain, 3), DELTA);
+		assertEquals(certain, single.updateBelief(certain, new DynamicAction("Move"), 0));
+		// both actions lead back to the state: the tie goes to the first
+		assertEquals("Stay", single.lookahead(certain, 2).getName());
 	}
 }
