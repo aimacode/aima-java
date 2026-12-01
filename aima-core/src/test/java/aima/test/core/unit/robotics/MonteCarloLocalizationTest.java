@@ -130,4 +130,18 @@ public class MonteCarloLocalizationTest {
 		Assert.assertTrue(lost.stream().anyMatch(p -> p.x < 9));
 		Assert.assertNull(mcl.localize(null, new Step(), new Range[0]));
 	}
+	@Test
+	public void testASingleSample() {
+		// a cloud of one sample follows the robot as long as the readings
+		// agree with it
+		MonteCarloLocalization<Position, Direction, Step, Range> mcl = new MonteCarloLocalization<>(new Corridor(),
+				new JavaRandomizer(new Random(1)));
+		Set<Position> samples = mcl.generateCloud(1);
+		Assert.assertEquals(1, samples.size());
+		int x = samples.iterator().next().x;
+		int next = Math.min(x + 1, LENGTH - 1);
+		samples = mcl.localize(samples, new Step(), new Range[] { new Range(LENGTH - 1 - next) });
+		Assert.assertEquals(1, samples.size());
+		Assert.assertEquals(next, samples.iterator().next().x);
+	}
 }
