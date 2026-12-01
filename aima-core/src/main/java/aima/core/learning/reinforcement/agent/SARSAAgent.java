@@ -16,7 +16,7 @@ import aima.core.util.datastructure.Pair;
  * <br>
  * SARSA (State-Action-Reward-State-Action), the on-policy version of
  * Q-learning: the update uses the Q-value of the action a' that the agent
- * actually takes in the next state, chosen with the same exploration function
+ * takes in the next state, chosen with the same exploration function
  * f as Q-learning,<br>
  * Q[s,a] &larr; Q[s,a] + &alpha;(N<sub>sa</sub>[s,a])(r + &gamma; Q[s',a'] -
  * Q[s,a]),<br>

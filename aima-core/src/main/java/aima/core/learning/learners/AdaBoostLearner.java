@@ -40,8 +40,8 @@ public class AdaBoostLearner implements Learner {
 	 * ADABOOST of Figure 19.25, where the k-th learner of the list, trained on
 	 * the weighted examples, gives the k-th hypothesis. The loop always goes on
 	 * to the K-th hypothesis: an error of 0 is raised to a small epsilon, so
-	 * that a perfect hypothesis gets a large but finite weight. We remark that
-	 * the loop does not stop at an error above 1/2, as the figure does, since
+	 * that a perfect hypothesis gets a large but finite weight. It
+	 * does not stop at an error above 1/2, as the figure does, since
 	 * the learners of the list are fixed in advance (e.g., the stumps of the
 	 * restaurant data) rather than chosen by L for the current weights: such a
 	 * hypothesis gets a negative weight, i.e., its vote is reversed, and the
