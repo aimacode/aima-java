@@ -1,6 +1,7 @@
 package aima.core.logic.planning.hierarchicalsearch;
 
 import aima.core.logic.planning.ActionSchema;
+import aima.core.logic.planning.Linearize;
 import aima.core.logic.planning.PlanningProblem;
 import aima.core.logic.planning.State;
 
@@ -120,6 +121,10 @@ public class AngelicSearchAlgorithm {
                 // prefix,suffix ← the action subsequences before and after hla in plan
                 List<ActionSchema> prefix = new ArrayList<>(plan.subList(0, i));
                 List<ActionSchema> suffix = new ArrayList<>(plan.subList(i + 1, plan.size()));
+                // outcome ← RESULT(problem.INITIAL-STATE, prefix), a failure
+                // (and the plan is dropped) when the prefix cannot be executed
+                if (!Linearize.isExecutable(initial, prefix))
+                    continue;
                 State outcome = initial.result(prefix);
                 // for each sequence in REFINEMENTS(hla, outcome, hierarchy) do
                 for (List<ActionSchema> sequence : hierarchicalSearch.refinements(hla, outcome)) {

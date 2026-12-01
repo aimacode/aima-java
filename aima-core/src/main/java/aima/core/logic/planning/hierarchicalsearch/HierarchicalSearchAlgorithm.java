@@ -1,6 +1,7 @@
 package aima.core.logic.planning.hierarchicalsearch;
 
 import aima.core.logic.planning.ActionSchema;
+import aima.core.logic.planning.Linearize;
 import aima.core.logic.planning.PlanningProblemFactory;
 import aima.core.logic.planning.PlanningProblem;
 import aima.core.logic.planning.State;
@@ -86,7 +87,10 @@ public class HierarchicalSearchAlgorithm {
             for (int j = i + 1; j < plan.size(); j++) {
                 suffix.add(plan.get(j));
             }
-            // outcome ← RESULT(problem.INITIAL-STATE, prefix)
+            // outcome ← RESULT(problem.INITIAL-STATE, prefix), a failure (and
+            // the plan is dropped) when the prefix cannot be executed
+            if (!Linearize.isExecutable(problem.getInitialState(), prefix))
+                continue;
             State outcome = problem.getInitialState().result(prefix);
             // if hla is null then /* so plan is primitive and outcome is its result */
             if (hla == null) {
