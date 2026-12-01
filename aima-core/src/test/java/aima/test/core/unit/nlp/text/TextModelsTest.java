@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -156,5 +157,44 @@ public class TextModelsTest {
 	public void testModelsOfAnEmptyText() {
 		assertTrue(new UnigramWordModel(TextUtils.words("")).getValues().isEmpty());
 		assertTrue(new NgramWordModel(2, TextUtils.words("single")).getValues().isEmpty());
+	}
+	@Test
+	public void testSegmentationOfUnknownLetters() {
+		UnigramWordModel P = new UnigramWordModel(Arrays.asList("a", "b"));
+		Pair<List<String>, Double> ab = ViterbiSegmentation.segment("ab", P);
+		assertEquals(Arrays.asList("a", "b"), ab.getFirst());
+		assertEquals(0.25, ab.getSecond(), 1e-12);
+		// no word of the model covers z: the probability is 0, and the
+		// segmentation still covers the whole text
+		Pair<List<String>, Double> zz = ViterbiSegmentation.segment("zz", P);
+		assertEquals(0.0, zz.getSecond(), 0.0);
+		assertEquals("zz", String.join("", zz.getFirst()));
+	}
+
+	@Test
+	public void testUnknownWordsHaveProbabilityZero() {
+		UnigramWordModel P = new UnigramWordModel(Arrays.asList("only"));
+		assertEquals(1.0, P.probability("only"), 0.0);
+		assertEquals(0.0, P.probability("other"), 0.0);
+		assertEquals("only only only", P.samples(3, new Random(0)));
+		NgramWordModel P2 = new NgramWordModel(2, TextUtils.words("the cat sat"));
+		assertEquals(0.0, P2.probability(new NGram("the", "dog")), 0.0);
+		assertNull(P2.getCondProb("dog"));
+		assertEquals(1.0, P2.getCondProb("the").probability("cat"), 0.0);
+	}
+
+	@Test
+	public void testCharModelsOfNoWordsOrOneLetter() {
+		assertTrue(new NgramCharModel(2, new ArrayList<>()).getValues().isEmpty());
+		assertTrue(new NgramCharModel(1, TextUtils.words("")).getValues().isEmpty());
+		// the single bigram of the word a, preceded by a blank
+		NgramCharModel single = new NgramCharModel(2, Arrays.asList("a"));
+		assertEquals(Arrays.asList(new NGram(" ", "a")), single.getValues());
+		assertEquals(1.0, single.probability(new NGram(" ", "a")), 0.0);
+		// a trigram longer than " a" gives nothing
+		assertTrue(new NgramCharModel(3, Arrays.asList("a")).getValues().isEmpty());
+		// a bigram never seen has probability 0
+		assertEquals(0.0, single.probability(new NGram("a", "b")), 0.0);
+		assertEquals(0.0, single.count(new NGram("z", "z")), 0.0);
 	}
 }

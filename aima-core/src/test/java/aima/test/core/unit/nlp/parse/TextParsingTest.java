@@ -3,6 +3,7 @@ package aima.test.core.unit.nlp.parse;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -37,5 +38,18 @@ public class TextParsingTest {
 		assertTrue(parsing.actions(Arrays.asList("the", "man")).contains(Arrays.asList("Art", "man")));
 		// then the categories are combined
 		assertTrue(parsing.actions(Arrays.asList("Art", "N")).contains(Arrays.asList("NP")));
+	}
+	@Test
+	public void testParsingNoWordsOrOne() {
+		TextParsing parsing = new TextParsing(GrammarExamples.E0());
+		// no words cannot be reduced to S, nor can a single word
+		assertFalse(parsing.astarSearchParsing(new ArrayList<>()));
+		assertFalse(parsing.beamSearchParsing(new ArrayList<>()));
+		assertFalse(parsing.astarSearchParsing(Arrays.asList("stinks")));
+		// but a single verb is a verb phrase, and a single name a noun phrase
+		assertTrue(new TextParsing(GrammarExamples.E0(), "VP").astarSearchParsing(Arrays.asList("stinks")));
+		assertTrue(new TextParsing(GrammarExamples.E0(), "NP").beamSearchParsing(Arrays.asList("Mary")));
+		// an unknown word has no category
+		assertTrue(parsing.actions(Arrays.asList("unicorn")).isEmpty());
 	}
 }

@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -54,5 +55,36 @@ public class CYKParseTest {
 		// no category spans both words with a positive probability
 		int s = trivGrammar.vars.indexOf("S");
 		assertEquals(0.0f, table[s][0][1], 0.0f);
+	}
+	@Test
+	public void testNoWords() {
+		// no words, no spans: every category has an empty table
+		float[][][] table = parser.parse(new ArrayList<String>(), trivGrammar);
+		assertEquals(trivGrammar.vars.size(), table.length);
+		for (float[][] byStart : table)
+			assertEquals(0, byStart.length);
+	}
+
+	@Test
+	public void testASingleWord() {
+		// a word of two categories gets the probability of each lexical rule,
+		// and no other category spans it
+		float[][][] table = parser.parse(new ArrayList<String>(Arrays.asList("saw")), trivGrammar);
+		assertEquals(0.2f, table[trivGrammar.vars.indexOf("NOUN")][0][0], 1e-6f);
+		assertEquals(0.3f, table[trivGrammar.vars.indexOf("VERB")][0][0], 1e-6f);
+		assertEquals(0.0f, table[trivGrammar.vars.indexOf("S")][0][0], 0.0f);
+		assertEquals(0.0f, table[trivGrammar.vars.indexOf("ARTICLE")][0][0], 0.0f);
+	}
+
+	@Test
+	public void testAnUnknownWord() {
+		// no lexical rule derives "dog": its column is all 0, and so is every
+		// span that contains it, while the rest of the sentence is parsed
+		List<String> words = new ArrayList<String>(Arrays.asList("the", "dog", "liked", "a", "woman"));
+		float[][][] table = parser.parse(words, trivGrammar);
+		for (float[][] category : table)
+			assertEquals(0.0f, category[1][0], 0.0f);
+		assertEquals(0.0f, table[trivGrammar.vars.indexOf("S")][0][4], 0.0f);
+		assertTrue(table[trivGrammar.vars.indexOf("VP")][2][2] > 0);
 	}
 }

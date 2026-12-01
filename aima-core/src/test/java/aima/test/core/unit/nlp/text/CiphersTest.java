@@ -81,4 +81,14 @@ public class CiphersTest {
 		assertEquals("hello", ShiftDecoder.rot13(ShiftDecoder.rot13("hello")));
 		assertEquals("", ShiftDecoder.shiftEncode("", 3));
 	}
+	@Test
+	public void testPermutationDecoderOnNoLettersOrOne() {
+		PermutationDecoder pd = new PermutationDecoder(TextUtils.canonicalize(FLATLAND));
+		// no letters to map: the empty code is already a solution
+		assertEquals("", pd.decode(""));
+		assertEquals("", pd.decode("!?"));
+		// a single letter is decoded as the most likely one-letter text, the
+		// article a
+		assertEquals("a", pd.decode("q"));
+	}
 }

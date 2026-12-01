@@ -50,4 +50,27 @@ public class TreebankTest {
 	public void testTextAfterTheTree() {
 		Treebank.parseTreebank("(S (NP I)) extra");
 	}
+	@Test
+	public void testTreeOfASingleWord() {
+		Tree t = Treebank.parseTreebank("(NN dog)");
+		assertEquals("NN", t.getRoot());
+		assertEquals(Arrays.asList("dog"), Treebank.treeWords(t));
+		assertTrue(Treebank.treeTraces(t).isEmpty());
+		// a single trace, without the phrase it refers to, is no word
+		assertTrue(Treebank.treeWords(Treebank.parseTreebank("(NP *-1)")).isEmpty());
+		assertTrue(Treebank.treeTraces(Treebank.parseTreebank("(NP *-1)")).isEmpty());
+	}
+
+	@Test
+	public void testTreeWithoutWords() {
+		Tree t = Treebank.parseTreebank("(S)");
+		assertEquals("S", t.getRoot());
+		assertTrue(t.getLeaves().isEmpty());
+		assertTrue(Treebank.treeWords(t).isEmpty());
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testEmptyText() {
+		Treebank.parseTreebank("");
+	}
 }

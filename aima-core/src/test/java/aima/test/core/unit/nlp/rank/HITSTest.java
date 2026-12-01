@@ -3,6 +3,7 @@ package aima.test.core.unit.nlp.rank;
 import static org.junit.Assert.*;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,5 +129,20 @@ public class HITSTest {
 		
 		double aveDelta = hits.getAveDelta(one, two);
 		assertEquals( aveDelta, 0.5, 0 );
+	}
+	@Test(timeout = 10000)
+	public void testHITSOfASinglePageWithoutLinks() {
+		// no page links to it and it links to no page: after the first
+		// iteration its authority and its hub are 0
+		Map<String, Page> pageTable = new LinkedHashMap<String, Page>();
+		Page a = new Page("A");
+		a.setContent("alpha");
+		pageTable.put("A", a);
+		List<Page> result = new HITS(pageTable).hits("alpha");
+		assertEquals(Collections.singletonList(a), result);
+		assertEquals(0, a.authority, 0);
+		assertEquals(0, a.hub, 0);
+		assertEquals(a, hits.getMaxHub(result));
+		assertEquals(a, hits.getMaxAuthority(result));
 	}
 }
