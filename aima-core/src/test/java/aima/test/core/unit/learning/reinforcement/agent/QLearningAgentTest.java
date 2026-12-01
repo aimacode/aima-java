@@ -1,6 +1,7 @@
 package aima.test.core.unit.learning.reinforcement.agent;
 
 import java.util.Map;
+import java.util.Random;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -32,7 +33,9 @@ public class QLearningAgentTest extends ReinforcementLearningAgentTest {
 				cw.getCellAt(1, 1),
 				cw.getCells(),
 				MDPFactory.createTransitionProbabilityFunctionForFigure17_1(cw),
-				new JavaRandomizer());
+				// a fixed seed: the error of the utility of (1,1) below depends on the
+				// trials drawn, and with an unseeded generator it passes 0.2 now and then
+				new JavaRandomizer(new Random(1)));
 
 		qla = new QLearningAgent<>(MDPFactory
 				.createActionsFunctionForFigure17_1(cw), 0.2, 1.0, 5, 2.0);
