@@ -73,6 +73,9 @@ public class CSPlan {
                 fluentPredicates.add(effect.getAtomicSentence().getSymbolicName());
         Predicate<Literal> isFluent = literal -> fluentPredicates.contains(literal.getAtomicSentence().getSymbolicName());
         State initialState = problem.getInitialState();
+        // the shortest plan is the empty one when the goal already holds
+        if (initialState.satisfies(problem.getGoal()))
+            return new ArrayList<>();
         if (!initialState.satisfies(problem.getGoal().stream().filter(isFluent.negate()).collect(Collectors.toList())))
             return null;
         List<ActionSchema> actions = problem.getPropositionalisedActions().stream()
