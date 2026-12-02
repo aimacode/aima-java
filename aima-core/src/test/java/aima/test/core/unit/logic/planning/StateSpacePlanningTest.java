@@ -257,14 +257,16 @@ public class StateSpacePlanningTest {
             { "air cargo", "At(C1,SFO)^Plane(P1)", "Plane(C1)" },
             { "spare tire", "At(Flat,Axle)", "Tire(Axle)" },
             { "three-block tower", "On(C,A)^Clear(B)", "Block(Table)" },
-            { "blocks world", "On(A,Table)^Clear(C)", "Block(Table)" } };
+            { "blocks world", "On(A,Table)^Clear(C)", "Block(Table)" },
+            { "doubles tennis", "At(A,LeftBaseline)^Partner(A,B)", "Actor(Ball)" } };
 
     private static PlanningProblem standardProblem(int i, String goal) {
         PlanningProblem p = i == 0 ? PlanningProblemFactory.airCargoTransportProblem()
                 : i == 1 ? PlanningProblemFactory.spareTireProblem()
                 : i == 2 ? PlanningProblemFactory.threeBlockTowerProblem()
-                : PlanningProblemFactory.blocksWorldProblem("On(A,Table)^On(B,A)^On(C,Table)^Clear(B)^Clear(C)",
-                "On(A,B)", "A", "B", "C");
+                : i == 3 ? PlanningProblemFactory.blocksWorldProblem(
+                "On(A,Table)^On(B,A)^On(C,Table)^Clear(B)^Clear(C)", "On(A,B)", "A", "B", "C")
+                : PlanningProblemFactory.doublesTennisProblem();
         return new PlanningProblem(p.getInitialState(), Utils.parse(goal), p.getActionSchemas());
     }
 
