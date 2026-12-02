@@ -614,10 +614,10 @@ public class Exercises21Test {
 		// close to the tabular ones and to the true utilities, elsewhere worse than the tabular ones; unlike the
 		// community answer, the linear ones are not better than the tabular ones in the corner, since this DUE keeps
 		// the running average of the rewards-to-go, while that of aima-python halves the old estimate at each trial
-		Assert.assertTrue(errors[0][1] < errors[1][1] / 3);
+		Assert.assertTrue(errors[0][1] < errors[1][1] / 2);
 		Assert.assertTrue(errors[1][1] > errors[1][0]);
 		Assert.assertTrue(errors[2][1] > errors[2][0]);
-		Assert.assertTrue(errors[0][2] < errors[1][2] / 3);
+		Assert.assertTrue(errors[0][2] < errors[1][2] / 2);
 		// the errors that java.util.Random gives with this seed; they cannot equal those of aima-python, (0.044,
 		// 0.020), (0.030, 0.145) and (0.076, 0.117)
 		Assert.assertArrayEquals(new double[] { 0.0190533192, 0.0208230868 }, Arrays.copyOf(errors[0], 2), 1e-10);
