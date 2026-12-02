@@ -108,8 +108,10 @@
 				<directory>${project.basedir}/../aima-data/EN-text</directory>
 				<targetPath>aima-data/EN-text</targetPath>
 				<includes>
+					<include>federalist.txt</include>
 					<include>flatland.txt</include>
 					<include>pride.txt</include>
+					<include>sense.txt</include>
 					<include>zola.txt</include>
 				</includes>
 			</testResource>

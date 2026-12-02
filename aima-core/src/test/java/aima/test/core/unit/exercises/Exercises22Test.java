@@ -9,6 +9,7 @@ import aima.core.util.datastructure.Pair;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -71,7 +72,7 @@ public class Exercises22Test {
 
 	// 22-Natural-Language-Processing/ex_2
 	@Test
-	public void testCh22Ex02() {
+	public void testCh22Ex02() throws Exception {
 		List<String> words = TextUtils.words(CORPUS);
 		UnigramWordModel p = new UnigramWordModel(words);
 		Set<String> vocabulary = new HashSet<>(words);
@@ -81,6 +82,19 @@ public class Exercises22Test {
 		for (String w : seg.getFirst())
 			Assert.assertTrue(w, vocabulary.contains(w));
 		Assert.assertTrue(seg.getSecond() > 0);
+		// as in the community answer, with the five novels and essays of EN-text
+		List<String> books = new java.util.ArrayList<>();
+		for (String name : new String[] { "flatland", "pride", "sense", "federalist", "zola" })
+			books.addAll(textWords(name + ".txt"));
+		p = new UnigramWordModel(books);
+		String[][] expected = {
+				{ "thelongestlistofthelongeststuffatthelongestdomainnameatlonglast",
+						"the longest list of the longest stuff at the longest domain name at long last" },
+				{ "itisatruthuniversallyacknowledged", "it is a truth universally acknowledged" },
+				{ "wheninthecourseofhumanevents", "when in the course of human events" },
+				{ "choosespain", "choose spain" } };
+		for (String[] e : expected)
+			Assert.assertEquals(e[1], String.join(" ", ViterbiSegmentation.segment(e[0], p).getFirst()));
 	}
 
 	// ---- parity with the other ports ----
@@ -122,6 +136,39 @@ public class Exercises22Test {
 		};
 		for (double d : new double[] { -0.2, -0.05, 0.05, 0.2 })
 			Assert.assertTrue(sse.applyAsDouble(alpha) < sse.applyAsDouble(alpha + d));
+		// as in the community answer, on Pride and Prejudice: the counts, and the constant alpha of f = alpha / r
+		// fitted on the log-log graph over all ranks and over the ranks 10 to 1000
+		List<Pair<String, Double>> ranked = new UnigramWordModel(textWords("pride.txt")).top(Integer.MAX_VALUE);
+		double[] f = ranked.stream().mapToDouble(Pair::getSecond).toArray();
+		Assert.assertEquals(122826, Arrays.stream(f).sum(), 0);
+		Assert.assertEquals(6325, f.length);
+		Assert.assertEquals(2425, Arrays.stream(f).filter(c -> c == 1).count());
+		Assert.assertArrayEquals(new double[] { 4330, 4162, 3609, 3585, 2228 }, Arrays.copyOf(f, 5), 0);
+		java.util.function.BiFunction<Integer, Integer, Double> constant = (from, to) -> {
+			double mean = 0;
+			for (int r = from; r < to; r++)
+				mean += Math.log(f[r]) + Math.log(r + 1);
+			return Math.exp(mean / (to - from));
+		};
+		Assert.assertEquals(7638, constant.apply(0, f.length), 0.5);
+		double middle = constant.apply(9, 1000);
+		Assert.assertEquals(14864, middle, 0.5);
+		double low = Double.POSITIVE_INFINITY, high = 0, meanLogRank = 0, meanLogCount = 0;
+		for (int r = 9; r < 1000; r++) {
+			double ratio = f[r] / (middle / (r + 1));
+			low = Math.min(low, ratio);
+			high = Math.max(high, ratio);
+			meanLogRank += Math.log(r + 1) / 991;
+			meanLogCount += Math.log(f[r]) / 991;
+		}
+		Assert.assertEquals(0.79, low, 0.005);
+		Assert.assertEquals(1.50, high, 0.005);
+		double covariance = 0, variance = 0;
+		for (int r = 9; r < 1000; r++) {
+			covariance += (Math.log(r + 1) - meanLogRank) * (Math.log(f[r]) - meanLogCount);
+			variance += Math.pow(Math.log(r + 1) - meanLogRank, 2);
+		}
+		Assert.assertEquals(-1.13, covariance / variance, 0.005);
 	}
 
 	/** The log probability of the words under the letter-bigram model, with add-one smoothing over 37 characters. */
@@ -153,6 +200,63 @@ public class Exercises22Test {
 				double s0 = logProbability(models.get(0), held), s1 = logProbability(models.get(1), held);
 				Assert.assertEquals(a, s0 > s1 ? 0 : 1);
 			}
+		// as in the community answer: the correct chunks of 300, 30 and 10 words, for Austen and for Abbott,
+		// with the models of characters n = 1, 2, 3 and of words trained on the first 15000 words and tested on
+		// the last 3000 (an unseen character or word counts 1e-6)
+		List<List<String>> books = Arrays.asList(textWords("pride.txt"), textWords("flatland.txt"));
+		int[][][] expected = { { { 9, 7 }, { 71, 58 }, { 185, 163 } }, { { 10, 10 }, { 89, 82 }, { 232, 204 } },
+				{ { 10, 10 }, { 90, 89 }, { 240, 215 } } };
+		for (int n = 1; n <= 3; n++) {
+			int order = n;
+			List<aima.core.nlp.text.NgramCharModel> chars = new java.util.ArrayList<>();
+			for (List<String> book : books)
+				chars.add(new aima.core.nlp.text.NgramCharModel(n, book.subList(0, 15000)));
+			Assert.assertArrayEquals(expected[n - 1], correctChunks(books, ws -> {
+				double[] scores = new double[2];
+				for (int m = 0; m < 2; m++)
+					for (String w : ws) {
+						String text = " " + w;
+						for (int i = 0; i + order <= text.length(); i++) {
+							aima.core.probability.util.CountingProbDist<String> dist = chars.get(m)
+									.getCondProb(text.substring(i, i + order - 1).split("(?!^)"));
+							if (order == 1)
+								dist = chars.get(m).getCondProb();
+							double count = dist == null ? 0 : dist.count(String.valueOf(text.charAt(i + order - 1)));
+							scores[m] += Math.log(count > 0 ? count / dist.getTotal() : 1e-6);
+						}
+					}
+				return scores;
+			}));
+		}
+		List<UnigramWordModel> unigrams = Arrays.asList(new UnigramWordModel(books.get(0).subList(0, 15000)),
+				new UnigramWordModel(books.get(1).subList(0, 15000)));
+		Assert.assertArrayEquals(new int[][] { { 10, 10 }, { 95, 77 }, { 267, 197 } }, correctChunks(books, ws -> {
+			double[] scores = new double[2];
+			for (int m = 0; m < 2; m++)
+				for (String w : ws) {
+					double count = unigrams.get(m).count(w);
+					scores[m] += Math.log(count > 0 ? count / unigrams.get(m).getTotal() : 1e-6);
+				}
+			return scores;
+		}));
+	}
+
+	/**
+	 * For chunks of 300, 30 and 10 words of the last 3000 words of each book, the number attributed to it
+	 * by the scores of the two models (the first one on a tie).
+	 */
+	private static int[][] correctChunks(List<List<String>> books, java.util.function.Function<List<String>, double[]> score) {
+		int[] sizes = { 300, 30, 10 };
+		int[][] correct = new int[3][2];
+		for (int k = 0; k < 3; k++)
+			for (int a = 0; a < 2; a++) {
+				List<String> book = books.get(a), held = book.subList(book.size() - 3000, book.size());
+				for (int i = 0; i < 3000; i += sizes[k]) {
+					double[] s = score.apply(held.subList(i, i + sizes[k]));
+					correct[k][a] += (s[1] > s[0] ? 1 : 0) == a ? 1 : 0;
+				}
+			}
+		return correct;
 	}
 
 	// 22-Natural-Language-Processing/ex_5
@@ -192,5 +296,44 @@ public class Exercises22Test {
 		aima.core.learning.learners.MajorityLearner majority = new aima.core.learning.learners.MajorityLearner();
 		majority.train(train);
 		Assert.assertTrue(naive.test(test)[1] < majority.test(test)[1]);
+		// as in the community answer: 30 spam and 20 ham messages of 3 words of their class and 1 of the
+		// other, every other one for training; naive Bayes with add-one smoothing classifies the test
+		// messages right (here at least 24 of the 25, as the messages come from java.util.Random) and the
+		// majority class gets 0.6
+		String[] spamWords = { "free", "money", "win", "offer", "click", "cash" },
+				hamWords = { "meeting", "report", "lunch", "project", "tomorrow", "notes" };
+		aima.core.learning.framework.DataSetSpecification words = new aima.core.learning.framework.DataSetSpecification();
+		List<String> features = new java.util.ArrayList<>(Arrays.asList(spamWords));
+		features.addAll(Arrays.asList(hamWords));
+		for (String w : features)
+			words.defineStringAttribute(w, new String[] { "0", "1" });
+		words.defineStringAttribute("label", new String[] { "spam", "ham" });
+		words.setTarget("label");
+		aima.core.learning.framework.DataSet training = new aima.core.learning.framework.DataSet(words),
+				testing = new aima.core.learning.framework.DataSet(words);
+		Random random = new Random(5);
+		for (int k = 0; k < 50; k++) {
+			boolean isSpam = k < 30;
+			List<String> own = new java.util.ArrayList<>(Arrays.asList(isSpam ? spamWords : hamWords)),
+					other = new java.util.ArrayList<>(Arrays.asList(isSpam ? hamWords : spamWords));
+			java.util.Collections.shuffle(own, random);
+			java.util.Collections.shuffle(other, random);
+			Set<String> message = new HashSet<>(own.subList(0, 3));
+			message.add(other.get(0));
+			StringBuilder sb = new StringBuilder();
+			for (String w : features)
+				sb.append(message.contains(w) ? "1," : "0,");
+			(k % 2 == 0 ? training : testing).add(aima.core.learning.framework.DataSetFactory
+					.exampleFromString(sb + (isSpam ? "spam" : "ham"), words, ","));
+		}
+		Assert.assertEquals(25, training.size());
+		Assert.assertEquals(25, testing.size());
+		Assert.assertEquals(15, testing.examples.stream().filter(e -> e.targetValue().equals("spam")).count());
+		naive = new aima.core.learning.learners.NaiveBayesLearner(1);
+		naive.train(training);
+		majority = new aima.core.learning.learners.MajorityLearner();
+		majority.train(training);
+		Assert.assertTrue(naive.test(testing)[0] >= 24);
+		Assert.assertEquals(15, majority.test(testing)[0]);
 	}
 }
