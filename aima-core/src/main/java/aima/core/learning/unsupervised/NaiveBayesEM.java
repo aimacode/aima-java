@@ -41,16 +41,34 @@ public class NaiveBayesEM {
 		this.random = random;
 	}
 
+	/**
+	 * Fits the mixture starting from uniform priors and random conditional
+	 * probabilities in [0.25, 0.75).
+	 */
 	public void fit(List<boolean[]> X) {
-		int n = X.size();
 		int d = X.get(0).length;
-		weights = new double[k];
-		Arrays.fill(weights, 1.0 / k);
-		theta = new double[k][d];
+		double[] start = new double[k];
+		Arrays.fill(start, 1.0 / k);
+		double[][] probabilities = new double[k][d];
 		for (int i = 0; i < k; i++) {
 			for (int f = 0; f < d; f++) {
-				theta[i][f] = 0.25 + 0.5 * random.nextDouble();
+				probabilities[i][f] = 0.25 + 0.5 * random.nextDouble();
 			}
+		}
+		fit(X, start, probabilities);
+	}
+
+	/**
+	 * Fits the mixture starting from the given priors of the components and
+	 * conditional probabilities of the attributes (a row per component).
+	 */
+	public void fit(List<boolean[]> X, double[] startWeights, double[][] startProbabilities) {
+		int n = X.size();
+		int d = X.get(0).length;
+		weights = startWeights.clone();
+		theta = new double[k][];
+		for (int i = 0; i < k; i++) {
+			theta[i] = startProbabilities[i].clone();
 		}
 		responsibilities = new double[n][k];
 		double previous = Double.NEGATIVE_INFINITY;
