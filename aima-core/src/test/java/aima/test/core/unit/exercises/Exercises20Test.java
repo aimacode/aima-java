@@ -341,7 +341,8 @@ public class Exercises20Test {
 		Assert.assertTrue(errorRate(boosted, restaurant) < 0.5);
 		Assert.assertTrue(errorRate(boosted, restaurant) <= errorRate(single, restaurant));
 		// as in the community answer: plain naive Bayes with the maximum-likelihood estimates gets 10 of 12
-		// (it misses x4 and x12), and 7 of 12 in leave-one-out
+		// (it misses x4 and x12), and 7 of 12 in leave-one-out, 4 of them ties at probability 0 that go to Yes,
+		// the first class; with K = 5 boosting fits all 12 training examples
 		NaiveBayesLearner counting = new NaiveBayesLearner(0);
 		counting.train(restaurant);
 		List<Integer> missed = new ArrayList<>();
@@ -351,16 +352,38 @@ public class Exercises20Test {
 		Assert.assertEquals(java.util.Arrays.asList(4, 12), missed);
 		Assert.assertEquals(2.0 / 12, errorRate(counting, restaurant), 1e-12);
 		int heldOut = 0;
+		List<Integer> ties = new ArrayList<>();
 		for (int i = 0; i < restaurant.size(); i++) {
 			DataSet rest = restaurant.emptyDataSet();
 			for (int j = 0; j < restaurant.size(); j++)
 				if (j != i)
 					rest.add(restaurant.getExample(j));
+			// some value of the example is never seen with either class among the other 11 examples
+			Example e = restaurant.getExample(i);
+			boolean tie = true;
+			for (String c : restaurant.getPossibleAttributeValues(restaurant.getTargetAttributeName())) {
+				boolean unseen = false;
+				for (String a : restaurant.getNonTargetAttributes())
+					unseen |= rest.examples.stream().noneMatch(o -> o.targetValue().equals(c)
+							&& o.getAttributeValueAsString(a).equals(e.getAttributeValueAsString(a)));
+				tie &= unseen;
+			}
+			if (tie)
+				ties.add(i + 1);
 			NaiveBayesLearner learner = new NaiveBayesLearner(0);
 			learner.train(rest);
 			heldOut += learner.predict(restaurant.getExample(i)).equals(restaurant.getExample(i).targetValue()) ? 1 : 0;
 		}
 		Assert.assertEquals(7, heldOut);
+		Assert.assertEquals(java.util.Arrays.asList(1, 3, 5, 6), ties);
+		Assert.assertEquals("Yes", restaurant.getPossibleAttributeValues(restaurant.getTargetAttributeName()).get(0));
+		List<aima.core.learning.framework.Learner> counted = new ArrayList<>();
+		for (int k = 0; k < 5; k++)
+			counted.add(new aima.core.learning.learners.ReplicatedWeightedLearner(new NaiveBayesLearner(0), r));
+		aima.core.learning.learners.AdaBoostLearner boostedCounting = new aima.core.learning.learners.AdaBoostLearner(
+				counted, restaurant);
+		boostedCounting.train(restaurant);
+		Assert.assertEquals(0, errorRate(boostedCounting, restaurant), 0);
 	}
 
 	// 20-Learning-Probabilistic-Models/ex_3
