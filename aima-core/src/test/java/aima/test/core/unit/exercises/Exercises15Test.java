@@ -811,13 +811,18 @@ public class Exercises15Test {
 	/**
 	 * The mean localisation error of the fixed HMM (uniform prior, random walk)
 	 * minus that of the true model, for a robot that starts in the northwest
-	 * quadrant and moves southeast with the given bias.
+	 * quadrant and moves southeast with the given bias (with the error of the
+	 * Viterbi path instead, when asked).
 	 */
 	private static double excessLocalisationError(double bias, int seeds) {
-		return excessLocalisationError(bias, seeds, 0.2);
+		return excessLocalisationError(bias, seeds, 0.2, false);
 	}
 
 	private static double excessLocalisationError(double bias, int seeds, double epsilon) {
+		return excessLocalisationError(bias, seeds, epsilon, false);
+	}
+
+	private static double excessLocalisationError(double bias, int seeds, double epsilon, boolean byViterbi) {
 		HMM fixed = MazeHMMFactory.create(ROOM, epsilon, MazeHMMFactory.Policy.RANDOM, 0);
 		HMM robot = MazeHMMFactory.create(ROOM, epsilon, MazeHMMFactory.Policy.SOUTHEAST, bias);
 		List<Object> states = robot.getStates();
@@ -838,8 +843,12 @@ public class Exercises15Test {
 		Random random = new Random(7);
 		for (int seed = 0; seed < seeds; seed++) {
 			Pair<List<Object>, List<Object>> run = robot.sample(30, random, northwest);
-			excess += localisationError(fixed, run.getFirst(), run.getSecond())
-					- localisationError(trueModel, run.getFirst(), run.getSecond());
+			if (byViterbi)
+				excess += pathError(viterbi(fixed, run.getSecond()), run.getFirst())
+						- pathError(viterbi(trueModel, run.getSecond()), run.getFirst());
+			else
+				excess += localisationError(fixed, run.getFirst(), run.getSecond())
+						- localisationError(trueModel, run.getFirst(), run.getSecond());
 		}
 		return excess / seeds;
 	}
@@ -858,6 +867,13 @@ public class Exercises15Test {
 			Assert.assertEquals(noisy[k], atNoisy, 0.3);
 			Assert.assertEquals(sharp[k], atSharp, 0.3);
 			Assert.assertTrue(0 < atSharp && atSharp < atNoisy);
+		}
+		// and the excess error of the Viterbi path on the same runs, 0.6876, 0.6836, 0.8987 and 0.0027, 0.0178,
+		// 0.0124 in the answer; here within the spread of 150 runs of the path error, 0.4 and 0.05
+		double[] viterbiNoisy = { 0.6876, 0.6836, 0.8987 }, viterbiSharp = { 0.0027, 0.0178, 0.0124 };
+		for (int k = 0; k < 3; k++) {
+			Assert.assertEquals(viterbiNoisy[k], excessLocalisationError(biases[k], 150, 0.2, true), 0.4);
+			Assert.assertEquals(viterbiSharp[k], excessLocalisationError(biases[k], 150, 0.05, true), 0.05);
 		}
 	}
 
