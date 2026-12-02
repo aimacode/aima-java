@@ -19,6 +19,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -108,27 +109,47 @@ public class Exercises19Test {
 		return result;
 	}
 
-	/** True if the body of the clause, other than the target literal, holds for the bindings. */
-	private static boolean covers(FOLKnowledgeBase kb, Clause c, Map<Variable, Constant> example, String target) {
-		List<Map<Variable, Constant>> extended = new ArrayList<>();
-		extended.add(example);
-		for (Literal l : c.getLiterals()) {
-			if (l.getAtomicSentence().getSymbolicName().equals(target))
-				continue;
-			List<Map<Variable, Constant>> next = new ArrayList<>();
-			for (Map<Variable, Constant> m : extended) {
-				InferenceResult r = kb.ask(kb.subst(new HashMap<Variable, Term>(m), l).toString());
-				if (r.isTrue())
-					for (Proof p : r.getProofs()) {
-						Map<Variable, Constant> h = new HashMap<>(m);
-						for (Map.Entry<Variable, Term> e : p.getAnswerBindings().entrySet())
-							h.put(e.getKey(), new Constant(e.getValue().toString()));
-						next.add(h);
-					}
+	/**
+	 * The least fixpoint of the learned clauses over the ground facts, each fact as the list of its predicate
+	 * and its constants: a clause adds its head for every binding that makes its body true.
+	 */
+	private static Set<List<String>> derived(Set<Clause> clauses, Literal target, Set<List<String>> facts) {
+		Set<List<String>> all = new HashSet<>(facts);
+		for (boolean grown = true; grown;) {
+			grown = false;
+			for (Clause c : clauses) {
+				List<Literal> body = new ArrayList<>(c.getLiterals());
+				body.remove(target);
+				List<Map<String, String>> bindings = new ArrayList<>();
+				bindings.add(new HashMap<>());
+				for (Literal l : body) {
+					List<Map<String, String>> next = new ArrayList<>();
+					for (Map<String, String> theta : bindings)
+						for (List<String> fact : all) {
+							List<Term> args = l.getAtomicSentence().getArgs();
+							if (!fact.get(0).equals(l.getAtomicSentence().getSymbolicName()) || fact.size() != args.size() + 1)
+								continue;
+							Map<String, String> extended = new HashMap<>(theta);
+							boolean ok = true;
+							for (int i = 0; i < args.size() && ok; i++) {
+								String name = args.get(i).toString(), value = fact.get(i + 1);
+								ok = extended.getOrDefault(name, value).equals(value);
+								extended.put(name, value);
+							}
+							if (ok)
+								next.add(extended);
+						}
+					bindings = next;
+				}
+				for (Map<String, String> theta : bindings) {
+					List<String> head = new ArrayList<>(Collections.singletonList(target.getAtomicSentence().getSymbolicName()));
+					for (Term t : target.getAtomicSentence().getArgs())
+						head.add(theta.get(t.toString()));
+					grown |= all.add(head);
+				}
 			}
-			extended = next;
 		}
-		return !extended.isEmpty();
+		return all;
 	}
 
 	// 19-Knowledge-In-Learning/ex_8
@@ -159,10 +180,14 @@ public class Exercises19Test {
 		Set<Clause> clauses = foil.apply(Arrays.asList(pos, neg),
 				new Literal(new Predicate("Ancestor", Arrays.<Term>asList(x, y))));
 		Assert.assertFalse(clauses.isEmpty());
+		Set<List<String>> known = new HashSet<>();
+		for (String[] p : PARENTS)
+			known.add(Arrays.asList("Parent", p[0], p[1]));
+		Set<List<String>> closure = derived(clauses, new Literal(new Predicate("Ancestor", Arrays.<Term>asList(x, y))), known);
 		for (HashMap<Variable, Constant> m : pos)
-			Assert.assertTrue(m.toString(), clauses.stream().anyMatch(c -> covers(kb, c, m, "Ancestor")));
+			Assert.assertTrue(m.toString(), closure.contains(Arrays.asList("Ancestor", m.get(x).getValue(), m.get(y).getValue())));
 		for (HashMap<Variable, Constant> m : neg)
-			Assert.assertFalse(m.toString(), clauses.stream().anyMatch(c -> covers(kb, c, m, "Ancestor")));
+			Assert.assertFalse(m.toString(), closure.contains(Arrays.asList("Ancestor", m.get(x).getValue(), m.get(y).getValue())));
 		// as in the community answer: on the family of the answer, 20 positive and 80 negative pairs,
 		// Parent(x, y) first (gain 27.86); in the second clause four literals tie at 7.00, and after
 		// Parent(x, z) the gain prefers Parent(z, w) (25.36) to Parent(z, y) (20.68)
@@ -177,10 +202,12 @@ public class Exercises19Test {
 			royal.addConstant(c);
 		royal.addPredicate("Parent");
 		royal.addPredicate("Ancestor");
-		FOLKnowledgeBase facts = new FOLKnowledgeBase(royal);
+		// FOIL tells the knowledge base the examples its clauses cover, so it learns on a copy of the facts
+		FOLKnowledgeBase facts = new FOLKnowledgeBase(royal), learning = new FOLKnowledgeBase(royal);
 		Set<List<String>> parents = new HashSet<>(), descendants = new HashSet<>();
 		for (String[] p : family) {
 			facts.tell("Parent(" + p[0] + "," + p[1] + ")");
+			learning.tell("Parent(" + p[0] + "," + p[1] + ")");
 			parents.add(Arrays.asList(p[0], p[1]));
 		}
 		descendants.addAll(parents);
@@ -205,10 +232,30 @@ public class Exercises19Test {
 		Assert.assertEquals(10, names.size());
 		Assert.assertEquals(20, positives.size());
 		Assert.assertEquals(80, negatives.size());
-		Set<Clause> learned = new FOIL(facts).apply(Arrays.asList(new ArrayList<>(positives), new ArrayList<>(negatives)),
-				new Literal(new Predicate("Ancestor", Arrays.<Term>asList(x, y))));
+		Literal target = new Literal(new Predicate("Ancestor", Arrays.<Term>asList(x, y)));
+		Set<Clause> learned = new FOIL(learning).apply(Arrays.asList(new ArrayList<>(positives), new ArrayList<>(negatives)),
+				target);
+		Assert.assertEquals(2, learned.size());
 		Assert.assertTrue(learned.toString(), learned.stream().anyMatch(c -> c.getNumberLiterals() == 2
 				&& c.getLiterals().contains(new Literal(new Predicate("Parent", Arrays.<Term>asList(x, y))))));
+		// the tie of the second clause is broken in the order of NEW-LITERALS: with the new variables named
+		// z, w, u in the order of their first occurrence, the clause is
+		// Ancestor(x, y) <= Ancestor(x, z) and Ancestor(z, w) and Ancestor(u, y)
+		Clause second = learned.stream().filter(c -> c.getNumberLiterals() > 2).findFirst().get();
+		Map<String, String> renaming = new HashMap<>();
+		renaming.put("x", "x");
+		renaming.put("y", "y");
+		List<String> body = new ArrayList<>();
+		for (Literal l : second.getLiterals())
+			if (!l.equals(target)) {
+				List<String> args = new ArrayList<>();
+				for (Term t : l.getAtomicSentence().getArgs()) {
+					renaming.computeIfAbsent(t.toString(), k -> String.valueOf("zwu".charAt(renaming.size() - 2)));
+					args.add(renaming.get(t.toString()));
+				}
+				body.add(l.getAtomicSentence().getSymbolicName() + "(" + String.join(",", args) + ")");
+			}
+		Assert.assertEquals(Arrays.asList("Ancestor(x,z)", "Ancestor(z,w)", "Ancestor(u,y)"), body);
 		FOIL foil2 = new FOIL(facts);
 		Variable z = new Variable("z"), w = new Variable("w");
 		java.util.function.BiFunction<String, List<Term>, Literal> literal = (p, args) -> new Literal(new Predicate(p, args));
