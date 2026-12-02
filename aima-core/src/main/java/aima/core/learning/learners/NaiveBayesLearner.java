@@ -17,8 +17,9 @@ import aima.core.probability.util.CountingProbDist;
  * the most likely class of an example is argmax<sub>c</sub> P(c)
  * &Pi;<sub>i</sub> P(x<sub>i</sub> | c), with the probabilities estimated by
  * counting the training examples in a {@link CountingProbDist}, with add-one
- * smoothing over the possible values of each attribute and of the class
- * (NaiveBayesDiscrete of aima-python).
+ * smoothing over the possible values of each attribute and of the class by
+ * default, or with another pseudocount, 0 for the maximum-likelihood estimates
+ * of the book (NaiveBayesDiscrete of aima-python).
  *
  * @author Donato Meoli
  */
@@ -28,18 +29,40 @@ public class NaiveBayesLearner implements Learner {
 	private List<String> attributes;
 	private CountingProbDist<String> classDist;
 	private Map<String, Map<String, CountingProbDist<String>>> attributeDists;
+	private final double smoothing;
+
+	/** The learner with add-one smoothing. */
+	public NaiveBayesLearner() {
+		this(1);
+	}
+
+	/**
+	 * @param smoothing
+	 *            the pseudocount of every possible value: 1 for add-one
+	 *            smoothing, 0 for the maximum-likelihood estimates.
+	 */
+	public NaiveBayesLearner(double smoothing) {
+		this.smoothing = smoothing;
+	}
+
+	private CountingProbDist<String> counter(List<String> values) {
+		CountingProbDist<String> dist = new CountingProbDist<>(null, smoothing);
+		for (String v : values)
+			dist.smoothFor(v);
+		return dist;
+	}
 
 	@Override
 	public void train(DataSet ds) {
 		String target = ds.getTargetAttributeName();
 		classes = ds.getPossibleAttributeValues(target);
 		attributes = ds.getNonTargetAttributes();
-		classDist = new CountingProbDist<>(classes);
+		classDist = counter(classes);
 		attributeDists = new HashMap<>();
 		for (String c : classes) {
 			Map<String, CountingProbDist<String>> dists = new HashMap<>();
 			for (String a : attributes) {
-				dists.put(a, new CountingProbDist<>(ds.getPossibleAttributeValues(a)));
+				dists.put(a, counter(ds.getPossibleAttributeValues(a)));
 			}
 			attributeDists.put(c, dists);
 		}
