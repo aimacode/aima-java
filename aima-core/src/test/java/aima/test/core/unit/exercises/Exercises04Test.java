@@ -275,6 +275,51 @@ public class Exercises04Test {
 					new HashSet<>(Arrays.asList(1, 2, 3, 4, 5)));
 			Assert.assertTrue(tourLength(d, climbed) >= optimum - 1e-9);
 		}
+		// the three instances of 7 cities of the community answer, drawn by aima-python with seed 3:
+		// hill climbing over 2-opt moves from the tour 0, 1, ..., 6 finds the optimal tour, as in the
+		// community answer, whose lengths are as in the community answer; the genetic algorithm of the
+		// answer is left out, since what it finds depends on the generator
+		double[][][] instances = {
+				{ { 0.23796462709189137, 0.5442292252959519 }, { 0.36995516654807925, 0.6039200385961945 },
+						{ 0.625720304108054, 0.06552885923981311 }, { 0.013167991554874137, 0.83746908209646 },
+						{ 0.25935401432800764, 0.23433096104669637 }, { 0.9956448355104628, 0.47026350752244794 },
+						{ 0.8364614512743888, 0.47635320869933495 } },
+				{ { 0.7953777363901549, 0.7710533444242457 }, { 0.2936375589891831, 0.3999248364301772 },
+						{ 0.7572331227919857, 0.373923000357958 }, { 0.35061715748682687, 0.536956842403011 },
+						{ 0.07617061945251735, 0.2614725429393774 }, { 0.9867893552508322, 0.2487353446641133 },
+						{ 0.806722542500113, 0.005807666171849912 } },
+				{ { 0.05889783655064684, 0.20075055214988602 }, { 0.44029332129081866, 0.5713271788858642 },
+						{ 0.41979170818884726, 0.6723452075327679 }, { 0.9906606717844875, 0.1260285590323753 },
+						{ 0.1624145537526681, 0.4821152789124664 }, { 0.644515434616931, 0.7563054392595282 },
+						{ 0.4996130806972451, 0.8830574894234556 } } };
+		List<String> optima = new ArrayList<>();
+		for (double[][] cities : instances) {
+			double[][] d = new double[7][7];
+			for (int i = 0; i < 7; i++)
+				for (int j = 0; j < 7; j++)
+					d[i][j] = Math.hypot(cities[i][0] - cities[j][0], cities[i][1] - cities[j][1]);
+			Problem<List<Integer>, List<Integer>> twoOpt = new GeneralProblem<>(Arrays.asList(0, 1, 2, 3, 4, 5, 6),
+					t -> {
+						List<List<Integer>> acts = new ArrayList<>();
+						for (int i = 1; i < 7; i++)
+							for (int j = i + 1; j < 7; j++)
+								acts.add(Arrays.asList(i, j));
+						return acts;
+					}, (t, a) -> {
+						List<Integer> next = new ArrayList<>(t);
+						Collections.reverse(next.subList(a.get(0), a.get(1) + 1));
+						return next;
+					}, t -> false);
+			HillClimbingSearch<List<Integer>, List<Integer>> hc = new HillClimbingSearch<>(
+					n -> -tourLength(d, n.getState()));
+			hc.findState(twoOpt);
+			double optimum = bestTour(d, new ArrayList<>(Collections.singletonList(0)),
+					new HashSet<>(Arrays.asList(1, 2, 3, 4, 5, 6)));
+			Assert.assertEquals(new TreeSet<>(twoOpt.getInitialState()), new TreeSet<>(hc.getLastState()));
+			Assert.assertEquals(optimum, tourLength(d, hc.getLastState()), 1e-9);
+			optima.add(String.format(java.util.Locale.ROOT, "%.4f", optimum));
+		}
+		Assert.assertEquals(Arrays.asList("2.7012", "2.6456", "2.7664"), optima);
 	}
 
 	private static boolean vacuumGoal(int s) {
@@ -390,6 +435,9 @@ public class Exercises04Test {
 	public void testCh04Ex06() {
 		List<Object> start = Arrays.asList(0, true, true);
 		Assert.assertFalse(acyclic(start, new ArrayList<>()));
+		// nor does the AND-OR search of the library find one
+		Assert.assertFalse(new AndOrSearch<List<Object>, String>().search(new NondeterministicProblem<>(start,
+				st -> VACUUM_ACTIONS, Exercises04Test::slippery, Exercises04Test::slipperyGoal)).isPresent());
 		// strong cyclic planning: label a state with an action whose outcomes are itself or labeled states
 		List<List<Object>> states = new ArrayList<>();
 		for (int l = 0; l < 2; l++)
@@ -424,6 +472,10 @@ public class Exercises04Test {
 			grown = !labels.isEmpty();
 		}
 		Assert.assertEquals(8, distance.size());
+		// [Suck, L: Right, if State = 5 then L else Suck], as in the community answer
+		Assert.assertEquals("Suck", policy.get(start));
+		Assert.assertEquals("Right", policy.get(Arrays.asList(0, false, true)));
+		Assert.assertEquals("Suck", policy.get(Arrays.asList(1, false, true)));
 		Random r = new Random(6);
 		List<Object> s = start;
 		int steps = 0;
@@ -467,6 +519,17 @@ public class Exercises04Test {
 			if (initial == all)
 				Assert.assertEquals(4, cost);
 		}
+		// as in the community answer: A* expands 10 belief states with h and with h = 0, both breaking the
+		// ties first in first out as aima-python
+		List<Integer> expanded = new ArrayList<>();
+		List<ToDoubleFunction<Node<List<String>, String>>> heuristics = Arrays.asList(h, n -> 0);
+		for (ToDoubleFunction<Node<List<String>, String>> heuristic : heuristics) {
+			Exercises03Test.Counted<List<String>, String> counted = new Exercises03Test.Counted<>(
+					sensorlessVacuum(all));
+			Exercises03Test.bestFirst(counted, n -> n.getPathCost() + heuristic.applyAsDouble(n));
+			expanded.add(counted.expanded);
+		}
+		Assert.assertEquals(Arrays.asList(10, 10), expanded);
 		// as in the community answer: the costs of the physical states, h = 3 and the
 		// cost 4 of the belief state of all of them, and h exact on 95 of the 255
 		// nonempty belief states

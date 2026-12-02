@@ -208,7 +208,7 @@ public class Exercises03Test {
 	}
 
 	/** A priority queue that breaks the ties first in first out, as the PriorityQueue of aima-python. */
-	private static <E> java.util.Queue<E> fifoTies(java.util.Comparator<? super E> order) {
+	static <E> java.util.Queue<E> fifoTies(java.util.Comparator<? super E> order) {
 		java.util.Map<E, Long> stamps = new java.util.IdentityHashMap<>();
 		long[] counter = { 0 };
 		return new java.util.PriorityQueue<E>(11, (a, b) -> {
@@ -228,7 +228,7 @@ public class Exercises03Test {
 	 * The best_first_graph_search of aima-python: graph search keeping one node per state on the
 	 * frontier, the one of lowest f, with the ties broken first in first out.
 	 */
-	private static <S, A> Node<S, A> bestFirst(Problem<S, A> p, ToDoubleFunction<Node<S, A>> f) {
+	static <S, A> Node<S, A> bestFirst(Problem<S, A> p, ToDoubleFunction<Node<S, A>> f) {
 		return new GraphSearchReducedFrontier<S, A>().findNode(p, fifoTies(Comparator.comparingDouble(f))).get();
 	}
 
