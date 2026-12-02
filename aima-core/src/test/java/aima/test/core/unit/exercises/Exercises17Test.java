@@ -80,7 +80,7 @@ public class Exercises17Test {
 		return last;
 	}
 
-	private static void propagation(List<CellWorldAction> actions) {
+	private static Map<Cell<Double>, Double> propagation(List<CellWorldAction> actions) {
 		MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = world4x3(-0.04);
 		Map<Cell<Double>, Double> d = propagate(mdp, actions);
 		double sum = 0;
@@ -98,20 +98,52 @@ public class Exercises17Test {
 		}
 		for (Cell<Double> c : mdp.states())
 			Assert.assertEquals(d.getOrDefault(c, 0.0), counts.getOrDefault(c, 0) / (double) runs, 0.015);
+		return d;
+	}
+
+	/** The distribution keyed by the (column, row) coordinates of the book, from (1, 1). */
+	private static Map<String, Double> byCoordinates(Map<Cell<Double>, Double> d) {
+		Map<String, Double> result = new HashMap<>();
+		d.forEach((c, p) -> result.put(c.getX() + "," + c.getY(), p));
+		return result;
+	}
+
+	private static void assertDistribution(Object[] expected, Map<Cell<Double>, Double> d, double tolerance) {
+		Map<String, Double> got = byCoordinates(d);
+		Assert.assertEquals(expected.length / 2, got.size());
+		for (int i = 0; i < expected.length; i += 2)
+			Assert.assertEquals((String) expected[i], (Double) expected[i + 1], got.get(expected[i]), tolerance);
 	}
 
 	// 17-Making-Complex-Decision/ex_1
 	@Test
 	public void testCh17Ex01() {
-		propagation(Arrays.asList(CellWorldAction.Up, CellWorldAction.Up, CellWorldAction.Right,
-				CellWorldAction.Right, CellWorldAction.Right));
+		Map<Cell<Double>, Double> d = propagation(Arrays.asList(CellWorldAction.Up, CellWorldAction.Up,
+				CellWorldAction.Right, CellWorldAction.Right, CellWorldAction.Right));
+		// as in the community answer, in the (column, row) coordinates of the book
+		assertDistribution(new Object[] { "1,1", 0.02462, "1,2", 0.18054, "1,3", 0.02524, "2,1", 0.02824, "2,3",
+				0.06224, "3,1", 0.02627, "3,2", 0.04443, "3,3", 0.17994, "4,1", 0.08672, "4,2", 0.01400, "4,3", 0.32776 },
+				d, 5e-6);
 	}
 
 	// 17-Making-Complex-Decision/ex_2
 	@Test
 	public void testCh17Ex02() {
-		propagation(Arrays.asList(CellWorldAction.Right, CellWorldAction.Right, CellWorldAction.Right,
-				CellWorldAction.Up, CellWorldAction.Up));
+		Map<Cell<Double>, Double> d = propagation(Arrays.asList(CellWorldAction.Right, CellWorldAction.Right,
+				CellWorldAction.Right, CellWorldAction.Up, CellWorldAction.Up));
+		// as in the community answer
+		assertDistribution(new Object[] { "1,1", 0.00854, "1,2", 0.01076, "1,3", 0.0826, "2,1", 0.06883, "2,3",
+				0.0181, "3,1", 0.01547, "3,2", 0.0672, "3,3", 0.2113, "4,1", 0.01344, "4,2", 0.49856, "4,3", 0.0052 }, d,
+				1e-12);
+	}
+
+	/** The greedy policy of value iteration on the 4x3 world, by the (column, row) coordinates of the book. */
+	private static Map<String, CellWorldAction> policyByCoordinates(double living, double gamma, double epsilon) {
+		MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = world4x3(living);
+		Map<String, CellWorldAction> result = new HashMap<>();
+		greedy(mdp, new ValueIteration<Cell<Double>, CellWorldAction>(gamma).valueIteration(mdp, epsilon))
+				.forEach((c, a) -> result.put(c.getX() + "," + c.getY(), a));
+		return result;
 	}
 
 	/** The greedy action of U in each nonterminal state (first maximum in the order of the actions). */
@@ -193,6 +225,49 @@ public class Exercises17Test {
 			if (states.get(j).getContent() == 1.0 || states.get(j).getContent() == -1.0)
 				Assert.assertEquals(0.0, avg[j], 1e-9);
 		}
+		// as in the community answer: with R = 0.5 and gamma = 0.9 the policy selected, and 1/5 of the
+		// time in each of five squares
+		Map<String, CellWorldAction> expected = new HashMap<>();
+		Object[] arrows = { "1,1", CellWorldAction.Right, "2,1", CellWorldAction.Left, "3,1", CellWorldAction.Left,
+				"4,1", CellWorldAction.Down, "1,2", CellWorldAction.Right, "3,2", CellWorldAction.Left, "1,3",
+				CellWorldAction.Right, "2,3", CellWorldAction.Left, "3,3", CellWorldAction.Left };
+		for (int i = 0; i < arrows.length; i += 2)
+			expected.put((String) arrows[i], (CellWorldAction) arrows[i + 1]);
+		// with a positive reward the utilities are nearly equal, and the answer takes the first best action
+		// in the order Right, Up, Left, Down
+		mdp = world4x3(0.5);
+		u = new ValueIteration<Cell<Double>, CellWorldAction>(0.9).valueIteration(mdp, 0.0001);
+		pi = new HashMap<>();
+		Map<String, CellWorldAction> byCell = new HashMap<>();
+		for (Cell<Double> s : mdp.states())
+			if (!mdp.actions(s).isEmpty()) {
+				CellWorldAction best = null;
+				for (CellWorldAction a : Arrays.asList(CellWorldAction.Right, CellWorldAction.Up, CellWorldAction.Left,
+						CellWorldAction.Down))
+					if (best == null || q(mdp, u, s, a) > q(mdp, u, s, best))
+						best = a;
+				pi.put(s, best);
+				byCell.put(s.getX() + "," + s.getY(), best);
+			}
+		Assert.assertEquals(expected, byCell);
+		states = new ArrayList<>(mdp.states());
+		for (int i = 0; i < n; i++)
+			for (int j = 0; j < n; j++)
+				t[i][j] = mdp.actions(states.get(i)).isEmpty() ? (i == j ? 1 : 0)
+						: mdp.transitionProbability(states.get(j), states.get(i), pi.get(states.get(i)));
+		occ = new double[n];
+		occ[states.indexOf(mdp.getInitialState())] = 1;
+		for (int k = 0; k < 5000; k++) {
+			// the lazy chain has the same stationary vector
+			double[] next = new double[n];
+			for (int i = 0; i < n; i++)
+				for (int j = 0; j < n; j++)
+					next[j] += 0.5 * occ[i] * ((i == j ? 1 : 0) + t[i][j]);
+			occ = next;
+		}
+		List<String> five = Arrays.asList("1,1", "2,1", "1,2", "1,3", "2,3");
+		for (int j = 0; j < n; j++)
+			Assert.assertEquals(five.contains(states.get(j).getX() + "," + states.get(j).getY()) ? 0.2 : 0, occ[j], 1e-9);
 	}
 
 	/** The greedy policy keyed by the coordinates, since cells with other rewards are other cells. */
@@ -224,6 +299,31 @@ public class Exercises17Test {
 			Assert.assertEquals(left, policyFor(r));
 		// and different just above it
 		Assert.assertNotEquals(left, policyFor(hi + 1e-3));
+		// as in the community answer: the policy in (1,1), (2,1), (3,1), (4,1), (3,2) inside each range of R
+		// (thresholds -1.6497, -1.5643, -0.7311, -0.4526, -0.0850, -0.0448, -0.0274, -0.0221), with gamma ~ 1
+		Object[] table = { -1.8, "Right Right Right Up Right", -1.6, "Right Right Right Up Up", -1.1,
+				"Right Right Up Up Up", -0.6, "Up Right Up Up Up", -0.27, "Up Right Up Left Up", -0.065,
+				"Up Left Up Left Up", -0.036, "Up Left Left Left Up", -0.025, "Up Left Left Left Left", -0.012,
+				"Up Left Left Down Left" };
+		for (int i = 0; i < table.length; i += 2) {
+			Map<String, CellWorldAction> pi = policyByCoordinates((Double) table[i], 0.999999, 1e-6);
+			StringBuilder row = new StringBuilder();
+			for (String c : new String[] { "1,1", "2,1", "3,1", "4,1", "3,2" })
+				row.append(row.length() > 0 ? " " : "").append(pi.get(c));
+			Assert.assertEquals(table[i + 1], row.toString());
+			Assert.assertEquals(CellWorldAction.Up, pi.get("1,2"));
+			for (String c : new String[] { "1,3", "2,3", "3,3" })
+				Assert.assertEquals(CellWorldAction.Right, pi.get(c));
+		}
+		MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = world4x3(-0.06);
+		Map<Cell<Double>, Double> u = new ValueIteration<Cell<Double>, CellWorldAction>(0.999999).valueIteration(mdp,
+				1e-6);
+		Cell<Double> c31 = null;
+		for (Cell<Double> c : mdp.states())
+			if (c.getX() == 3 && c.getY() == 1)
+				c31 = c;
+		Assert.assertEquals(0.568, q(mdp, u, c31, CellWorldAction.Up), 5e-4);
+		Assert.assertEquals(0.509, q(mdp, u, c31, CellWorldAction.Left), 5e-4);
 	}
 
 	private static MarkovDecisionProcess<Cell<Double>, CellWorldAction> world3x3(double r) {
@@ -247,29 +347,62 @@ public class Exercises17Test {
 					new ModifiedPolicyEvaluation<>(2000, 0.99)).policyIteration(mdp);
 			assertOptimal(mdp, u, pi, 1e-4);
 		}
+		// as in the community answer: policies (top row first) and utilities
+		Object[][] table = { { -100.0, "> > . v > ^ > > ^", new double[] { -103.16, 8.46, 10, 3.51, 7.11, 8.46, 4.37, 5.79, 6.97 } },
+				{ -3.0, "> > . > > ^ > > ^", new double[] { 4.72, 8.46, 10, 5.56, 7.11, 8.46, 4.59, 5.79, 6.97 } },
+				{ 0.0, "> > . ^ ^ ^ ^ ^ ^", new double[] { 8.21, 8.48, 10, 6.90, 7.23, 8.48, 5.61, 5.98, 7.00 } },
+				{ 3.0, "^ < . ^ < v ^ < <",
+						new double[] { 251.36, 246.45, 10, 246.45, 242.14, 230.64, 241.67, 237.93, 233.38 } } };
+		Map<CellWorldAction, String> arrows = new HashMap<>();
+		arrows.put(CellWorldAction.Up, "^");
+		arrows.put(CellWorldAction.Down, "v");
+		arrows.put(CellWorldAction.Left, "<");
+		arrows.put(CellWorldAction.Right, ">");
+		for (Object[] row : table) {
+			MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = world3x3((Double) row[0]);
+			Map<Cell<Double>, Double> u = new ValueIteration<Cell<Double>, CellWorldAction>(0.99).valueIteration(mdp,
+					1e-8);
+			Map<Cell<Double>, CellWorldAction> pi = greedy(mdp, u);
+			StringBuilder policy = new StringBuilder();
+			double[] utilities = new double[9];
+			int k = 0;
+			for (int y = 3; y >= 1; y--)
+				for (int x = 1; x <= 3; x++)
+					for (Cell<Double> c : mdp.states())
+						if (c.getX() == x && c.getY() == y) {
+							// Up and Left into the corner tie with r = +3; the order of the actions picks Up
+							policy.append(k > 0 ? " " : "").append(pi.containsKey(c) ? arrows.get(pi.get(c)) : ".");
+							utilities[k++] = u.get(c);
+						}
+			Assert.assertEquals(row[1], policy.toString());
+			Assert.assertArrayEquals((double[]) row[2], utilities, 0.005);
+		}
 	}
 
 	private static final DynamicAction UP = new DynamicAction("Up"), DOWN = new DynamicAction("Down"),
 			RIGHT = new DynamicAction("Right");
 
-	/** The 101 x 3 world: state 0 is the start, 1..100 the upper row, 101..200 the lower row, 201 the end. */
+	/**
+	 * The 101 x 3 world: state 0 is the start, 1..101 the upper row (+50, then 100 squares of -1), 102..202
+	 * the lower row (-50, then 100 squares of +1), 203 the end.
+	 */
 	private static MarkovDecisionProcess<Integer, DynamicAction> world101x3() {
 		Set<Integer> states = new LinkedHashSet<>();
-		for (int s = 0; s <= 201; s++)
+		for (int s = 0; s <= 203; s++)
 			states.add(s);
 		return new MDP<>(states, 0,
 				s -> s == 0 ? new LinkedHashSet<>(Arrays.asList(UP, DOWN))
-						: s == 201 ? Collections.emptySet() : Collections.singleton(RIGHT),
+						: s == 203 ? Collections.emptySet() : Collections.singleton(RIGHT),
 				(t, s, a) -> {
-					int next = s == 0 ? (a == UP ? 1 : 101) : (s == 100 || s == 200 ? 201 : s + 1);
+					int next = s == 0 ? (a == UP ? 1 : 102) : (s == 101 || s == 202 ? 203 : s + 1);
 					return t == next ? 1 : 0;
-				}, s -> s == 1 ? 50.0 : s >= 2 && s <= 100 ? -1.0 : s == 101 ? -50.0 : s >= 102 && s <= 200 ? 1.0 : 0.0);
+				}, s -> s == 1 ? 50.0 : s >= 2 && s <= 101 ? -1.0 : s == 102 ? -50.0 : s >= 103 && s <= 202 ? 1.0 : 0.0);
 	}
 
 	private static double rowUtility(double gamma, double first, double rest) {
 		double u = 0, g = gamma;
 		u += g * first;
-		for (int i = 2; i <= 100; i++) {
+		for (int i = 2; i <= 101; i++) {
 			g *= gamma;
 			u += g * rest;
 		}
@@ -283,7 +416,7 @@ public class Exercises17Test {
 		for (double gamma : new double[] { 0.9, 0.99 }) {
 			Map<Integer, Double> u = new ValueIteration<Integer, DynamicAction>(gamma).valueIteration(mdp, 1e-10);
 			Assert.assertEquals(rowUtility(gamma, 50, -1), gamma * u.get(1), 1e-6);
-			Assert.assertEquals(rowUtility(gamma, -50, 1), gamma * u.get(101), 1e-6);
+			Assert.assertEquals(rowUtility(gamma, -50, 1), gamma * u.get(102), 1e-6);
 		}
 		// the discount at which Up and Down are equally good
 		double lo = 0.5, hi = 0.9999;
@@ -297,6 +430,14 @@ public class Exercises17Test {
 		for (double gamma : new double[] { lo - 0.01, hi + 0.001 }) {
 			Map<Integer, Double> u = new ValueIteration<Integer, DynamicAction>(gamma).valueIteration(mdp, 1e-10);
 			Assert.assertEquals(gamma < lo ? UP : DOWN, greedy(mdp, u).get(0));
+		}
+		// as in the community answer
+		Assert.assertEquals(0.98440, lo, 1e-5);
+		double[][] values = { { 0.9, 36.900 }, { 0.98, 7.348 }, { 0.99, -12.635 } };
+		for (double[] row : values) {
+			Map<Integer, Double> u = new ValueIteration<Integer, DynamicAction>(row[0]).valueIteration(mdp, 1e-10);
+			Assert.assertEquals(row[1], row[0] * u.get(1), 1e-3);
+			Assert.assertEquals(-row[1], row[0] * u.get(102), 1e-3);
 		}
 	}
 
@@ -335,6 +476,46 @@ public class Exercises17Test {
 		Assert.assertEquals(greedy(mdp, u), pi);
 		for (int s = 1; s <= 2; s++)
 			Assert.assertEquals(u.get(s), v.get(s), 1e-2);
+		// as in the community answer: the steps of exact policy iteration
+		Assert.assertEquals(Arrays.asList("bb [-10.0, -20.0]", "ba [-10.0, -12.5]"), policyIterationSteps(1, "bb"));
+		Assert.assertEquals(Arrays.asList("aa [-14.68, -15.32]", "bb [-5.26, -10.53]", "ba [-5.26, -7.06]"),
+				policyIterationSteps(0.9, "aa"));
+		// with gamma = 1 the evaluation of (a, a) is singular
+		Assert.assertEquals(0, (1 - 0.2) * (1 - 0.2) - 0.8 * 0.8, 1e-12);
+	}
+
+	/**
+	 * Policy iteration on the MDP of exercise 17.12 with exact evaluation, solving the 2x2 linear system
+	 * of U(1) and U(2); each step is the policy and its utilities, rounded to two decimals.
+	 */
+	private static List<String> policyIterationSteps(double gamma, String policy) {
+		// P(s' | s, a) for s, s' in {1, 2}; the rest of the mass goes to the terminal state 3
+		double[][][] t = { { { 0.2, 0.8 }, { 0.9, 0 } }, { { 0.8, 0.2 }, { 0, 0.9 } } };
+		double[] reward = { -1, -2 };
+		List<String> steps = new ArrayList<>();
+		char[] pi = policy.toCharArray();
+		while (true) {
+			double[][] m = new double[2][2];
+			for (int s = 0; s < 2; s++)
+				for (int s1 = 0; s1 < 2; s1++)
+					m[s][s1] = (s == s1 ? 1 : 0) - gamma * t[s][pi[s] - 'a'][s1];
+			double det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+			double[] u = { (reward[0] * m[1][1] - m[0][1] * reward[1]) / det,
+					(m[0][0] * reward[1] - m[1][0] * reward[0]) / det };
+			steps.add(new String(pi) + " " + Arrays.toString(new double[] { Math.round(u[0] * 100) / 100.0,
+					Math.round(u[1] * 100) / 100.0 }));
+			char[] improved = new char[2];
+			for (int s = 0; s < 2; s++) {
+				double[] q = new double[2];
+				for (int a = 0; a < 2; a++)
+					for (int s1 = 0; s1 < 2; s1++)
+						q[a] += t[s][a][s1] * u[s1];
+				improved[s] = q[1] > q[0] ? 'b' : 'a';
+			}
+			if (Arrays.equals(improved, pi))
+				return steps;
+			pi = improved;
+		}
 	}
 
 	// 17-Making-Complex-Decision/ex_13
@@ -367,6 +548,18 @@ public class Exercises17Test {
 			}
 			Assert.assertEquals(start.toString(), u.get(start), total / runs, 0.05);
 		}
+		// as in the community answer: the utilities of the book (gamma = 1), in its coordinates
+		mdp = world4x3(-0.04);
+		u = new ValueIteration<Cell<Double>, CellWorldAction>(0.999999).valueIteration(mdp, 1e-7);
+		Object[] expected = { "1,1", 0.705, "1,2", 0.762, "1,3", 0.812, "2,1", 0.655, "2,3", 0.868, "3,1", 0.611,
+				"3,2", 0.660, "3,3", 0.918, "4,1", 0.388 };
+		Map<String, Double> byCell = new HashMap<>();
+		for (Cell<Double> c : mdp.states())
+			if (!mdp.actions(c).isEmpty())
+				byCell.put(c.getX() + "," + c.getY(), u.get(c));
+		Assert.assertEquals(9, byCell.size());
+		for (int i = 0; i < expected.length; i += 2)
+			Assert.assertEquals((Double) expected[i + 1], byCell.get(expected[i]), 5e-4);
 	}
 
 	// 17-Making-Complex-Decision/ex_18
@@ -393,6 +586,12 @@ public class Exercises17Test {
 		Assert.assertNull(NormalFormGame.dominantStrategy(coordination));
 		Assert.assertEquals(Arrays.asList(new Pair<>(0, 0), new Pair<>(1, 1)),
 				NormalFormGame.pureNashEquilibria(coordination, coordination));
+		// as in the community answer: in the prisoner's dilemma (rows and columns: testify, refuse)
+		// testify is dominant for both players, and (testify, testify) is the only Nash equilibrium
+		double[][] ali = { { -5, 0 }, { -10, -1 } }, bo = { { -5, -10 }, { 0, -1 } };
+		Assert.assertEquals(Integer.valueOf(0), NormalFormGame.dominantStrategy(ali));
+		Assert.assertEquals(Integer.valueOf(0), NormalFormGame.dominantStrategy(transpose(bo)));
+		Assert.assertEquals(Collections.singletonList(new Pair<>(0, 0)), NormalFormGame.pureNashEquilibria(ali, bo));
 	}
 
 	private static double[][] transpose(double[][] m) {
@@ -433,6 +632,9 @@ public class Exercises17Test {
 				payoff[j][i] = -1;
 			}
 		assertOptimalMixed(payoff, 0);
+		// as in the community answer: 1/9 for rock, paper and scissors, 1/3 for fire and water
+		Assert.assertArrayEquals(new double[] { 1.0 / 9, 1.0 / 9, 1.0 / 9, 1.0 / 3, 1.0 / 3 },
+				NormalFormGame.solveZeroSumGame(payoff).getRowStrategy(), 1e-6);
 	}
 
 	// 17-Making-Complex-Decision/ex_20
@@ -444,6 +646,12 @@ public class Exercises17Test {
 			for (int j = 1; j <= 3; j++)
 				payoff[i - 1][j - 1] = (i + j) % 2 == 0 ? i + j : -(i + j);
 		assertOptimalMixed(payoff, 0);
+		// as in the community answer: value 0, both players play [1/4: one; 1/2: two; 1/4: three]
+		Assert.assertArrayEquals(new double[][] { { 2, -3, 4 }, { -3, 4, -5 }, { 4, -5, 6 } }, payoff);
+		NormalFormGame.ZeroSumSolution solution = NormalFormGame.solveZeroSumGame(payoff);
+		Assert.assertEquals(0, solution.getValue(), 1e-7);
+		Assert.assertArrayEquals(new double[] { 0.25, 0.5, 0.25 }, solution.getRowStrategy(), 1e-6);
+		Assert.assertArrayEquals(new double[] { 0.25, 0.5, 0.25 }, solution.getColStrategy(), 1e-6);
 	}
 
 	// 17-Making-Complex-Decision/ex_22
@@ -466,6 +674,14 @@ public class Exercises17Test {
 		Assert.assertEquals(1, survivors.getSecond().size());
 		Assert.assertEquals(Collections.singletonList(
 				new Pair<>(survivors.getFirst().get(0), survivors.getSecond().get(0))), nash);
+		// as in the community answer: (3, 3) is not Pareto optimal, the outcomes better for both are these
+		Set<List<Double>> better = new java.util.HashSet<>();
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				if (fed[i][j] > 3 && pol[i][j] > 3)
+					better.add(Arrays.asList(fed[i][j], pol[i][j]));
+		Assert.assertEquals(new java.util.HashSet<>(Arrays.asList(Arrays.asList(9.0, 4.0), Arrays.asList(5.0, 5.0),
+				Arrays.asList(6.0, 6.0), Arrays.asList(4.0, 9.0))), better);
 	}
 
 	// ---- parity with the other ports ----
@@ -613,6 +829,15 @@ public class Exercises17Test {
 			for (List<Integer> m : lineMoves(n, start))
 				best = Math.max(best, u.get(m));
 			Assert.assertEquals(u.get(start).intValue(), best);
+			if (n == 4) {
+				// as in the community answer: the final U_A / U_B of the nonterminal states (a, b)
+				int[][] expected = { { 1, 4, 1, -1 }, { 2, 4, 1, 1 }, { 3, 4, 1, 1 }, { 1, 3, -1, -1 }, { 2, 3, 1, -1 },
+						{ 1, 2, -1, -1 }, { 3, 2, 1, -1 } };
+				for (int[] e : expected) {
+					Assert.assertEquals(e[2], (int) u.get(Arrays.asList(e[0], e[1], 1)));
+					Assert.assertEquals(e[3], (int) u.get(Arrays.asList(e[0], e[1], 0)));
+				}
+			}
 		}
 	}
 
@@ -706,6 +931,41 @@ public class Exercises17Test {
 			Assert.assertEquals(1.0, sum, 1e-12);
 			b = got;
 		}
+		// as in the community answer: the observation of one wall, wrong with probability 0.1
+		WallCountPOMDP noisy = new WallCountPOMDP() {
+			@SuppressWarnings("unchecked")
+			@Override
+			public double sensorModel(Object observation, Object state) {
+				boolean oneWall = walls((Cell<Double>) state) == 1;
+				return observation.equals(1) == oneWall ? 0.9 : 0.1;
+			}
+		};
+		ddn = new aima.core.probability.mdp.search.DynamicDecisionNetwork<>(noisy);
+		b0 = new HashMap<>();
+		double total = 0;
+		for (Object s : noisy.states())
+			b0.put(s, noisy.terminal((Cell<Double>) s) ? 0.0 : 1.0 / 9);
+		for (Object s1 : noisy.states()) {
+			double p = 0;
+			for (Object s : noisy.states())
+				p += b0.get(s) * noisy.transitionProbability(s1, s, CellWorldAction.Left);
+			total += p * noisy.sensorModel(1, s1);
+		}
+		Assert.assertEquals(137.0 / 450, total, 1e-12);
+		Map<Object, Double> b1 = ddn.updateBelief(b0, CellWorldAction.Left, 1);
+		Map<Object, Double> b2 = ddn.updateBelief(b1, CellWorldAction.Left, 1);
+		// in the order of the cells sorted by column and row
+		String[] cells = { "1,1", "1,2", "1,3", "2,1", "2,3", "3,1", "3,2", "3,3", "4,1", "4,2", "4,3" };
+		double[] expected1 = { 9.0 / 137, 5.0 / 137, 9.0 / 137, 5.0 / 137, 5.0 / 137, 45.0 / 137, 45.0 / 137,
+				9.0 / 137, 1.0 / 274, 9.0 / 274, 0 };
+		double[] expected2 = { 9.0 / 445, 29.0 / 3115, 9.0 / 445, 37.0 / 623, 41.0 / 3115, 423.0 / 3115,
+				1863.0 / 3115, 243.0 / 3115, 1.0 / 12460, 117.0 / 1780, 0 };
+		for (Object s : noisy.states()) {
+			Cell<Double> c = (Cell<Double>) s;
+			int k = Arrays.asList(cells).indexOf(c.getX() + "," + c.getY());
+			Assert.assertEquals(expected1[k], b1.get(s), 1e-12);
+			Assert.assertEquals(expected2[k], b2.get(s), 1e-12);
+		}
 	}
 
 	/** A two-state POMDP: stay (0) or go (1); the sensor sees state 0 right 90% of the time, state 1 half the time. */
@@ -779,5 +1039,130 @@ public class Exercises17Test {
 				Assert.assertTrue(envelope.applyAsDouble(x) >= (1 - x) * alpha[0] + x * alpha[1] - 1e-9);
 			}
 		}
+	}
+
+	// 17-Making-Complex-Decision/ex_4
+	@Test
+	public void testCh17Ex04() {
+		Map<Character, Integer> reward = new HashMap<>();
+		reward.put('a', 5);
+		reward.put('b', 1);
+		reward.put('c', 3);
+		java.util.function.ToIntFunction<String> uMax = seq -> seq.chars().map(s -> reward.get((char) s)).max()
+				.getAsInt();
+		String first = "abbbbbbbbbb", second = "acccccccccc";
+		// as in the community answer: indifferent, though the tails differ
+		Assert.assertEquals(5, uMax.applyAsInt(first));
+		Assert.assertEquals(5, uMax.applyAsInt(second));
+		Assert.assertEquals(1, uMax.applyAsInt(first.substring(1)));
+		Assert.assertEquals(3, uMax.applyAsInt(second.substring(1)));
+		// on augmented states (s, maximum so far), additive rewards m' - m telescope to the maximum
+		for (String seq : new String[] { first, second, "bcab", "cbb" }) {
+			int m = reward.get(seq.charAt(0)), total = m;
+			for (char s : seq.substring(1).toCharArray()) {
+				int next = Math.max(m, reward.get(s));
+				total += next - m;
+				m = next;
+			}
+			// as in the community answer
+			Assert.assertEquals(uMax.applyAsInt(seq), total);
+		}
+	}
+
+	// 17-Making-Complex-Decision/ex_8
+	@Test
+	public void testCh17Ex08() {
+		MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = world4x3(-0.04);
+		double gamma = 0.9;
+		List<Cell<Double>> states = new ArrayList<>(mdp.states());
+		java.util.function.Function<Map<Cell<Double>, Double>, Map<Cell<Double>, Double>> bellman = u -> {
+			Map<Cell<Double>, Double> next = new HashMap<>();
+			for (Cell<Double> s : states) {
+				double best = mdp.actions(s).isEmpty() ? 0 : Double.NEGATIVE_INFINITY;
+				for (CellWorldAction a : mdp.actions(s))
+					best = Math.max(best, q(mdp, u, s, a));
+				next.put(s, mdp.reward(s) + gamma * best);
+			}
+			return next;
+		};
+		Random r = new Random(8);
+		for (int trial = 0; trial < 100; trial++) {
+			double[] f = new double[4], g = new double[4];
+			double maxF = Double.NEGATIVE_INFINITY, maxG = Double.NEGATIVE_INFINITY, gap = 0;
+			for (int i = 0; i < 4; i++) {
+				f[i] = r.nextDouble() * 10 - 5;
+				g[i] = r.nextDouble() * 10 - 5;
+				maxF = Math.max(maxF, f[i]);
+				maxG = Math.max(maxG, g[i]);
+				gap = Math.max(gap, Math.abs(f[i] - g[i]));
+			}
+			// part (a)
+			Assert.assertTrue(Math.abs(maxF - maxG) <= gap + 1e-12);
+			Map<Cell<Double>, Double> u = new HashMap<>(), v = new HashMap<>();
+			double dist = 0;
+			for (Cell<Double> s : states) {
+				u.put(s, r.nextDouble() * 6 - 3);
+				v.put(s, r.nextDouble() * 6 - 3);
+				dist = Math.max(dist, Math.abs(u.get(s) - v.get(s)));
+			}
+			Map<Cell<Double>, Double> bu = bellman.apply(u), bv = bellman.apply(v);
+			double image = 0;
+			for (Cell<Double> s : states)
+				image = Math.max(image, Math.abs(bu.get(s) - bv.get(s)));
+			// as in the community answer: the Bellman update is a contraction by gamma
+			Assert.assertTrue(image <= gamma * dist + 1e-12);
+		}
+	}
+
+	// 17-Making-Complex-Decision/ex_21
+	@Test
+	public void testCh17Ex21() {
+		java.util.function.DoubleUnaryOperator refuse = x -> -1 / (1 - x), testify = x -> -5 * x / (1 - x);
+		// as in the community answer
+		Assert.assertEquals(-1.25, refuse.applyAsDouble(0.2), 1e-12);
+		Assert.assertEquals(-1.25, testify.applyAsDouble(0.2), 1e-12);
+		Assert.assertEquals(-1.053, refuse.applyAsDouble(0.05), 5e-4);
+		Assert.assertEquals(-0.263, testify.applyAsDouble(0.05), 5e-4);
+		// the same values by summing the discounted streams of payoffs
+		for (double x : new double[] { 0.05, 0.2, 0.5 }) {
+			double r = 0, t = 0;
+			for (int k = 0; k < 2000; k++) {
+				r -= Math.pow(x, k);
+				if (k > 0)
+					t -= 5 * Math.pow(x, k);
+			}
+			Assert.assertEquals(refuse.applyAsDouble(x), r, 1e-9);
+			Assert.assertEquals(testify.applyAsDouble(x), t, 1e-9);
+		}
+		// as in the community answer: the two are equal at X = 0.2, found by bisection
+		double lo = 0.01, hi = 0.9;
+		for (int i = 0; i < 100; i++) {
+			double mid = (lo + hi) / 2;
+			if (refuse.applyAsDouble(mid) - testify.applyAsDouble(mid) < 0)
+				lo = mid;
+			else
+				hi = mid;
+		}
+		Assert.assertEquals(0.2, lo, 1e-9);
+	}
+
+	// 17-Making-Complex-Decision/ex_25
+	@Test
+	public void testCh17Ex25() {
+		Random r = new Random(25);
+		for (int k = 0; k < 200; k++) {
+			double p = r.nextDouble() * 0.78, q = r.nextDouble() * 0.9;
+			double home = 2 * p + 0.22 * (2 * q + 1 * (0.9 - q) + 1 * 0.1);
+			double visitor = 2 * (0.78 - p) + 0.22 * (2 * (0.9 - q) + 1 * q + 1 * 0.1);
+			// as in the community answer
+			Assert.assertEquals(2 * p + 0.22 * (1 + q), home, 1e-12);
+			Assert.assertEquals(1.56 - 2 * p + 0.22 * (1.9 - q), visitor, 1e-12);
+			Assert.assertEquals(2.198, home + visitor, 1e-12);
+			boolean pact = 1 + q > home && 1.9 - q > visitor;
+			Assert.assertEquals(0.039 + 0.39 * q < p && p < 0.39 + 0.39 * q, pact);
+		}
+		// as in the community answer
+		Assert.assertEquals(0.21, 0.039 + 0.39 * 0.45, 0.005);
+		Assert.assertEquals(0.57, 0.39 * 1.45, 0.005);
 	}
 }
