@@ -1,5 +1,7 @@
 package aima.test.core.unit.logic.fol;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -131,5 +133,33 @@ public class SubsumptionEliminationTest {
 		// a shorter clause still subsumes the longer one that contains it
 		clauses.addAll(cnfConv.convertToCNF(parser.parse("(King(John) OR Greedy(John))")).getConjunctionOfClauses());
 		Assert.assertEquals(1, SubsumptionElimination.findSubsumedClauses(clauses).size());
+	}
+
+	@Test
+	public void testAClauseSubsumesAClauseOfTheSameLength() {
+		// P(x) subsumes P(A), which has as many literals (section 9.5.6 of the
+		// 4th edition: there is no sense in adding P(A) when P(x) is known)
+		FOLDomain domain = new FOLDomain();
+		domain.addPredicate("P");
+		domain.addPredicate("Q");
+		domain.addConstant("A");
+		domain.addConstant("B");
+		FOLParser parser = new FOLParser(domain);
+		CNFConverter cnfConv = new CNFConverter(parser);
+		Clause px = cnfConv.convertToCNF(parser.parse("P(x)")).getConjunctionOfClauses().get(0);
+		Clause pa = cnfConv.convertToCNF(parser.parse("P(A)")).getConjunctionOfClauses().get(0);
+		Clause pxqb = cnfConv.convertToCNF(parser.parse("(P(x) OR Q(B))")).getConjunctionOfClauses().get(0);
+		Clause paqy = cnfConv.convertToCNF(parser.parse("(P(A) OR Q(y))")).getConjunctionOfClauses().get(0);
+		Assert.assertTrue(px.subsumes(pa));
+		Assert.assertFalse(pa.subsumes(px));
+		Set<Clause> clauses = new HashSet<Clause>(Arrays.asList(px, pa));
+		Assert.assertEquals(Collections.singleton(pa), SubsumptionElimination.findSubsumedClauses(clauses));
+		// P(A) OR Q(y) and P(x) OR Q(B) do not subsume each other
+		clauses = new HashSet<Clause>(Arrays.asList(pxqb, paqy));
+		Assert.assertTrue(SubsumptionElimination.findSubsumedClauses(clauses).isEmpty());
+		// a clause does not subsume itself nor a variant of itself
+		Clause py = cnfConv.convertToCNF(parser.parse("P(y)")).getConjunctionOfClauses().get(0);
+		Assert.assertFalse(px.subsumes(px));
+		Assert.assertFalse(px.subsumes(py));
 	}
 }

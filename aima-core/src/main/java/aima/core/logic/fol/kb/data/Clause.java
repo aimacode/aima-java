@@ -228,14 +228,26 @@ public class Clause {
 		return Collections.unmodifiableSet(nonTrivialFactors);
 	}
 
+	/**
+	 * A clause &Phi; subsumes &Psi; if a substitution of the variables of
+	 * &Phi; turns it into a subset of &Psi;; e.g., P(x) subsumes P(A) and P(A)
+	 * V Q(B). The two clauses may have the same number of literals, but a
+	 * clause does not subsume itself nor a variant of itself (a clause equal
+	 * up to the names of its variables), so that of two variants neither is
+	 * eliminated in favour of the other.
+	 * 
+	 * @param othC
+	 *            the other clause.
+	 * @return true if this clause subsumes the other one.
+	 */
 	public boolean subsumes(Clause othC) {
 		boolean subsumes = false;
 
 		// Equality is not subsumption
-		if (!(this == othC)) {
-			// Ensure this has less literals total and that
+		if (!this.equals(othC)) {
+			// Ensure this has no more literals and that
 			// it is a subset of the other clauses positive and negative counts
-			if (this.getNumberLiterals() < othC.getNumberLiterals()
+			if (this.getNumberLiterals() <= othC.getNumberLiterals()
 					&& this.getNumberPositiveLiterals() <= othC
 							.getNumberPositiveLiterals()
 					&& this.getNumberNegativeLiterals() <= othC
