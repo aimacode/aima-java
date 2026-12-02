@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 import org.junit.Assert;
@@ -18,16 +19,21 @@ import aima.core.logic.propositional.inference.DPLL;
 import aima.core.logic.propositional.inference.DimacsParser;
 import aima.core.logic.propositional.inference.MapColoringSAT;
 import aima.core.logic.propositional.inference.OptimizedDPLL;
+import aima.core.logic.propositional.inference.OptimizedPLResolution;
+import aima.core.logic.propositional.inference.PLResolution;
 import aima.core.logic.propositional.inference.RestartStrategies;
 import aima.core.logic.propositional.inference.RestartStrategy;
 import aima.core.logic.propositional.inference.SATPlan;
 import aima.core.logic.propositional.inference.SATSolver;
 import aima.core.logic.propositional.inference.TwoWLClauseDatabase;
+import aima.core.logic.propositional.inference.WalkSAT;
+import aima.core.logic.propositional.kb.KnowledgeBase;
 import aima.core.logic.propositional.kb.data.Clause;
 import aima.core.logic.propositional.kb.data.Literal;
 import aima.core.logic.propositional.kb.data.Model;
 import aima.core.logic.propositional.parsing.PLParser;
 import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
+import aima.core.logic.propositional.parsing.ast.Sentence;
 import aima.core.logic.propositional.transformations.ConvertToConjunctionOfClauses;
 import aima.core.util.datastructure.Pair;
 import java.util.function.IntUnaryOperator;
@@ -402,5 +408,45 @@ public class SatSolverTest {
 		Assert.assertNotNull(new DPLL().solve(none));
 		// and without colors a region cannot be colored
 		Assert.assertNull(new DPLL().solve(MapColoringSAT.create(new ArrayList<>(), "T: ")));
+	}
+
+	@Test
+	public void testTheConstantsTrueAndFalseInsideASentence() {
+		// False and A & False are unsatisfiable, the others satisfiable; the
+		// constants are no symbols, so a model never assigns them
+		PLParser parser = new PLParser();
+		String[] unsatisfiable = { "False", "A & False", "~True" };
+		String[] satisfiable = { "True", "A | False", "A | True", "~False", "~A | ~False", "A <=> False" };
+		for (String text : unsatisfiable) {
+			Sentence s = parser.parse(text);
+			Set<Clause> clauses = ConvertToConjunctionOfClauses.apply(s).getClauses();
+			Assert.assertTrue(text, clauses.stream().anyMatch(Clause::isFalse));
+			Assert.assertFalse(text, new DPLL().isSatisfiable(s));
+			Assert.assertFalse(text, new OptimizedDPLL().isSatisfiable(s));
+			Assert.assertFalse(text, new CDCL().isSatisfiable(s));
+			Assert.assertNull(text, new WalkSAT(new Random(0)).walkSAT(clauses, 0.5, 100));
+			KnowledgeBase kb = new KnowledgeBase();
+			kb.tell(s);
+			Assert.assertTrue(text, new PLResolution().isEntailed(kb, PropositionSymbol.FALSE));
+			Assert.assertTrue(text, new OptimizedPLResolution().isEntailed(kb, PropositionSymbol.FALSE));
+		}
+		for (String text : satisfiable) {
+			Sentence s = parser.parse(text);
+			Set<Clause> clauses = ConvertToConjunctionOfClauses.apply(s).getClauses();
+			Assert.assertFalse(text, clauses.stream().anyMatch(Clause::isFalse));
+			Assert.assertTrue(text, new DPLL().isSatisfiable(s));
+			Assert.assertTrue(text, new OptimizedDPLL().isSatisfiable(s));
+			Assert.assertTrue(text, new CDCL().isSatisfiable(s));
+			for (Model model : Arrays.asList(new DPLL().solve(clauses), new CDCL().solve(clauses),
+					new WalkSAT(new Random(0)).walkSAT(clauses, 0.5, 100))) {
+				Assert.assertTrue(text, model.satisfies(clauses));
+				Assert.assertNull(text, model.getValue(PropositionSymbol.TRUE));
+				Assert.assertNull(text, model.getValue(PropositionSymbol.FALSE));
+			}
+			KnowledgeBase kb = new KnowledgeBase();
+			kb.tell(s);
+			Assert.assertFalse(text, new PLResolution().isEntailed(kb, PropositionSymbol.FALSE));
+			Assert.assertFalse(text, new OptimizedPLResolution().isEntailed(kb, PropositionSymbol.FALSE));
+		}
 	}
 }

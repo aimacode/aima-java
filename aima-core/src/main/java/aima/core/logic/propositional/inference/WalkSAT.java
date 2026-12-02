@@ -58,7 +58,14 @@ public class WalkSAT {
 	 */
 	public Model walkSAT(Set<Clause> clauses, double p, int maxFlips) {
 		assertLegalProbability(p);
-		
+		// the empty clause (e.g., from False) is false in every model: no
+		// flip can satisfy it
+		for (Clause c : clauses) {
+			if (c.isFalse()) {
+				return null;
+			}
+		}
+
 		// model <- a random assignment of true/false to the symbols in clauses
 		Model model = randomAssignmentToSymbolsInClauses(clauses);
 		// for i = 1 to max_flips do (Note: maxFlips < 0 means infinity)
@@ -122,7 +129,12 @@ public class WalkSAT {
 		// Collect the symbols in clauses
 		Set<PropositionSymbol> symbols = new LinkedHashSet<PropositionSymbol>();
 		for (Clause c : clauses) {
-			symbols.addAll(c.getSymbols());
+			for (PropositionSymbol symbol : c.getSymbols()) {
+				// True and False are constants, not symbols to assign
+				if (!symbol.isAlwaysTrue() && !symbol.isAlwaysFalse()) {
+					symbols.add(symbol);
+				}
+			}
 		}
 
 		// Make initial set of assignments
