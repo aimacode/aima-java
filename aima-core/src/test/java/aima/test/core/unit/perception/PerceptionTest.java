@@ -323,6 +323,24 @@ public class PerceptionTest {
 	}
 
 	@Test
+	public void testFlowWithNoShiftAllowed() {
+		// the second frame is the first moved down by one row; with no shift
+		// allowed the flow is (0, 0), with the sum of squared differences of
+		// the frames as they are, while a shift of 1 finds the motion
+		double[][] pic1 = { { 0, 0, 0 }, { 0, 9, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };
+		double[][] pic2 = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 9, 0 }, { 0, 0, 0 } };
+		ImageProcessing.FlowEstimate still = ImageProcessing.sumSquaredDifference(pic1, pic2, 0);
+		Assert.assertEquals(0, still.getDx());
+		Assert.assertEquals(0, still.getDy());
+		Assert.assertEquals(162, still.getSsd(), DELTA);
+		ImageProcessing.FlowEstimate moved = ImageProcessing.sumSquaredDifference(pic1, pic2, 1);
+		Assert.assertEquals(0, moved.getSsd(), DELTA);
+		Assert.assertEquals(moved.getDx(), ImageProcessing.sumSquaredDifference(pic1, pic2).getDx());
+		Assert.assertEquals(1, Math.abs(moved.getDx()));
+		Assert.assertEquals(0, moved.getDy());
+	}
+
+	@Test
 	public void testSegmentationEdgeCases() {
 		// a single pixel, and a single level, give a black picture
 		Assert.assertArrayEquals(new double[] { 0 }, Segmentation.genGrayScalePicture(1)[0], DELTA);

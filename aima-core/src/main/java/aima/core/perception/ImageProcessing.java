@@ -282,6 +282,18 @@ public class ImageProcessing {
 	 *         differences.
 	 */
 	public static FlowEstimate sumSquaredDifference(double[][] pic1, double[][] pic2) {
+		return sumSquaredDifference(pic1, pic2, 30);
+	}
+
+	/**
+	 * As {@link #sumSquaredDifference(double[][], double[][])}, with the shifts
+	 * between -maxShift and maxShift in each direction; with maxShift = 0 the
+	 * only shift is no motion.
+	 */
+	public static FlowEstimate sumSquaredDifference(double[][] pic1, double[][] pic2, int maxShift) {
+		if (maxShift < 0) {
+			throw new IllegalArgumentException("The largest shift cannot be negative.");
+		}
 		int rows = pic1.length;
 		int cols = pic1[0].length;
 		if (rows != pic2.length || cols != pic2[0].length) {
@@ -290,8 +302,8 @@ public class ImageProcessing {
 		double ssd = Double.POSITIVE_INFINITY;
 		int bestDx = 0;
 		int bestDy = 0;
-		for (int dx = -30; dx <= 30; dx++) {
-			for (int dy = -30; dy <= 30; dy++) {
+		for (int dx = -maxShift; dx <= maxShift; dx++) {
+			for (int dy = -maxShift; dy <= maxShift; dy++) {
 				double diff = 0;
 				for (int i = 0; i < rows; i++) {
 					for (int j = 0; j < cols; j++) {
