@@ -66,11 +66,13 @@ public class FOIL {
 		HashSet<Clause> clauses = new HashSet<>();
 		while (!examples.get(0).isEmpty()) {
 			Clause clause = newClause(examples, target);
-			// remove positive examples covered by clause from examples
+			// remove positive examples covered by clause from examples, telling them to the knowledge
+			// base, so that the next clauses can use the target predicate (as aima-python does)
 			for (HashMap<Variable, Constant> example : new ArrayList<>(examples.get(0))) {
 				boolean covered = check(clause, example, target);
 				if (covered) {
 					examples.get(0).remove(example);
+					kb.tell(kb.subst(new HashMap<Variable, Term>(example), target).toString());
 				}
 			}
 			// add clause to clauses
@@ -154,11 +156,12 @@ public class FOIL {
 	
 	private Literal chooseLiteral(List<Literal> literals, List<List<HashMap<Variable, Constant>>> examples) {
 		Literal literal = null;
-		double gain = Double.MIN_VALUE;
+		double gain = Double.NEGATIVE_INFINITY;
 		
+		// the first literal of maximum gain, in the order of NEW-LITERALS
 		for(Literal l : literals){
 			double g = gain(l, examples);
-			if (g >= gain) {
+			if (g > gain) {
 				gain = g;
 				literal = l;
 			}
@@ -170,11 +173,14 @@ public class FOIL {
 	 * The information gain of adding the literal to the current clause, whose
 	 * positive and negative bindings are the examples:
 	 * d * (I(C) - I(C')), with d the number of positive bindings still
-	 * covered with the literal and I = -log2(|T+| / |T|).
+	 * covered with the literal and I = -log2(|T+| / |T|); -1 if the literal
+	 * covers no binding.
 	 */
 	public double gain(Literal l, List<List<HashMap<Variable, Constant>>> examples) {
 		double t = examples.get(0).size() + examples.get(1).size();
 		double tplus = examples.get(0).size();
+		if (t == 0)
+			return -1;
 		double icurr = -((Math.log(tplus / t)) / (Math.log(2)));
 		List<List<HashMap<Variable, Constant>>> extendedExamples = new ArrayList<>();
 		extendedExamples.add(0, new ArrayList<>());
@@ -191,7 +197,10 @@ public class FOIL {
 			extendedExamples.get(1).addAll(extendExample(example, l));
 		double tdash = extendedExamples.get(0).size() + extendedExamples.get(1).size();
 		double tdashplus = extendedExamples.get(0).size();
-		double inow = -((Math.log(tdashplus / tdash)) / (Math.log(2)));
+		if (tdash == 0)
+			return -1;
+		// 1e-12 keeps the logarithm finite when no positive binding is left
+		double inow = -((Math.log(tdashplus / tdash + 1e-12)) / (Math.log(2)));
 		return d * (icurr - inow);
 	}
 	
@@ -211,8 +220,13 @@ public class FOIL {
 			for (Term t : l.getAtomicSentence().getArgs())
 				if (t instanceof Variable && !vars.contains(t))
 					vars.add(t);
-		for (String s : kb.getIndexFacts().keySet()) {
-			Literal l = kb.getIndexFacts().get(s).get(0);
+		// the predicates sorted by name and arity, so that the order does not depend on hashing
+		List<Literal> predicates = new ArrayList<>();
+		for (String s : kb.getIndexFacts().keySet())
+			predicates.add(kb.getIndexFacts().get(s).get(0));
+		predicates.sort(Comparator.comparing((Literal l) -> l.getAtomicSentence().getSymbolicName())
+				.thenComparingInt(l -> l.getAtomicSentence().getArgs().size()));
+		for (Literal l : predicates) {
 			int r = l.getAtomicSentence().getArgs().size();
 			// the variables of the clause and r - 1 new ones (with names not in the clause)
 			List<Term> arg = new ArrayList<>(vars);
@@ -221,24 +235,29 @@ public class FOIL {
 				if (!arg.contains(v))
 					arg.add(v);
 			}
-			// every tuple of them (a variable may repeat) with at least one variable of the clause, and
-			// the new variables in the order of their first occurrence, one literal for each renaming
+			// every tuple of them (a variable may repeat, the first argument varying slowest) with at
+			// least one variable of the clause, and the new variables in the order of their first
+			// occurrence, one literal for each renaming; a literal of the clause is not a candidate
 			for (long n = 0, total = (long) Math.pow(arg.size(), r); n < total; n++) {
 				long k = n;
+				int[] indices = new int[r];
+				for (int i = r - 1; i >= 0; i--, k /= arg.size())
+					indices[i] = (int) (k % arg.size());
 				List<Term> variableList = new ArrayList<>();
 				int nextNew = vars.size();
 				boolean canonical = true;
-				for (int i = 0; i < r; i++, k /= arg.size()) {
-					int index = (int) (k % arg.size());
+				for (int index : indices) {
 					if (index > nextNew)
 						canonical = false;
 					else if (index == nextNew)
 						nextNew++;
 					variableList.add(arg.get(index));
 				}
-				if (canonical && variableList.stream().anyMatch(vars::contains))
-					setOfLiterals.add(new Literal(new Predicate(l.getAtomicSentence().getSymbolicName(), variableList),
-							l.isNegativeLiteral()));
+				Literal candidate = new Literal(new Predicate(l.getAtomicSentence().getSymbolicName(), variableList),
+						l.isNegativeLiteral());
+				if (canonical && variableList.stream().anyMatch(vars::contains)
+						&& !clause.getLiterals().contains(candidate))
+					setOfLiterals.add(candidate);
 			}
 		}
 		return new ArrayList<>(setOfLiterals);
@@ -248,7 +267,7 @@ public class FOIL {
 		List<HashMap<Variable, Constant>> extended_examples = new ArrayList<>();
 		extended_examples.add(testing);
 		for (Literal l : c.getLiterals()) {
-			if (l.getAtomicSentence().getSymbolicName().equals(target.getAtomicSentence().getSymbolicName())) continue;
+			if (l.equals(target)) continue;
 			List<HashMap<Variable, Constant>> extended_examples_temp = new ArrayList<>();
 			for (HashMap<Variable, Constant> map : extended_examples) {
 				Map<Variable, Term> tempEg = new HashMap<>(map);
