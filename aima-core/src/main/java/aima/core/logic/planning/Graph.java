@@ -98,8 +98,8 @@ public class Graph {
         Level<Literal, ActionSchema> result = (prevLevel == null)
                 ? new Level<>(getInitialPlanningState(problem), problem)
                 : new Level<>(prevLevel, problem);
-        calculateNextLinks(result, problem);
         calculateMutexLinksForLiteralLevel(result);
+        calculateNextLinks(result, problem);
         return result;
     }
 
@@ -117,10 +117,13 @@ public class Graph {
         return result;
     }
 
+    // the mutex links of the level must be known: an action whose preconditions
+    // are present but mutex cannot be applied at this level
     private void calculateNextLinks(Level<Literal, ActionSchema> level, PlanningProblem problem) {
         // add applicable actions:
         for (ActionSchema action : problem.getPropositionalisedActions()) {
-            if (level.getLevelObjects().containsAll(action.getPrecondition()))
+            if (level.getLevelObjects().containsAll(action.getPrecondition())
+                    && !hasMutexPreconditions(level, action))
                 for (Literal literal : action.getPrecondition())
                     level.addToNextLinks(literal, action);
         }
@@ -131,6 +134,17 @@ public class Graph {
                     Collections.singletonList(literal));
             level.addToNextLinks(literal, action);
         }
+    }
+
+    private boolean hasMutexPreconditions(Level<Literal, ActionSchema> level, ActionSchema action) {
+        for (Literal first : action.getPrecondition()) {
+            List<Literal> mutex = level.getMutexLinks().get(first);
+            if (mutex != null)
+                for (Literal second : action.getPrecondition())
+                    if (mutex.contains(second))
+                        return true;
+        }
+        return false;
     }
 
     private void calculateMutexLinksForActionLevel(Level<ActionSchema, Literal> level) {
@@ -205,10 +219,9 @@ public class Graph {
             for (int j = i; j < literals.size(); j++) {
                 secondLiteral = literals.get(j);
                 possibleActionsSecond = level.getLinkedPrevObjects(secondLiteral);
-                if (firstLiteral.getAtomicSentence().getSymbolicName().equals
-                        (secondLiteral.getAtomicSentence().getSymbolicName()) &&
-                        ((firstLiteral.isNegativeLiteral() && secondLiteral.isPositiveLiteral()) ||
-                                firstLiteral.isPositiveLiteral() && secondLiteral.isNegativeLiteral())) {
+                // a literal and its negation (not any two literals of the same predicate)
+                if (firstLiteral.getAtomicSentence().equals(secondLiteral.getAtomicSentence()) &&
+                        firstLiteral.isPositiveLiteral() != secondLiteral.isPositiveLiteral()) {
                     level.addToMutexLinks(firstLiteral, secondLiteral);
                     level.addToMutexLinks(secondLiteral, firstLiteral);
                 } else {
