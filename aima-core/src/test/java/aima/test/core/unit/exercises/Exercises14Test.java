@@ -249,19 +249,116 @@ public class Exercises14Test {
 				Assert.assertEquals(0, ask(bn, g, is(b, bv), is(i, false), is(m, mv))[0], 0);
 	}
 
-	/** Enumeration that counts its CPT lookups, one per call of P(y | parents(Y)). */
-	private static class CountingEnumeration extends EnumerationAsk {
-		int lookups = 0;
+	/**
+	 * A network that counts the entries of the CPTs the inference reads: one for each value looked up, and
+	 * one for each entry of a factor made from a CPT, as aima-python counts the calls of node.p.
+	 */
+	private static class CountingNetwork implements BayesianNetwork {
+		private final BayesianNetwork inner;
+		int reads = 0;
+
+		CountingNetwork(BayesianNetwork inner) {
+			this.inner = inner;
+		}
 
 		@Override
-		protected double enumerateAll(List<RandomVariable> vars, ObservedEvidence e) {
-			if (!vars.isEmpty()) {
-				RandomVariable y = vars.get(0);
-				lookups += e.containsValue(y) ? 1
-						: ((aima.core.probability.domain.FiniteDomain) y.getDomain()).getPossibleValues().size();
-			}
-			return super.enumerateAll(vars, e);
+		public List<RandomVariable> getVariablesInTopologicalOrder() {
+			return inner.getVariablesInTopologicalOrder();
 		}
+
+		@Override
+		public aima.core.probability.bayes.Node getNode(RandomVariable rv) {
+			FiniteNode node = (FiniteNode) inner.getNode(rv);
+			return new FiniteNode() {
+				public RandomVariable getRandomVariable() {
+					return node.getRandomVariable();
+				}
+
+				public boolean isRoot() {
+					return node.isRoot();
+				}
+
+				public java.util.Set<aima.core.probability.bayes.Node> getParents() {
+					return node.getParents();
+				}
+
+				public java.util.Set<aima.core.probability.bayes.Node> getChildren() {
+					return node.getChildren();
+				}
+
+				public java.util.Set<aima.core.probability.bayes.Node> getMarkovBlanket() {
+					return node.getMarkovBlanket();
+				}
+
+				public aima.core.probability.bayes.ConditionalProbabilityDistribution getCPD() {
+					return getCPT();
+				}
+
+				public aima.core.probability.bayes.ConditionalProbabilityTable getCPT() {
+					return counting(node.getCPT());
+				}
+			};
+		}
+
+		private aima.core.probability.bayes.ConditionalProbabilityTable counting(
+				aima.core.probability.bayes.ConditionalProbabilityTable cpt) {
+			return new aima.core.probability.bayes.ConditionalProbabilityTable() {
+				public RandomVariable getOn() {
+					return cpt.getOn();
+				}
+
+				public java.util.Set<RandomVariable> getParents() {
+					return cpt.getParents();
+				}
+
+				public java.util.Set<RandomVariable> getFor() {
+					return cpt.getFor();
+				}
+
+				public boolean contains(RandomVariable rv) {
+					return cpt.contains(rv);
+				}
+
+				public double getValue(Object... eventValues) {
+					reads++;
+					return cpt.getValue(eventValues);
+				}
+
+				public double getValue(AssignmentProposition... eventValues) {
+					reads++;
+					return cpt.getValue(eventValues);
+				}
+
+				public CategoricalDistribution getConditioningCase(Object... parentValues) {
+					return cpt.getConditioningCase(parentValues);
+				}
+
+				public CategoricalDistribution getConditioningCase(AssignmentProposition... parentValues) {
+					return cpt.getConditioningCase(parentValues);
+				}
+
+				public Object getSample(double probabilityChoice, Object... parentValues) {
+					return cpt.getSample(probabilityChoice, parentValues);
+				}
+
+				public Object getSample(double probabilityChoice, AssignmentProposition... parentValues) {
+					return cpt.getSample(probabilityChoice, parentValues);
+				}
+
+				public aima.core.probability.Factor getFactorFor(AssignmentProposition... evidence) {
+					aima.core.probability.Factor factor = cpt.getFactorFor(evidence);
+					reads += factor.getValues().length;
+					return factor;
+				}
+			};
+		}
+	}
+
+	private static int reads(aima.core.probability.bayes.BayesInference inference, BayesianNetwork bn, RandomVariable x,
+			AssignmentProposition... e) {
+		CountingNetwork counting = new CountingNetwork(bn);
+		inference.ask(new RandomVariable[] { x }, e, counting);
+		return counting.reads;
 	}
 
 	// 14-Probabilistic-Reasoning/ex_18
@@ -271,12 +368,11 @@ public class Exercises14Test {
 		double[] p = ask(bn, ExampleRV.BURGLARY_RV, is(ExampleRV.JOHN_CALLS_RV, true),
 				is(ExampleRV.MARY_CALLS_RV, true));
 		Assert.assertEquals(0.284, p[0], 0.001);
-		// as in the community answer: CPT lookups of enumeration, 30 on the burglary network and
-		// 3 2^(n - 1) - 2 on the chain X1 -> ... -> Xn queried for X1 given Xn
-		CountingEnumeration counting = new CountingEnumeration();
-		counting.ask(new RandomVariable[] { ExampleRV.BURGLARY_RV },
-				new AssignmentProposition[] { is(ExampleRV.JOHN_CALLS_RV, true), is(ExampleRV.MARY_CALLS_RV, true) }, bn);
-		Assert.assertEquals(30, counting.lookups);
+		// as in the community answer: the entries of the CPTs read for P(B | j, m), and on the chains of 4 to 9
+		// variables, queried for X1 given Xn, 3 2^(n-1) - 2 by enumeration and 4n - 4 by elimination
+		AssignmentProposition[] calls = { is(ExampleRV.JOHN_CALLS_RV, true), is(ExampleRV.MARY_CALLS_RV, true) };
+		Assert.assertEquals(30, reads(new EnumerationAsk(), bn, ExampleRV.BURGLARY_RV, calls));
+		Assert.assertEquals(16, reads(new EliminationAsk(), bn, ExampleRV.BURGLARY_RV, calls));
 		int[] expected = { 22, 46, 94, 190, 382, 766 };
 		for (int n = 4; n < 10; n++) {
 			RandVar[] xs = new RandVar[n];
@@ -285,11 +381,11 @@ public class Exercises14Test {
 				xs[i] = bool("X" + (i + 1));
 				nodes[i] = i == 0 ? root(xs[0], 0.4) : node(xs[i], v -> v[0] ? 0.7 : 0.2, nodes[i - 1]);
 			}
-			counting = new CountingEnumeration();
-			counting.ask(new RandomVariable[] { xs[0] }, new AssignmentProposition[] { is(xs[n - 1], true) },
-					new BayesNet(nodes[0]));
-			Assert.assertEquals(3 * (1 << (n - 1)) - 2, counting.lookups);
-			Assert.assertEquals(expected[n - 4], counting.lookups);
+			BayesianNetwork chain = new BayesNet(nodes[0]);
+			int enumeration = reads(new EnumerationAsk(), chain, xs[0], is(xs[n - 1], true));
+			Assert.assertEquals(3 * (1 << (n - 1)) - 2, enumeration);
+			Assert.assertEquals(expected[n - 4], enumeration);
+			Assert.assertEquals(4 * n - 4, reads(new EliminationAsk(), chain, xs[0], is(xs[n - 1], true)));
 		}
 	}
 
