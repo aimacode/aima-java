@@ -12,10 +12,14 @@ import aima.core.environment.map.SimplifiedRoadMapOfRomania;
 import aima.core.environment.pour.PourAction;
 import aima.core.environment.pour.PourProblem;
 import aima.core.search.framework.Node;
+import aima.core.search.framework.NodeFactory;
 import aima.core.search.framework.SearchForActions;
+import aima.core.search.framework.SearchUtils;
 import aima.core.search.framework.problem.GeneralProblem;
 import aima.core.search.framework.problem.Problem;
 import aima.core.search.framework.qsearch.GraphSearch;
+import aima.core.search.framework.qsearch.GraphSearchBFS;
+import aima.core.search.framework.qsearch.GraphSearchReducedFrontier;
 import aima.core.search.framework.qsearch.TreeSearch;
 import aima.core.search.informed.AStarSearch;
 import aima.core.search.informed.BestFirstSearch;
@@ -35,6 +39,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -161,6 +166,90 @@ public class Exercises03Test {
 		return EightPuzzleFunctions.getManhattanDistance(new Node<>(b));
 	}
 
+	/**
+	 * Delegates to a problem and counts, as the InstrumentedProblem of aima-python, the expansions
+	 * (calls of getActions), the generated nodes (calls of getResult) and the goal tests.
+	 */
+	static class Counted<S, A> implements Problem<S, A> {
+		final Problem<S, A> problem;
+		int expanded, generated, goalTests;
+
+		Counted(Problem<S, A> problem) {
+			this.problem = problem;
+		}
+
+		@Override
+		public S getInitialState() {
+			return problem.getInitialState();
+		}
+
+		@Override
+		public List<A> getActions(S state) {
+			expanded++;
+			return problem.getActions(state);
+		}
+
+		@Override
+		public S getResult(S state, A action) {
+			generated++;
+			return problem.getResult(state, action);
+		}
+
+		@Override
+		public boolean testGoal(S state) {
+			goalTests++;
+			return problem.testGoal(state);
+		}
+
+		@Override
+		public double getStepCosts(S state, A action, S stateDelta) {
+			return problem.getStepCosts(state, action, stateDelta);
+		}
+	}
+
+	/** A priority queue that breaks the ties first in first out, as the PriorityQueue of aima-python. */
+	private static <E> java.util.Queue<E> fifoTies(java.util.Comparator<? super E> order) {
+		java.util.Map<E, Long> stamps = new java.util.IdentityHashMap<>();
+		long[] counter = { 0 };
+		return new java.util.PriorityQueue<E>(11, (a, b) -> {
+			int c = order.compare(a, b);
+			return c != 0 ? c
+					: Long.compare(stamps.getOrDefault(a, Long.MAX_VALUE), stamps.getOrDefault(b, Long.MAX_VALUE));
+		}) {
+			@Override
+			public boolean offer(E e) {
+				stamps.put(e, counter[0]++);
+				return super.offer(e);
+			}
+		};
+	}
+
+	/**
+	 * The best_first_graph_search of aima-python: graph search keeping one node per state on the
+	 * frontier, the one of lowest f, with the ties broken first in first out.
+	 */
+	private static <S, A> Node<S, A> bestFirst(Problem<S, A> p, ToDoubleFunction<Node<S, A>> f) {
+		return new GraphSearchReducedFrontier<S, A>().findNode(p, fifoTies(Comparator.comparingDouble(f))).get();
+	}
+
+	private static final EightPuzzleBoard PYTHON_GOAL = new EightPuzzleBoard(new int[] { 1, 2, 3, 4, 5, 6, 7, 8, 0 });
+
+	/** The 8-puzzle of aima-python, whose goal has the blank last, with its order of the actions. */
+	private static Problem<EightPuzzleBoard, Action> pythonPuzzle(int... tiles) {
+		return new GeneralProblem<>(new EightPuzzleBoard(tiles), EightPuzzleFunctions::getActions,
+				EightPuzzleFunctions::getResult, Predicate.isEqual(PYTHON_GOAL));
+	}
+
+	/** The Manhattan distance to the goal of aima-python. */
+	private static double pythonManhattan(Node<EightPuzzleBoard, Action> n) {
+		int[] s = n.getState().getState();
+		int d = 0;
+		for (int i = 0; i < 9; i++)
+			if (s[i] != 0)
+				d += Math.abs(i / 3 - (s[i] - 1) / 3) + Math.abs(i % 3 - (s[i] - 1) % 3);
+		return d;
+	}
+
 	// ---- exercises ----
 
 	// 3-Solving-Problems-By-Searching/ex_6
@@ -239,6 +328,40 @@ public class Exercises03Test {
 			Assert.assertEquals(astar, rbfs, EPS);
 			Assert.assertEquals(goalDistances().get(key(board.getState())).doubleValue(), astar, EPS);
 		}
+		// as in the community answer: (optimal cost, expansions of A*, expansions of RBFS) on the puzzles
+		// of the answer (14 random moves from the goal); a noise below 0.1 added to the heuristic leaves
+		// RBFS optimal, since the costs are integers, but the expansions it adds depend on the generator
+		Random noise = new Random(26);
+		List<List<Integer>> table = new ArrayList<>();
+		for (int[] tiles : new int[][] { { 1, 2, 3, 4, 8, 5, 0, 7, 6 }, { 7, 4, 3, 8, 1, 5, 0, 2, 6 },
+				{ 1, 3, 5, 4, 2, 6, 7, 8, 0 }, { 1, 3, 0, 4, 2, 8, 7, 6, 5 } }) {
+			Counted<EightPuzzleBoard, Action> astar = new Counted<>(pythonPuzzle(tiles));
+			Counted<EightPuzzleBoard, Action> rbfs = new Counted<>(pythonPuzzle(tiles));
+			int cost = (int) bestFirst(astar, n -> n.getPathCost() + pythonManhattan(n)).getPathCost();
+			Assert.assertEquals(cost, solve(rbfs, new RecursiveBestFirstSearch<>(
+					AStarSearch.createEvalFn(Exercises03Test::pythonManhattan))), EPS);
+			java.util.Map<EightPuzzleBoard, Double> drawn = new HashMap<>();
+			Assert.assertEquals(cost, solve(pythonPuzzle(tiles), new RecursiveBestFirstSearch<>(AStarSearch.createEvalFn(
+					n -> pythonManhattan(n) + drawn.computeIfAbsent(n.getState(), b -> 0.1 * noise.nextDouble())))), EPS);
+			table.add(Arrays.asList(cost, astar.expanded, rbfs.expanded));
+		}
+		Assert.assertEquals(Arrays.asList(Arrays.asList(4, 4, 4), Arrays.asList(12, 20, 12), Arrays.asList(6, 7, 6),
+				Arrays.asList(8, 13, 8)), table);
+		// and on the five cities of the answer, with the MST heuristic; RBFS expands 136 nodes in the answer
+		// and 132 here, because the f of a tour equals that of the reverse tour and the last bit of the
+		// distances (Math.hypot here, numpy.hypot in aima-python) breaks these ties, so only the order of
+		// magnitude against A* is asserted
+		TravelingSalesmanProblem tsp = new TravelingSalesmanProblem(new double[][] {
+				{ 0.7472912662232836, 0.20275263234590968 }, { 0.20515865409715361, 0.6007571260930179 },
+				{ 0.056757287143710644, 0.7763286005792798 }, { 0.7644111475143869, 0.04173628039785637 },
+				{ 0.6833949433521145, 0.5027374637992491 } });
+		Counted<List<Integer>, Integer> astar = new Counted<>(tsp);
+		Counted<List<Integer>, Integer> rbfs = new Counted<>(tsp);
+		double cost = bestFirst(astar, n -> n.getPathCost() + tsp.h(n)).getPathCost();
+		Assert.assertEquals(cost, solve(rbfs, new RecursiveBestFirstSearch<>(AStarSearch.createEvalFn(tsp::h))), EPS);
+		Assert.assertEquals("2.173", String.format(java.util.Locale.ROOT, "%.3f", cost));
+		Assert.assertTrue(String.valueOf(rbfs.expanded), rbfs.expanded >= 130 && rbfs.expanded <= 140);
+		Assert.assertEquals(42, astar.expanded);
 	}
 
 	// 3-Solving-Problems-By-Searching/ex_27
@@ -359,6 +482,24 @@ public class Exercises03Test {
 					MapFunctions.createSLDHeuristicFunction(dir[1], map))), EPS);
 			Assert.assertEquals(418.0, solve(romania(dir[0], dir[1]), new UniformCostSearch<>()), EPS);
 		}
+		// greedy graph search is misled in both directions between 41 pairs of cities in the community
+		// answer, which uses the map of aima-python, whose cities lie at pixel coordinates (Arad 350 from
+		// Bucharest); this map has the straight-line distances of the book (Arad 366), and with them greedy
+		// search is misled between 39 pairs, of which 37 are pairs of the answer too
+		List<String> cities = new ArrayList<>(map.getLocations());
+		Collections.sort(cities);
+		int misled = 0;
+		for (int i = 0; i < cities.size(); i++)
+			for (int j = i + 1; j < cities.size(); j++) {
+				boolean both = true;
+				for (String[] dir : new String[][] { { cities.get(i), cities.get(j) }, { cities.get(j), cities.get(i) } }) {
+					Problem<String, MoveToAction> p = romania(dir[0], dir[1]);
+					both &= solve(p, new GreedyBestFirstSearch<>(new GraphSearch<>(),
+							MapFunctions.createSLDHeuristicFunction(dir[1], map))) > solve(p, new UniformCostSearch<>()) + EPS;
+				}
+				misled += both ? 1 : 0;
+			}
+		Assert.assertEquals(39, misled);
 		// from Fagaras the greedy tree search reaches Iasi
 		Assert.assertTrue(new GreedyBestFirstSearch<>(new TreeSearch<>(),
 				MapFunctions.createSLDHeuristicFunction(iasi, map)).findActions(romania(fagaras, iasi)).isPresent());
@@ -527,53 +668,77 @@ public class Exercises03Test {
 		Assert.assertTrue(dfsCount[0] < astarCount[0]);
 	}
 
+	/** The five cities of the community answer of exercise 3.21, drawn by aima-python with seed 21. */
+	private static final double[][] CITIES_21 = { { 0.16494947983319797, 0.6897669242175674 },
+			{ 0.6349999404047206, 0.4791004720574512 }, { 0.21601434789390284, 0.7926333582002464 },
+			{ 0.8078543019534277, 0.5124562396375931 }, { 0.5050841534700117, 0.2360563634962105 } };
+
 	// 3-Solving-Problems-By-Searching/ex_21
 	@Test
 	public void testCh03Ex21() {
 		Problem<String, MoveToAction> p = romania(SimplifiedRoadMapOfRomania.ARAD,
 				SimplifiedRoadMapOfRomania.BUCHAREST);
-		Assert.assertEquals(solve(p, new UniformCostSearch<>()), iterativeLengthening(p), EPS);
+		Assert.assertEquals(solve(p, new UniformCostSearch<>()), iterativeLengthening(p).getPathCost(), EPS);
 		EightPuzzleBoard board = scrambled(3, 10);
 		Assert.assertEquals(goalDistances().get(key(board.getState())).doubleValue(),
-				iterativeLengthening(eightPuzzle(board)), EPS);
+				iterativeLengthening(eightPuzzle(board)).getPathCost(), EPS);
+		// as in the community answer: d + 1 iterations with unit costs, and about one iteration per node
+		// with real-valued costs; the two puzzles (6 random moves from the goal) and the five cities are
+		// those of the answer, and each triple is (iterations, expansions of iterative lengthening,
+		// expansions of uniform-cost search)
+		List<List<Integer>> found = new ArrayList<>();
+		for (int[] tiles : new int[][] { { 1, 2, 3, 4, 5, 6, 0, 7, 8 }, { 4, 1, 3, 7, 2, 5, 0, 8, 6 } }) {
+			Counted<EightPuzzleBoard, Action> lengthening = new Counted<>(pythonPuzzle(tiles));
+			Counted<EightPuzzleBoard, Action> uniform = new Counted<>(pythonPuzzle(tiles));
+			Assert.assertEquals(bestFirst(uniform, Node::getPathCost).getPathCost(),
+					iterativeLengthening(lengthening).getPathCost(), EPS);
+			found.add(Arrays.asList(lengtheningIterations, lengthening.expanded, uniform.expanded));
+		}
+		Assert.assertEquals(Arrays.asList(Arrays.asList(3, 12, 6), Arrays.asList(7, 367, 56)), found);
+		Counted<List<Integer>, Integer> lengthening = new Counted<>(new TravelingSalesmanProblem(CITIES_21));
+		Counted<List<Integer>, Integer> uniform = new Counted<>(new TravelingSalesmanProblem(CITIES_21));
+		double cost = bestFirst(uniform, Node::getPathCost).getPathCost();
+		Assert.assertEquals(cost, iterativeLengthening(lengthening).getPathCost(), EPS);
+		Assert.assertEquals("1.788", String.format(java.util.Locale.ROOT, "%.3f", cost));
+		Assert.assertEquals(1197, lengthening.expanded);
+		Assert.assertEquals(49, lengtheningIterations);
+		Assert.assertEquals(48, uniform.expanded);
 	}
+
+	/** The number of iterations of the last call of iterativeLengthening. */
+	private static int lengtheningIterations;
 
 	/**
-	 * Iterative lengthening: depth-first search bounded by path cost, where the
+	 * Iterative lengthening, as in aima-python: depth-first tree search bounded by path cost, where the
 	 * next bound is the smallest cost that exceeded the current one.
 	 */
-	private static <S, A> double iterativeLengthening(Problem<S, A> p) {
+	private static <S, A> Node<S, A> iterativeLengthening(Problem<S, A> p) {
+		NodeFactory<S, A> factory = new NodeFactory<>();
 		double limit = 0;
+		lengtheningIterations = 0;
 		while (true) {
-			double[] next = { Double.POSITIVE_INFINITY };
-			Double found = costLimited(p, p.getInitialState(), 0, limit, next, new HashSet<>());
-			if (found != null)
+			lengtheningIterations++;
+			double[] discarded = { Double.POSITIVE_INFINITY };
+			Node<S, A> found = costLimited(p, factory, factory.createNode(p.getInitialState()), limit, discarded);
+			if (found != null || discarded[0] == Double.POSITIVE_INFINITY)
 				return found;
-			Assert.assertTrue(next[0] < Double.POSITIVE_INFINITY);
-			limit = next[0];
+			limit = discarded[0];
 		}
 	}
 
-	private static <S, A> Double costLimited(Problem<S, A> p, S s, double g, double limit, double[] next,
-			Set<S> path) {
-		if (g > limit + EPS) {
-			next[0] = Math.min(next[0], g);
-			return null;
-		}
-		if (p.testGoal(s))
-			return g;
-		path.add(s);
-		Double best = null;
-		for (A a : p.getActions(s)) {
-			S t = p.getResult(s, a);
-			if (path.contains(t))
-				continue;
-			Double r = costLimited(p, t, g + p.getStepCosts(s, a, t), limit, next, path);
-			if (r != null && (best == null || r < best))
-				best = r;
-		}
-		path.remove(s);
-		return best;
+	private static <S, A> Node<S, A> costLimited(Problem<S, A> p, NodeFactory<S, A> factory, Node<S, A> node,
+			double limit, double[] discarded) {
+		if (p.testGoal(node.getState()))
+			return node;
+		for (Node<S, A> child : factory.getSuccessors(node, p))
+			if (child.getPathCost() > limit)
+				discarded[0] = Math.min(discarded[0], child.getPathCost());
+			else {
+				Node<S, A> found = costLimited(p, factory, child, limit, discarded);
+				if (found != null)
+					return found;
+			}
+		return null;
 	}
 
 	// 3-Solving-Problems-By-Searching/ex_22
@@ -653,6 +818,66 @@ public class Exercises03Test {
 				single.get(Arrays.asList(n.getState().get(2), n.getState().get(3), goal.get(2), goal.get(3))));
 		double bfs = solve(p, new BreadthFirstSearch<>());
 		Assert.assertEquals(bfs, solve(p, new AStarSearch<>(new GraphSearch<>(), hMax)), EPS);
+		// the formulation of the community answer on a 5 x 5 board: each action moves any nonempty subset
+		// of the knights at once, onto distinct squares
+		java.util.Map<List<Integer>, Integer> five = knightDistances(5);
+		int[][][] instances = { { { 0, 0, 1, 0 }, { 4, 4, 3, 4 } }, { { 0, 0, 4, 4 }, { 4, 4, 0, 0 } } };
+		for (int[][] instance : instances) {
+			List<List<Integer>> to = Arrays.asList(Arrays.asList(instance[1][0], instance[1][1]),
+					Arrays.asList(instance[1][2], instance[1][3]));
+			Problem<List<List<Integer>>, List<List<Integer>>> together = knights(
+					Arrays.asList(Arrays.asList(instance[0][0], instance[0][1]), Arrays.asList(instance[0][2], instance[0][3])),
+					to, 5);
+			ToDoubleFunction<Node<List<List<Integer>>, List<List<Integer>>>> h = n -> {
+				int max = 0;
+				for (int k = 0; k < 2; k++)
+					max = Math.max(max, five.get(Arrays.asList(n.getState().get(k).get(0), n.getState().get(k).get(1),
+							to.get(k).get(0), to.get(k).get(1))));
+				return max;
+			};
+			double steps = solve(together, new BreadthFirstSearch<>());
+			Assert.assertEquals(steps, solve(together, new AStarSearch<>(new GraphSearch<>(), h)), EPS);
+			// as in the community answer: both take 4 actions
+			Assert.assertEquals(4.0, steps, EPS);
+		}
+		// as in the community answer: the sum of the single-knight costs overestimates
+		Assert.assertEquals(6, five.get(Arrays.asList(0, 0, 4, 4)) + five.get(Arrays.asList(1, 0, 3, 4)));
+		// and the branching factor is 9^k - 1 when the knights are far apart
+		for (int k = 2; k <= 3; k++) {
+			List<List<Integer>> far = new ArrayList<>();
+			for (int i = 1; i <= k; i++)
+				far.add(Arrays.asList(10 * i, 10 * i));
+			Assert.assertEquals((int) Math.pow(9, k) - 1, knights(far, far, 40).getActions(far).size());
+		}
+	}
+
+	/**
+	 * k knights on a board of the given size: an action is the list of their next squares, where each
+	 * knight stays or makes a knight's move, at least one moves, and no two share a square.
+	 */
+	private static Problem<List<List<Integer>>, List<List<Integer>>> knights(List<List<Integer>> start,
+			List<List<Integer>> goal, int size) {
+		return new GeneralProblem<>(start, s -> {
+			List<List<List<Integer>>> acts = new ArrayList<>(Collections.singletonList(new ArrayList<>()));
+			for (List<Integer> knight : s) {
+				List<List<Integer>> options = new ArrayList<>(Collections.singletonList(knight));
+				for (int[] m : KNIGHT) {
+					int x = knight.get(0) + m[0], y = knight.get(1) + m[1];
+					if (x >= 0 && y >= 0 && x < size && y < size)
+						options.add(Arrays.asList(x, y));
+				}
+				List<List<List<Integer>>> longer = new ArrayList<>();
+				for (List<List<Integer>> partial : acts)
+					for (List<Integer> o : options) {
+						List<List<Integer>> next = new ArrayList<>(partial);
+						next.add(o);
+						longer.add(next);
+					}
+				acts = longer;
+			}
+			acts.removeIf(a -> a.equals(s) || new HashSet<>(a).size() < a.size());
+			return acts;
+		}, (s, a) -> a, Predicate.isEqual(goal));
 	}
 
 	/** Single-knight distances on the board, keyed by (x, y, gx, gy). */
@@ -826,6 +1051,43 @@ public class Exercises03Test {
 		// used from left to right, and ABBC -> AEC -> AC -> E
 		Assert.assertEquals(58, reachable(rewriting("ABABAECCEC", true)).size());
 		Assert.assertEquals(Arrays.asList("ABBC", "AEC", "AC", "E"), pathStates(p, plan));
+		// the monkey and the six boxes: (boxes opened, keys held), the banana in the last box
+		Problem<List<Integer>, String> boxes = new GeneralProblem<>(Arrays.asList(0, 1),
+				st -> st.get(0) < 6 && st.get(1) > 0 ? Collections.singletonList("Open") : Collections.emptyList(),
+				(st, a) -> Arrays.asList(st.get(0) + 1, st.get(0) < 5 ? 1 : 0), st -> st.get(0) == 6);
+		Assert.assertEquals(6, new BreadthFirstSearch<List<Integer>, String>().findActions(boxes).get().size());
+		// painting a row of 3 floor squares: from an end the squares are painted along a Hamiltonian path
+		// (2|F| - 1 = 5 actions); from the middle there is none, and the optimal solution enters the middle
+		// square twice (6 actions), as in the community answer; a disconnected floor has no solution
+		Assert.assertEquals(Optional.of(5), paintingSteps(0, 0, 1, 2));
+		Assert.assertEquals(Optional.of(6), paintingSteps(1, 0, 1, 2));
+		Assert.assertEquals(Optional.empty(), paintingSteps(0, 0, 2));
+	}
+
+	/**
+	 * The length of the shortest plan that paints a row of floor squares, starting on the given one: the
+	 * agent paints the square under itself or moves to an adjacent unpainted floor square.
+	 */
+	private static Optional<Integer> paintingSteps(int start, Integer... floor) {
+		Set<Integer> squares = new HashSet<>(Arrays.asList(floor));
+		Problem<List<Object>, Integer> p = new GeneralProblem<>(Arrays.asList(start, Collections.emptySet()), st -> {
+			int at = (Integer) st.get(0);
+			Set<?> painted = (Set<?>) st.get(1);
+			List<Integer> acts = new ArrayList<>();
+			if (!painted.contains(at))
+				acts.add(null);
+			for (int q : new int[] { at - 1, at + 1 })
+				if (squares.contains(q) && !painted.contains(q))
+					acts.add(q);
+			return acts;
+		}, (st, a) -> {
+			if (a != null)
+				return Arrays.asList(a, st.get(1));
+			Set<Object> painted = new HashSet<>((Set<?>) st.get(1));
+			painted.add(st.get(0));
+			return Arrays.asList(st.get(0), painted);
+		}, st -> st.get(1).equals(squares));
+		return new BreadthFirstSearch<List<Object>, Integer>().findActions(p).map(List::size);
 	}
 
 	private static final int[][] COMPASS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
@@ -958,6 +1220,42 @@ public class Exercises03Test {
 			overestimates |= 2 * MapFunctions.getSLD(ij[0], ij[1], map) > solve(meeting(map, ij[0], ij[1]),
 					new UniformCostSearch<>());
 		Assert.assertTrue(overestimates);
+		// a chain A-B-C-D and a triangle D-E-F, friends in D and A: they meet after 3 turns, and only if
+		// some friend visits a city twice, as in the community answer
+		java.util.Map<String, String> roads = new HashMap<>();
+		String[] adjacent = { "A", "B", "B", "AC", "C", "BD", "D", "CEF", "E", "DF", "F", "DE" };
+		for (int k = 0; k < adjacent.length; k += 2)
+			roads.put(adjacent[k], adjacent[k + 1]);
+		Assert.assertEquals(Optional.of(3), meetingTurns(roads, true));
+		Assert.assertEquals(Optional.empty(), meetingTurns(roads, false));
+	}
+
+	/**
+	 * The fewest turns after which two friends, who start in D and A and move at the same time along the
+	 * roads, are in the same city; a state is (city of each friend, cities each has visited).
+	 */
+	private static Optional<Integer> meetingTurns(java.util.Map<String, String> roads, boolean revisits) {
+		List<Object> start = Arrays.asList("D", "A", "D", "A");
+		Problem<List<Object>, List<Object>> p = new GeneralProblem<>(start, st -> {
+			List<List<Object>> acts = new ArrayList<>();
+			String seenI = (String) st.get(2), seenJ = (String) st.get(3);
+			for (char a : roads.get((String) st.get(0)).toCharArray())
+				for (char b : roads.get((String) st.get(1)).toCharArray())
+					if (revisits || (seenI.indexOf(a) < 0 && seenJ.indexOf(b) < 0))
+						acts.add(Arrays.asList(String.valueOf(a), String.valueOf(b)));
+			return acts;
+		}, (st, a) -> Arrays.asList(a.get(0), a.get(1), visit((String) st.get(2), (String) a.get(0)),
+				visit((String) st.get(3), (String) a.get(1))), st -> st.get(0).equals(st.get(1)));
+		return new BreadthFirstSearch<List<Object>, List<Object>>().findActions(p).map(List::size);
+	}
+
+	/** The sorted cities of seen with the city added. */
+	private static String visit(String seen, String city) {
+		if (seen.contains(city))
+			return seen;
+		char[] c = (seen + city).toCharArray();
+		Arrays.sort(c);
+		return new String(c);
 	}
 
 	private static double cross(double[] o, double[] a, double[] b) {
@@ -1070,6 +1368,12 @@ public class Exercises03Test {
 			Assert.assertEquals(copies, inPlaceIterativeDeepening(board.getState()));
 			Assert.assertEquals(goalDistances().get(key(board.getState())).intValue(), copies);
 		}
+		// the three start states of the community answer have optimal solutions of 9, 12 and 17 moves
+		List<Integer> optimal = new ArrayList<>();
+		for (int[] tiles : new int[][] { { 1, 3, 6, 5, 2, 8, 4, 0, 7 }, { 5, 1, 3, 4, 0, 2, 7, 8, 6 },
+				{ 4, 1, 2, 0, 8, 7, 6, 3, 5 } })
+			optimal.add((int) bestFirst(pythonPuzzle(tiles), n -> n.getPathCost() + pythonManhattan(n)).getPathCost());
+		Assert.assertEquals(Arrays.asList(9, 12, 17), optimal);
 	}
 
 	/** The 3 x 3 vacuum world: the agent's square (x, y) and the dirty squares; y = 0 is the top row. */
@@ -1105,12 +1409,13 @@ public class Exercises03Test {
 		Problem<List<Object>, String> p = vacuumGrid(1, 1, topRow);
 		Assert.assertEquals(7.0, solve(p, new UniformCostSearch<>()), EPS);
 		// one Suck per dirty square plus the distance to the farthest one
-		AStarSearch<List<Object>, String> astar = new AStarSearch<>(new GraphSearch<>(), n -> {
+		ToDoubleFunction<Node<List<Object>, String>> h = n -> {
 			int x = (Integer) n.getState().get(0), y = (Integer) n.getState().get(1), far = 0;
 			for (Object d : (Set<?>) n.getState().get(2))
 				far = Math.max(far, Math.abs(x - (Integer) ((List<?>) d).get(0)) + Math.abs(y - (Integer) ((List<?>) d).get(1)));
 			return ((Set<?>) n.getState().get(2)).size() + far;
-		});
+		};
+		AStarSearch<List<Object>, String> astar = new AStarSearch<>(new GraphSearch<>(), h);
 		List<String> plan = astar.findActions(p).get();
 		Assert.assertEquals(7.0, cost(p, plan), EPS);
 		List<Object> s = p.getInitialState();
@@ -1123,6 +1428,18 @@ public class Exercises03Test {
 		List<String> mirror = Arrays.asList("Up", "Suck", "Right", "Suck", "Left", "Left", "Suck");
 		Assert.assertTrue(plan.equals(answer) || plan.equals(mirror));
 		Assert.assertEquals(7.0, cost(p, answer), EPS);
+		// as in the community answer: the plan, and the nodes generated by A*, breadth-first and
+		// uniform-cost graph search, all three breaking the ties first in first out as aima-python
+		Counted<List<Object>, String> generated = new Counted<>(vacuumGrid(1, 1, topRow));
+		Assert.assertEquals(answer, SearchUtils.getSequenceOfActions(
+				bestFirst(generated, n -> n.getPathCost() + h.applyAsDouble(n))));
+		Assert.assertEquals(64, generated.generated);
+		generated = new Counted<>(vacuumGrid(1, 1, topRow));
+		new BreadthFirstSearch<List<Object>, String>(new GraphSearchBFS<>()).findActions(generated);
+		Assert.assertEquals(114, generated.generated);
+		generated = new Counted<>(vacuumGrid(1, 1, topRow));
+		bestFirst(generated, Node::getPathCost);
+		Assert.assertEquals(145, generated.generated);
 	}
 
 	/**
@@ -1228,6 +1545,51 @@ public class Exercises03Test {
 				}
 		}
 		Assert.assertTrue(overestimates);
+		// as in the community answer, for n = 3: with vehicle 2 on its goal, vehicle 1 hops over it while
+		// vehicle 3 moves up, so the true cost 1 is below max h_i = 2
+		List<List<Integer>> state = Arrays.asList(Arrays.asList(0, 2), Arrays.asList(1, 2), Arrays.asList(0, 1));
+		Assert.assertTrue(p.getActions(state).contains(goal));
+		List<Integer> manhattan = new ArrayList<>();
+		for (int i = 0; i < 3; i++)
+			manhattan.add(Math.abs(state.get(i).get(0) - goal.get(i).get(0)) + Math.abs(state.get(i).get(1) - goal.get(i).get(1)));
+		Assert.assertEquals(Arrays.asList(2, 0, 1), manhattan);
+		// over the 504 states, max h_i overestimates the cost in 126 of them (130 in aima-python, where two
+		// vehicles may swap squares) and min h_i never does
+		java.util.Map<List<List<Integer>>, List<List<List<Integer>>>> predecessors = new HashMap<>();
+		for (int a = 0; a < 9; a++)
+			for (int b = 0; b < 9; b++)
+				for (int c = 0; c < 9; c++)
+					if (a != b && b != c && a != c)
+						predecessors.put(Arrays.asList(Arrays.asList(a % 3, a / 3), Arrays.asList(b % 3, b / 3),
+								Arrays.asList(c % 3, c / 3)), new ArrayList<>());
+		for (List<List<Integer>> s : predecessors.keySet())
+			for (List<List<Integer>> t : p.getActions(s))
+				predecessors.get(t).add(s);
+		java.util.Map<List<List<Integer>>, Integer> cost = new HashMap<>();
+		cost.put(goal, 0);
+		frontier = new ArrayDeque<>(Collections.singleton(goal));
+		while (!frontier.isEmpty()) {
+			List<List<Integer>> s = frontier.poll();
+			for (List<List<Integer>> q : predecessors.get(s))
+				if (!cost.containsKey(q)) {
+					cost.put(q, cost.get(s) + 1);
+					frontier.add(q);
+				}
+		}
+		Assert.assertEquals(504, predecessors.size());
+		Assert.assertEquals(504, cost.size());
+		int maxOver = 0;
+		for (List<List<Integer>> s : cost.keySet()) {
+			int max = 0, min = Integer.MAX_VALUE;
+			for (int i = 0; i < 3; i++) {
+				int d = Math.abs(s.get(i).get(0) - goal.get(i).get(0)) + Math.abs(s.get(i).get(1) - goal.get(i).get(1));
+				max = Math.max(max, d);
+				min = Math.min(min, d);
+			}
+			maxOver += max > cost.get(s) ? 1 : 0;
+			Assert.assertTrue(min <= cost.get(s));
+		}
+		Assert.assertEquals(126, maxOver);
 	}
 
 	/** The cost of the best completion of a tour, by brute force. */
