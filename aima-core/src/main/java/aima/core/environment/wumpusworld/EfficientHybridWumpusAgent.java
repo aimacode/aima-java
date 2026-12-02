@@ -126,7 +126,7 @@ public class EfficientHybridWumpusAgent extends HybridWumpusAgent {
             Set<Room> goals = new LinkedHashSet<>();
             goals.add(modelCave.getStart().getRoom());
             plan.add(WumpusAction.GRAB);
-            plan.addAll(planRouteToRooms(goals, safe));
+            plan.addAll(planRouteToRooms(goals, safe).orElse(Collections.emptyList()));
             plan.add(WumpusAction.CLIMB);
         }
 
@@ -136,7 +136,7 @@ public class EfficientHybridWumpusAgent extends HybridWumpusAgent {
             // Optimization: Agent remembers visited locations, no need to ask.
             unvisited = SetOps.difference(modelCave.getAllRooms(), visitedRooms);
             // plan <- PLAN-ROUTE(current, unvisited &cap; safe, safe)
-            plan.addAll(planRouteToRooms(unvisited, safe));
+            plan.addAll(planRouteToRooms(unvisited, safe).orElse(Collections.emptyList()));
         }
 
         // if plan is empty and ASK(KB, HaveArrow<sup>t</sup>) = true then
@@ -145,7 +145,7 @@ public class EfficientHybridWumpusAgent extends HybridWumpusAgent {
             Set<Room> possibleWumpus = getKB().askPossibleWumpusRooms(t);
             notifyViews("Ask possible Wumpus positions -> " + possibleWumpus);
             // plan <- PLAN-SHOT(current, possible_wumpus, safe)
-            plan.addAll(planShot(possibleWumpus, safe));
+            planShot(possibleWumpus, safe).ifPresent(plan::addAll);
         }
 
         // if plan is empty then //no choice but to take a risk
@@ -156,7 +156,7 @@ public class EfficientHybridWumpusAgent extends HybridWumpusAgent {
             notifyViews("Ask not unsafe -> " + notUnsafe);
             // plan <- PLAN-ROUTE(current, unvisited &cap; not_unsafe, safe)
             // Correction: Last argument must be not_unsafe!
-            plan.addAll(planRouteToRooms(unvisited, notUnsafe));
+            plan.addAll(planRouteToRooms(unvisited, notUnsafe).orElse(Collections.emptyList()));
         }
 
         // if plan is empty then
@@ -165,7 +165,7 @@ public class EfficientHybridWumpusAgent extends HybridWumpusAgent {
             // plan PLAN-ROUTE(current, {[1,1]}, safe) + [Climb]
             Set<Room> goal = new LinkedHashSet<>();
             goal.add(modelCave.getStart().getRoom());
-            plan.addAll(planRouteToRooms(goal, safe));
+            plan.addAll(planRouteToRooms(goal, safe).orElse(Collections.emptyList()));
             plan.add(WumpusAction.CLIMB);
         }
         // action <- POP(plan)
@@ -189,18 +189,19 @@ public class EfficientHybridWumpusAgent extends HybridWumpusAgent {
      *            a set of squares that can form part of the route
      *
      * @return the best sequence of actions that the agent have to do to reach a
-     *         goal from the current position.
+     *         goal from the current position, empty if the agent is already in
+     *         a goal position, or no value if no goal can be reached through
+     *         the allowed squares (the failure of PLAN-ROUTE).
      */
-    public List<WumpusAction> planRoute(Set<AgentPosition> goals, Set<Room> allowed) {
+    @Override
+    public Optional<List<WumpusAction>> planRoute(Set<AgentPosition> goals, Set<Room> allowed) {
         modelCave.setAllowed(allowed);
         Problem<AgentPosition, WumpusAction> problem = new GeneralProblem<>(currentPosition,
                 WumpusFunctions.createActionsFunction(modelCave),
                 WumpusFunctions.createResultFunction(modelCave), goals::contains);
         SearchForActions<AgentPosition, WumpusAction> search =
                 new AStarSearch<>(new GraphSearch<>(), WumpusFunctions.createManhattanDistanceFunction(goals));
-        Optional<List<WumpusAction>> actions = search.findActions(problem);
-
-        return actions.orElse(Collections.emptyList());
+        return search.findActions(problem);
     }
 
     /**
