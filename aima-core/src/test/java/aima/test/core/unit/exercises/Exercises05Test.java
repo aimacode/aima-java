@@ -58,6 +58,46 @@ public class Exercises05Test {
 		Assert.assertEquals(0.5, tttValue, 0.0); // a draw
 		for (long seed = 0; seed < 5; seed++)
 			Assert.assertTrue(play(ttt, optimal, new RandomPlayer<>(ttt, new Random(seed))) >= tttValue);
+		// the tree of the community answer: minimax takes a1 and gets 5 against any MIN, while against a
+		// MIN that always plays its right-hand move a2 would get 10
+		java.util.Map<String, Double> leaves = new java.util.HashMap<>();
+		leaves.put("a1 l", 5.0);
+		leaves.put("a1 r", 5.0);
+		leaves.put("a2 l", 0.0);
+		leaves.put("a2 r", 10.0);
+		Game<String, String, String> twoMoves = new Game<String, String, String>() {
+			public String getInitialState() {
+				return "";
+			}
+
+			public String[] getPlayers() {
+				return new String[] { "MAX", "MIN" };
+			}
+
+			public String getPlayer(String state) {
+				return state.isEmpty() ? "MAX" : "MIN";
+			}
+
+			public List<String> getActions(String state) {
+				return isTerminal(state) ? Collections.emptyList()
+						: state.isEmpty() ? Arrays.asList("a1", "a2") : Arrays.asList("l", "r");
+			}
+
+			public String getResult(String state, String move) {
+				return state.isEmpty() ? move : state + " " + move;
+			}
+
+			public boolean isTerminal(String state) {
+				return leaves.containsKey(state);
+			}
+
+			public double getUtility(String state, String player) {
+				return player.equals("MAX") ? leaves.get(state) : -leaves.get(state);
+			}
+		};
+		Assert.assertEquals("a1", MinimaxSearch.createFor(twoMoves).makeDecision(""));
+		Assert.assertEquals(5.0, minimaxValue(twoMoves, "", "MAX"), 0.0);
+		Assert.assertEquals(Arrays.asList(5.0, 10.0), Arrays.asList(leaves.get("a1 r"), leaves.get("a2 r")));
 	}
 
 	/** X_n minus O_n weighted as 3 X_2 + X_1 - (3 O_2 + O_1), from the view of player. */
@@ -114,8 +154,10 @@ public class Exercises05Test {
 		// depth-2 minimax with the linear evaluation
 		XYLocation best = null;
 		double bestValue = Double.NEGATIVE_INFINITY;
+		java.util.Map<XYLocation, Double> values = new java.util.HashMap<>();
 		for (XYLocation a : g.getActions(s)) {
 			double v = minimaxValue(g, g.getResult(s, a), TicTacToeState.X, 1, 2);
+			values.put(a, v);
 			if (v > bestValue) {
 				bestValue = v;
 				best = a;
@@ -125,6 +167,19 @@ public class Exercises05Test {
 				(state, d) -> d >= 2 || g.isTerminal(state), Exercises05Test::linearEval);
 		Assert.assertEquals(best, ab.makeDecision(s));
 		Assert.assertEquals(new XYLocation(1, 1), best); // the centre
+		Assert.assertEquals(1.0, values.get(best), 0.0);
+		// the twelve positions at depth 2, as in the community answer: X's move, O's reply (squares
+		// numbered from 1 by row and column, as in the answer) and the evaluation
+		int[][] depth2 = { { 2, 2, 1, 1, 1 }, { 2, 2, 1, 2, 2 }, { 1, 1, 1, 2, 1 }, { 1, 1, 1, 3, 0 },
+				{ 1, 1, 2, 2, -1 }, { 1, 1, 2, 3, 1 }, { 1, 1, 3, 3, 0 }, { 1, 2, 1, 1, -1 }, { 1, 2, 2, 2, -2 },
+				{ 1, 2, 2, 1, 0 }, { 1, 2, 3, 1, -1 }, { 1, 2, 3, 2, 0 } };
+		for (int[] d : depth2) {
+			TicTacToeState position = g.getResult(g.getResult(s, new XYLocation(d[0] - 1, d[1] - 1)),
+					new XYLocation(d[2] - 1, d[3] - 1));
+			Assert.assertEquals(d[4], linearEval(position, TicTacToeState.X), 0.0);
+		}
+		Assert.assertEquals(-1.0, values.get(new XYLocation(0, 0)), 0.0);
+		Assert.assertEquals(-2.0, values.get(new XYLocation(0, 1)), 0.0);
 		// the number of distinct games of tic-tac-toe
 		Assert.assertEquals(255168, countGames(g, s));
 	}
@@ -268,6 +323,33 @@ public class Exercises05Test {
 			int move = search.makeDecision(0);
 			Assert.assertEquals(t.value(0), t.value(move), 1e-9);
 		}
+		// the tree of the community answer: MAX, a chance node of two even outcomes for each move, MIN,
+		// and leaves bounded in [-2, 2]; *-alpha-beta with the window of section 5.5 for each child
+		ChanceTree trivial = new ChanceTree('X', 0, Arrays.asList(
+				evenChance(minOf(2, 2), minOf(1, 2)), evenChance(minOf(0, 2), minOf(-1, 0))), null);
+		int[] evaluated = { 0 };
+		Assert.assertEquals(1.5, trivial.expected(), 0.0);
+		Assert.assertEquals(1.5, star1(trivial, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, -2, 2, evaluated), 0.0);
+		// as in the community answer: the internal values, and the leaves 6, 7 and 8 pruned (the leaves are
+		// searched from left to right, so the 5 evaluated are the first 5)
+		List<Double> minValues = new ArrayList<>(), chanceValues = new ArrayList<>();
+		for (ChanceTree chance : trivial.children) {
+			chanceValues.add(chance.expected());
+			for (ChanceTree min : chance.children)
+				minValues.add(min.expected());
+		}
+		Assert.assertEquals(Arrays.asList(2.0, 1.0, 0.0, -1.0), minValues);
+		Assert.assertEquals(Arrays.asList(1.5, -0.5), chanceValues);
+		Assert.assertEquals(5, evaluated[0]);
+	}
+
+	private static ChanceTree minOf(double left, double right) {
+		return new ChanceTree('N', 0, Arrays.asList(new ChanceTree('L', left, null, null),
+				new ChanceTree('L', right, null, null)), null);
+	}
+
+	private static ChanceTree evenChance(ChanceTree first, ChanceTree second) {
+		return new ChanceTree('C', 0, Arrays.asList(first, second), Arrays.asList(0.5, 0.5));
 	}
 
 	// ---- parity with the other ports ----
@@ -375,6 +457,11 @@ public class Exercises05Test {
 	 * the states never resolved are draws by endless play.
 	 */
 	private static int loopAwareValue(int n) {
+		return loopAwareValues(n).getOrDefault(Arrays.asList(1, n, 1), 0);
+	}
+
+	/** The values for A of the states (square of A, square of B, 1 if A is to move) reached from the start. */
+	private static java.util.Map<List<Integer>, Integer> loopAwareValues(int n) {
 		java.util.function.Function<List<Integer>, Boolean> terminal = s -> s.get(0) == n || s.get(1) == 1;
 		java.util.function.Function<List<Integer>, List<List<Integer>>> moves = s -> {
 			List<List<Integer>> out = new ArrayList<>();
@@ -417,7 +504,7 @@ public class Exercises05Test {
 			value.putAll(resolved);
 			grown = !resolved.isEmpty();
 		}
-		return value.getOrDefault(start, 0);
+		return value;
 	}
 
 	// 5-Adversarial-Search/ex_8
@@ -425,6 +512,12 @@ public class Exercises05Test {
 	public void testCh05Ex08() {
 		for (int n = 3; n <= 8; n++)
 			Assert.assertEquals("n = " + n, n % 2 == 0 ? 1 : -1, loopAwareValue(n));
+		// the backed-up values of the tree for n = 4, as in the community answer
+		java.util.Map<List<Integer>, Integer> values = loopAwareValues(4);
+		for (List<Integer> won : Arrays.asList(Arrays.asList(1, 4, 1), Arrays.asList(2, 4, 0), Arrays.asList(2, 3, 1)))
+			Assert.assertEquals(won.toString(), Integer.valueOf(1), values.get(won));
+		for (List<Integer> lost : Arrays.asList(Arrays.asList(1, 3, 0), Arrays.asList(1, 2, 1), Arrays.asList(3, 2, 0)))
+			Assert.assertEquals(lost.toString(), Integer.valueOf(-1), values.get(lost));
 	}
 
 	private static long nodes(int n, int marked) {
@@ -544,6 +637,57 @@ public class Exercises05Test {
 			Assert.assertEquals(expected, countNodes(game, game.getInitialState()));
 			Assert.assertEquals(expected, nodes(n, 0));
 		}
+		// as in the community answer: the nodes of the trees without winning sets, and of the tree on 5
+		// squares with the winning sets {0, 1} and {2, 3}
+		List<Long> sizes = new ArrayList<>();
+		for (int n = 1; n <= 6; n++)
+			sizes.add(nodes(n, 0));
+		Assert.assertEquals(Arrays.asList(2L, 5L, 16L, 65L, 326L, 1957L), sizes);
+		Assert.assertEquals(262, winningSetNodes(new char[5], 'X', new int[][] { { 0, 1 }, { 2, 3 } }));
+		// the largest n searched in 1 second, 1 minute and 1 hour at 2e9 instructions a second and 100n
+		// instructions a node, visiting every node and, with perfect ordering, about their square root
+		List<Integer> all = new ArrayList<>(), root = new ArrayList<>();
+		for (int seconds : new int[] { 1, 60, 3600 }) {
+			int largestAll = 0, largestRoot = 0;
+			for (int n = 1; n < 40; n++) {
+				double size = 0, permutations = 1;
+				for (int k = 0; k <= n; k++) {
+					size += permutations;
+					permutations *= n - k;
+				}
+				if (size * 100 * n <= 2e9 * seconds)
+					largestAll = n;
+				if (Math.sqrt(size) * 100 * n <= 2e9 * seconds)
+					largestRoot = n;
+			}
+			all.add(largestAll);
+			root.add(largestRoot);
+		}
+		Assert.assertEquals(Arrays.asList(9, 11, 12), all);
+		Assert.assertEquals(Arrays.asList(14, 17, 20), root);
+	}
+
+	/**
+	 * The nodes of the tree of the generalized tic-tac-toe whose squares are those of the board, where a
+	 * player wins by holding all the squares of one of the winning sets.
+	 */
+	private static long winningSetNodes(char[] board, char toMove, int[][] winning) {
+		for (int[] set : winning) {
+			char first = board[set[0]];
+			boolean won = first != 0;
+			for (int square : set)
+				won &= board[square] == first;
+			if (won)
+				return 1;
+		}
+		long count = 1;
+		for (int i = 0; i < board.length; i++)
+			if (board[i] == 0) {
+				board[i] = toMove;
+				count += winningSetNodes(board, toMove == 'X' ? 'O' : 'X', winning);
+				board[i] = 0;
+			}
+		return count;
 	}
 
 	private static long countNodes(KInARow g, String s) {
@@ -678,6 +822,35 @@ public class Exercises05Test {
 			Assert.assertEquals(exact, bounded, 1e-12);
 			Assert.assertTrue(pruned[0] <= full[0]);
 		}
+		// the random trees of the community answer (MAX, chance, MIN, chance, MAX, with 2 or 3 moves at the
+		// decision nodes, two even outcomes and integer leaves in [-2, 2]): the answer has 188 leaves pruned,
+		// from a version that searched the children of a chance node with the full window, and with the
+		// window of each child aima-python prunes 617 of the 1970 leaves of its 30 trees; with this
+		// generator the trees differ, so only the pruning is asserted
+		int pruned = 0;
+		for (int t = 0; t < 30; t++) {
+			ChanceTree tree = randomTree(r, "XCNCX");
+			int[] all = { 0 }, seen = { 0 };
+			star1(tree, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
+					Double.POSITIVE_INFINITY, all);
+			Assert.assertEquals(tree.expected(),
+					star1(tree, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, -2, 2, seen), 1e-12);
+			pruned += all[0] - seen[0];
+		}
+		Assert.assertTrue(pruned > 0);
+	}
+
+	/** A random tree whose levels have the given kinds, with integer leaves in [-2, 2]. */
+	private static ChanceTree randomTree(Random r, String levels) {
+		if (levels.isEmpty())
+			return new ChanceTree('L', r.nextInt(5) - 2, null, null);
+		String rest = levels.substring(1);
+		if (levels.charAt(0) == 'C')
+			return evenChance(randomTree(r, rest), randomTree(r, rest));
+		List<ChanceTree> children = new ArrayList<>();
+		for (int i = 2 + r.nextInt(2); i > 0; i--)
+			children.add(randomTree(r, rest));
+		return new ChanceTree(levels.charAt(0), 0, children, null);
 	}
 	// 5-Adversarial-Search/ex_2
 	@Test
