@@ -27,12 +27,12 @@ public enum CellWorldAction implements Action {
 		_actions.add(Down);
 		_actions.add(Left);
 		_actions.add(Right);
-		_actions.add(None);
 	}
 
 	/**
 	 * 
-	 * @return a set of the actual actions.
+	 * @return a set of the actual actions, Up, Down, Left and Right; None, the
+	 *         action that stays in place, is not among them, as in figure 17.1.
 	 */
 	public static Set<CellWorldAction> actions() {
 		return _actions;

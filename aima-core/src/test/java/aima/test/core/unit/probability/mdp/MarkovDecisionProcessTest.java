@@ -37,7 +37,7 @@ public class MarkovDecisionProcessTest {
 			if (4 == s.getX() && (3 == s.getY() || 2 == s.getY())) {
 				Assert.assertEquals(0, mdp.actions(s).size());
 			} else {
-				Assert.assertEquals(5, mdp.actions(s).size());
+				Assert.assertEquals(4, mdp.actions(s).size());
 			}
 		}
 	}
@@ -120,7 +120,7 @@ public class MarkovDecisionProcessTest {
 		Assert.assertEquals(11, zero.states().size());
 		Assert.assertTrue(zero.states().contains(zeros.getCellAt(1, 2)));
 		Assert.assertEquals(0.0, zero.reward(zeros.getCellAt(1, 2)), 0);
-		Assert.assertEquals(5, zero.actions(zeros.getCellAt(1, 2)).size());
+		Assert.assertEquals(4, zero.actions(zeros.getCellAt(1, 2)).size());
 		Assert.assertEquals(0.8, zero.transitionProbability(zeros.getCellAt(1, 2), zeros.getCellAt(1, 1),
 				CellWorldAction.Up), 1e-12);
 	}
