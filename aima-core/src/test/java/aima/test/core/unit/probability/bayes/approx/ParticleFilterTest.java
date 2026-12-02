@@ -3,7 +3,16 @@ package aima.test.core.unit.probability.bayes.approx;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+import aima.core.probability.RandomVariable;
+import aima.core.probability.bayes.FiniteNode;
 import aima.core.probability.bayes.approx.ParticleFiltering;
+import aima.core.probability.bayes.impl.BayesNet;
+import aima.core.probability.bayes.impl.DynamicBayesNet;
+import aima.core.probability.bayes.impl.FullCPTNode;
 import aima.core.probability.example.DynamicBayesNetExampleFactory;
 import aima.core.probability.example.ExampleRV;
 import aima.core.probability.proposition.AssignmentProposition;
@@ -96,5 +105,30 @@ public class ParticleFilterTest {
 		Assert.assertEquals(1, S.length);
 		Assert.assertEquals(ExampleRV.RAIN_t_RV, S[0][0].getTermVariable());
 		Assert.assertEquals(true, S[0][0].getValue());
+	}
+
+	@Test
+	public void testAPerfectSensorRulesOutTheParticlesThatContradictIt() {
+		// the umbrella world with P(umbrella | rain) = 1 and P(umbrella | not
+		// rain) = 0: the particles without rain get weight 0 and are never
+		// resampled
+		FiniteNode prior = new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 });
+		FiniteNode rainTm1 = new FullCPTNode(ExampleRV.RAIN_tm1_RV, new double[] { 0.5, 0.5 });
+		FiniteNode rainT = new FullCPTNode(ExampleRV.RAIN_t_RV, new double[] { 0.7, 0.3, 0.3, 0.7 }, rainTm1);
+		new FullCPTNode(ExampleRV.UMBREALLA_t_RV, new double[] { 1, 0, 0, 1 }, rainT);
+		Map<RandomVariable, RandomVariable> x0ToX1 = new HashMap<>();
+		x0ToX1.put(ExampleRV.RAIN_tm1_RV, ExampleRV.RAIN_t_RV);
+		DynamicBayesNet dbn = new DynamicBayesNet(new BayesNet(prior), x0ToX1,
+				Collections.singleton(ExampleRV.UMBREALLA_t_RV), rainTm1);
+		// the prior gives rain to the first two particles; the transitions
+		// give rain at t to the first and the third; resampling draws from
+		// the weights (1/2, 0, 1/2, 0)
+		ParticleFiltering pf = new ParticleFiltering(4, dbn, new MockRandomizer(
+				new double[] { 0.4, 0.4, 0.6, 0.6, 0.7, 0.71, 0.29, 0.31, 0.1, 0.45, 0.55, 0.99 }));
+		AssignmentProposition[][] S = pf.particleFiltering(new AssignmentProposition[] {
+				new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true) });
+		Assert.assertEquals(4, S.length);
+		for (AssignmentProposition[] particle : S)
+			Assert.assertEquals(true, particle[0].getValue());
 	}
 }
