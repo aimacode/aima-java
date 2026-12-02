@@ -362,6 +362,11 @@ public class Exercises05Test {
 		Assert.assertEquals(-4.0, minimaxValue(figure, start, "P"), 0.0);
 		Assert.assertEquals("c", MinimaxSearch.createFor(figure).makeDecision(start));
 		Assert.assertEquals("c", AlphaBetaSearch.createFor(figure).makeDecision(start));
+		// cc is -2, de and df are -4, as in the community answer
+		Assert.assertEquals(-4.0, minimaxValue(figure, Arrays.asList("c", "d", false, 1), "P"), 0.0);
+		Assert.assertEquals(-2.0, figure.getUtility(Arrays.asList("c", "c", true, 2), "P"), 0.0);
+		Assert.assertEquals(-4.0, minimaxValue(figure, Arrays.asList("d", "e", false, 3), "P"), 0.0);
+		Assert.assertEquals(-4.0, minimaxValue(figure, Arrays.asList("d", "f", false, 3), "P"), 0.0);
 	}
 
 	/**
