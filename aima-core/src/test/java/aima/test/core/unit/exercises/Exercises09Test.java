@@ -74,12 +74,39 @@ public class Exercises09Test {
 	@Test
 	public void testCh09Ex04() {
 		unifyPairs("John");
+		// as in the community answer
+		Assert.assertEquals(bindings("x", "A", "y", "B", "z", "B"), mgu("P(A,B,B)", "P(x,y,z)", "John"));
+		Assert.assertEquals(bindings("x", "John", "y", "John"), mgu("Older(Father(y),y)", "Older(Father(x),John)", "John"));
+	}
+
+	/** The most general unifier of the two sentences, each variable mapped to its final term. */
+	private static Map<String, String> mgu(String a, String b, String john) {
+		FOLDomain d = domain(new String[] { "A", "B", john, "Richard", "IBM", "X", "Y" }, new String[] { "G", "F", "Father", "Mother" },
+				new String[] { "P", "Q", "Older", "Knows", "Employs", "Geq" });
+		FOLParser parser = new FOLParser(d);
+		Map<Variable, Term> theta = new Unifier().unify(parser.parse(a), parser.parse(b));
+		if (theta == null)
+			return null;
+		Map<String, String> result = new java.util.TreeMap<>();
+		for (Variable v : theta.keySet())
+			result.put(v.getValue(), resolve(theta, v).toString());
+		return result;
+	}
+
+	private static Map<String, String> bindings(String... pairs) {
+		Map<String, String> result = new java.util.TreeMap<>();
+		for (int i = 0; i < pairs.length; i += 2)
+			result.put(pairs[i], pairs[i + 1]);
+		return result;
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_5
 	@Test
 	public void testCh09Ex05() {
 		unifyPairs("Jerry");
+		// as in the community answer: the most general unifiers
+		Assert.assertEquals(bindings("x", "A", "y", "A", "z", "B"), mgu("P(A,A,B)", "P(x,y,z)", "Jerry"));
+		Assert.assertEquals(bindings("x", "Jerry", "y", "Jerry"), mgu("Older(Father(y),y)", "Older(Father(x),Jerry)", "Jerry"));
 	}
 
 	private static FOLKnowledgeBase hornKB(FOLKnowledgeBase kb) {
@@ -100,6 +127,12 @@ public class Exercises09Test {
 		FOLKnowledgeBase fc = hornKB(new FOLKnowledgeBase(hornDomain(), new FOLFCAsk()));
 		Assert.assertTrue(fc.ask("P(B)").isTrue());
 		Assert.assertFalse(fc.ask("Q(A)").isTrue());
+		// as in the community answer: FC stops with these facts
+		Set<String> facts = new java.util.TreeSet<>();
+		for (aima.core.logic.fol.kb.data.Clause c : fc.getAllClauses())
+			if (c.isUnitClause() && c.getNumberPositiveLiterals() == 1)
+				facts.add(c.getPositiveLiterals().get(0).toString());
+		Assert.assertEquals(new java.util.TreeSet<>(Arrays.asList("P(A)", "Q(B)", "P(F(B))", "P(B)")), facts);
 		// depth-first backward chaining on P(B) keeps proving P(F(B)), P(F(F(B))), ...
 		FOLKnowledgeBase bc = hornKB(new FOLKnowledgeBase(hornDomain()));
 		Throwable[] thrown = { null };
@@ -129,6 +162,19 @@ public class Exercises09Test {
 				bindings.add(resolve(p.getAnswerBindings(), new Variable("x")));
 			Assert.assertEquals(new HashSet<>(Arrays.asList(new Constant("West"))), bindings);
 		}
+		// as in the community answer: the nonempty values of goals up to the first answer, in order, with the
+		// variables of the rules shown as _
+		FOLKnowledgeBase kb = FOLKnowledgeBaseFactory.createWeaponsKnowledgeBase(new FOLBCAsk());
+		List<String> log = new ArrayList<>();
+		bcOr(kb, atom(kb, "Criminal(x)"), new HashMap<>(), (goals, theta) -> {
+			List<String> shown = new ArrayList<>();
+			for (AtomicSentence g : goals)
+				shown.add(substAll(theta, g).toString().replaceAll("\\bv+\\d+\\b", "_"));
+			log.add(shown.toString());
+		}, theta -> true);
+		Assert.assertEquals(Arrays.asList("[American(x), Weapon(_), Sells(x,_,_), Hostile(_)]",
+				"[Weapon(_), Sells(West,_,_), Hostile(_)]", "[Missile(_)]", "[Sells(West,M1,_), Hostile(_)]",
+				"[Missile(M1), Owns(Nono,M1)]", "[Owns(Nono,M1)]", "[Hostile(Nono)]", "[Enemy(Nono,America)]"), log);
 	}
 
 	/** Follows chains of variable bindings to the final term. */
@@ -174,6 +220,11 @@ public class Exercises09Test {
 		Assert.assertEquals(constants("Two", "One", "Three"),
 				answers(kb, "P(a,Cons(Two,Cons(One,Cons(Three,Nil))))", "a"));
 		Assert.assertEquals(constants("Two"), answers(kb, "P(Two,Cons(One,Cons(a,Cons(Three,Nil))))", "a"));
+		// as in the community answer: the solutions in order, and none for the empty list
+		Assert.assertEquals(Arrays.asList(), orderedAnswers(kb, "P(a,Nil)", "a"));
+		Assert.assertEquals(Arrays.asList("Two", "One", "Three"),
+				orderedAnswers(kb, "P(a,Cons(Two,Cons(One,Cons(Three,Nil))))", "a"));
+		Assert.assertEquals(Arrays.asList("Two"), orderedAnswers(kb, "P(Two,Cons(One,Cons(a,Cons(Three,Nil))))", "a"));
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_19
@@ -183,6 +234,56 @@ public class Exercises09Test {
 		Assert.assertEquals(constants("One", "Two", "Three"),
 				answers(kb, "P(a,Cons(One,Cons(Two,Cons(Three,Nil))))", "a"));
 		Assert.assertEquals(constants("Two"), answers(kb, "P(Two,Cons(One,Cons(a,Cons(Three,Nil))))", "a"));
+		// as in the community answer: the solutions in order, and none for the empty list
+		Assert.assertEquals(Arrays.asList(), orderedAnswers(kb, "P(a,Nil)", "a"));
+		Assert.assertEquals(Arrays.asList("One", "Two", "Three"),
+				orderedAnswers(kb, "P(a,Cons(One,Cons(Two,Cons(Three,Nil))))", "a"));
+		Assert.assertEquals(Arrays.asList("Two"), orderedAnswers(kb, "P(Two,Cons(One,Cons(a,Cons(Three,Nil))))", "a"));
+	}
+
+	/**
+	 * Depth-first backward chaining in the order of FOL-BC-ASK (Figure 9.6), as the generators of aima-python run it:
+	 * the clauses in the order of the KB, the goals of a body from left to right. Each call of the AND step on goals
+	 * and on bindings is passed to the trace, and onAnswer gets each answer and returns true to stop.
+	 */
+	private static boolean bcAnd(FOLKnowledgeBase kb, List<AtomicSentence> goals, Map<Variable, Term> theta,
+			java.util.function.BiConsumer<List<AtomicSentence>, Map<Variable, Term>> trace,
+			java.util.function.Predicate<Map<Variable, Term>> onAnswer) {
+		if (theta == null)
+			return false;
+		if (goals.isEmpty())
+			return onAnswer.test(theta);
+		trace.accept(goals, theta);
+		List<AtomicSentence> rest = goals.subList(1, goals.size());
+		return bcOr(kb, goals.get(0), theta, trace, theta1 -> bcAnd(kb, rest, theta1, trace, onAnswer));
+	}
+
+	/** The OR step of the backward chaining of bcAnd: each clause whose head unifies with the goal, in turn. */
+	private static boolean bcOr(FOLKnowledgeBase kb, AtomicSentence goal, Map<Variable, Term> theta,
+			java.util.function.BiConsumer<List<AtomicSentence>, Map<Variable, Term>> trace,
+			java.util.function.Predicate<Map<Variable, Term>> onAnswer) {
+		for (aima.core.logic.fol.kb.data.Clause clause : kb.getAllDefiniteClauses()) {
+			aima.core.logic.fol.kb.data.Clause c = kb.standardizeApart(clause);
+			List<AtomicSentence> body = new ArrayList<>();
+			for (Literal l : c.getNegativeLiterals())
+				body.add(l.getAtomicSentence());
+			Map<Variable, Term> unified = new Unifier().unify(c.getPositiveLiterals().get(0).getAtomicSentence(), goal,
+					new HashMap<>(theta));
+			if (bcAnd(kb, body, unified, trace, onAnswer))
+				return true;
+		}
+		return false;
+	}
+
+	/** The values of the variable in the answers of the query, in the order backward chaining finds them. */
+	private static List<String> orderedAnswers(FOLKnowledgeBase kb, String query, String var) {
+		List<String> result = new ArrayList<>();
+		bcOr(kb, atom(kb, query), new HashMap<>(), (goals, theta) -> {
+		}, theta -> {
+			result.add(resolve(theta, new Variable(var)).toString());
+			return false;
+		});
+		return result;
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_24
@@ -193,6 +294,8 @@ public class Exercises09Test {
 		Sentence barber = kb.tell("EXISTS p FORALL q (S(p,q) <=> NOT(S(q,q)))");
 		CNF cnf = kb.convertToCNF(barber);
 		Assert.assertEquals(2, cnf.getConjunctionOfClauses().size());
+		// as in the community answer: S(P, q) | S(q, q) and ~S(P, q) | ~S(q, q), with P the Skolem constant
+		Assert.assertEquals(Arrays.asList("[S(v,v), S(Sk,v)]", "[~S(v,v), ~S(Sk,v)]"), clauseStrings(cnf.getConjunctionOfClauses()));
 		// the clauses are inconsistent, so they entail even an unrelated fact
 		Assert.assertTrue(kb.ask("Unrelated(C)").isTrue());
 	}
@@ -203,6 +306,15 @@ public class Exercises09Test {
 		kb.tell("FORALL x (" + kind + "(x) => Animal(x))");
 		InferenceResult r = kb.ask("FORALL h (EXISTS y (" + kind + "(y) AND HeadOf(h,y)) => EXISTS z (Animal(z) AND HeadOf(h,z)))");
 		Assert.assertTrue(r.isTrue());
+		// as in the community answer: one clause for the premise, three for the negated conclusion
+		List<aima.core.logic.fol.kb.data.Clause> clauses = new ArrayList<>(
+				kb.convertToClauses(new FOLParser(kb.domain).parse("FORALL x (" + kind + "(x) => Animal(x))")));
+		clauses.addAll(kb.convertToClauses(new FOLParser(kb.domain).parse("NOT(FORALL h (EXISTS x (" + kind
+				+ "(x) AND HeadOf(h,x)) => EXISTS y (Animal(y) AND HeadOf(h,y))))")));
+		List<String> expected = new ArrayList<>(Arrays.asList("[" + kind + "(Sk)]", "[HeadOf(Sk,Sk)]",
+				"[~" + kind + "(v), Animal(v)]", "[~Animal(v), ~HeadOf(Sk,v)]"));
+		java.util.Collections.sort(expected);
+		Assert.assertEquals(expected, clauseStrings(clauses));
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_27
@@ -316,7 +428,25 @@ public class Exercises09Test {
 	// 9-Inference-In-First-Order-Logic/ex_12
 	@Test
 	public void testCh09Ex12() {
-		Assert.assertTrue(iterativeDeepeningProof(leq("N4", "N5"), "Leq(N5,Plus(N4,N9))", 5) > 0);
+		FOLKnowledgeBase kb = leq("N4", "N5");
+		Assert.assertTrue(iterativeDeepeningProof(kb, "Leq(N5,Plus(N4,N9))", 5) > 0);
+		// as in the community answer: the three forward-chaining steps, each a rule with its premises and conclusion
+		String[][] steps = { { "Leq(w,y)", "Leq(x,z)", "Leq(Plus(w,x),Plus(y,z))", "Leq(N0,N4)", "Leq(N5,N9)",
+				"Leq(Plus(N0,N5),Plus(N4,N9))" },
+				{ "Leq(x,y)", "Leq(y,z)", "Leq(x,z)", "Leq(N5,Plus(N5,N0))", "Leq(Plus(N5,N0),Plus(N0,N5))",
+						"Leq(N5,Plus(N0,N5))" },
+				{ "Leq(x,y)", "Leq(y,z)", "Leq(x,z)", "Leq(N5,Plus(N0,N5))", "Leq(Plus(N0,N5),Plus(N4,N9))",
+						"Leq(N5,Plus(N4,N9))" } };
+		for (String[] step : steps) {
+			Map<Variable, Term> theta = new Unifier().unify(Arrays.asList(atom(kb, step[0]), atom(kb, step[1])),
+					Arrays.asList(atom(kb, step[3]), atom(kb, step[4])), new HashMap<>());
+			Assert.assertNotNull(theta);
+			Assert.assertEquals(atom(kb, step[5]), substAll(theta, atom(kb, step[2])));
+		}
+		// the premises of the second step are instances of axioms 4 and 6
+		Assert.assertNotNull(new Unifier().unify(atom(kb, "Leq(x,Plus(x,N0))"), atom(kb, "Leq(N5,Plus(N5,N0))")));
+		Assert.assertNotNull(new Unifier().unify(atom(kb, "Leq(Plus(x,y),Plus(y,x))"),
+				atom(kb, "Leq(Plus(N5,N0),Plus(N0,N5))")));
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_13
@@ -374,6 +504,13 @@ public class Exercises09Test {
 		fc.setInferenceProcedure(new FOLFCAsk());
 		for (Term h : answers)
 			Assert.assertTrue(h.toString(), fc.ask("Horse(" + h + ")").isTrue());
+		// as in the community answer: forward chaining finds exactly these two, once a query it cannot prove has
+		// saturated the KB
+		Assert.assertFalse(fc.ask("Cow(Charlie)").isTrue());
+		Set<Term> forward = new HashSet<>();
+		for (Map<Variable, Term> theta : fc.fetch(new Literal(atom(fc, "Horse(h)"))))
+			forward.add(resolve(theta, new Variable("h")));
+		Assert.assertEquals(constants("Bluebeard", "Charlie"), forward);
 	}
 
 	private static String list(String... items) {
@@ -439,6 +576,60 @@ public class Exercises09Test {
 			String from = path.get(i), to = path.get(i + 1);
 			Assert.assertTrue(Arrays.stream(successors).anyMatch(s -> s[0].equals(from) && s[1].equals(to)));
 		}
+		// as in the community answer: the graph S -> A, B; A -> C, D; B -> C; C -> G gives S, A, C, G
+		String[][] edges = { { "S", "A" }, { "S", "B" }, { "A", "C" }, { "B", "C" }, { "C", "G" }, { "A", "D" } };
+		List<String> facts = new ArrayList<>();
+		for (String[] e : edges)
+			facts.add("Successor(" + e[0] + "," + e[1] + ")");
+		facts.addAll(Arrays.asList("Goal(G)", "(Goal(x) => Solve(x,Cons(x,Nil)))",
+				"((Successor(x,y) AND Solve(y,p)) => Solve(x,Cons(x,p)))"));
+		FOLKnowledgeBase graph = kb(new String[] { "S", "A", "B", "C", "D", "G", "Nil" }, new String[] { "Cons" },
+				new String[] { "Successor", "Goal", "Solve" }, facts.toArray(new String[0]));
+		Assert.assertEquals(Arrays.asList("S", "A", "C", "G"),
+				unlist(boundedProve(graph, atom(graph, "Solve(S,p)"), 20).getArgs().get(1)));
+	}
+
+	/** The single definite clause of the community answer for a 3-SAT problem over X1..Xn. */
+	private static String satClause(int[][] clauses, int n) {
+		List<String> body = new ArrayList<>();
+		for (int i = 1; i <= n; i++)
+			body.add("Not(x" + i + ",n" + i + ")");
+		for (int[] c : clauses) {
+			List<String> literals = new ArrayList<>();
+			for (int l : c)
+				literals.add((l > 0 ? "x" : "n") + Math.abs(l));
+			body.add("Or(" + String.join(",", literals) + ")");
+		}
+		String s = body.get(0);
+		for (int i = 1; i < body.size(); i++)
+			s = "(" + s + " AND " + body.get(i) + ")";
+		return "(" + s + " => Satisfiable(Problem))";
+	}
+
+	private static boolean satisfiable(int[][] clauses) {
+		List<String> facts = new ArrayList<>(Arrays.asList("Not(T,F)", "Not(F,T)"));
+		for (String a : new String[] { "T", "F" })
+			for (String b : new String[] { "T", "F" })
+				for (String c : new String[] { "T", "F" })
+					if (!(a + b + c).equals("FFF"))
+						facts.add("Or(" + a + "," + b + "," + c + ")");
+		Assert.assertEquals(9, facts.size());
+		facts.add(satClause(clauses, 3));
+		FOLKnowledgeBase kb = kb(new String[] { "T", "F", "Problem" }, new String[] {},
+				new String[] { "Not", "Or", "Satisfiable" }, facts.toArray(new String[0]));
+		return kb.ask("Satisfiable(Problem)").isTrue();
+	}
+
+	// 9-Inference-In-First-Order-Logic/ex_10
+	@Test
+	public void testCh09Ex10() {
+		// as in the community answer: one definite clause and 9 ground facts encode any 3-SAT problem (the
+		// proposition Satisfiable is written as a predicate on a constant, since the parser wants arguments)
+		Assert.assertTrue(satisfiable(new int[][] { { 1, 2, -3 }, { -1, 2, 3 }, { -2, -3, 1 }, { -1, -2, -3 } }));
+		int[][] allSigns = new int[8][];
+		for (int m = 0; m < 8; m++)
+			allSigns[m] = new int[] { (m & 4) == 0 ? 1 : -1, (m & 2) == 0 ? 2 : -2, (m & 1) == 0 ? 3 : -3 };
+		Assert.assertFalse(satisfiable(allSigns));
 	}
 
 	/**
@@ -518,6 +709,16 @@ public class Exercises09Test {
 		Assert.assertEquals(new Constant("John"), substAll(theta, atom(kb, "Ancestor(y,y)")).getArgs().get(0));
 		// a query that cannot be derived runs into the bound
 		Assert.assertNull(boundedFc(kb, facts, atom(kb, "Ancestor(Mother(John),Mother(Mother(John)))"), 5));
+		// as in the community answer: (1) at once, (2) and (3) after one iteration, (3) with y unbound; with a
+		// bound of n the search checks the query before n expansions, so one iteration is a bound of 2
+		Assert.assertNotNull(boundedFc(kb, facts, atom(kb, "Ancestor(Mother(y),John)"), 1));
+		AtomicSentence second = atom(kb, "Ancestor(Mother(Mother(y)),John)");
+		Assert.assertNull(boundedFc(kb, facts, second, 1));
+		Assert.assertEquals(new Constant("John"),
+				substAll(boundedFc(kb, facts, second, 2), atom(kb, "Ancestor(y,y)")).getArgs().get(0));
+		AtomicSentence third = atom(kb, "Ancestor(Mother(Mother(Mother(y))),Mother(y))");
+		Assert.assertNull(boundedFc(kb, facts, third, 1));
+		Assert.assertTrue(substAll(boundedFc(kb, facts, third, 2), atom(kb, "Ancestor(y,y)")).getArgs().get(0) instanceof Variable);
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_8
@@ -574,6 +775,23 @@ public class Exercises09Test {
 		Assert.assertEquals(2, resolvents.size());
 		Assert.assertTrue(resolvents.toString(), resolvents.stream().anyMatch(r -> r.contains("Q(A)") && r.contains("~Q(B)")));
 		Assert.assertTrue(resolvents.toString(), resolvents.stream().anyMatch(r -> r.contains("P(B)") && r.contains("~P(A)")));
+		// as in the community answer
+		aima.core.logic.fol.kb.data.Clause c3 = kb.convertToClauses(new FOLParser(d).parse("(NOT(P(A)) OR NOT(P(B)))"))
+				.iterator().next();
+		Assert.assertEquals(Arrays.asList("[~P(A), Q(B)]", "[~P(B), Q(A)]"), clauseStrings(c1.binaryResolvents(c3)));
+	}
+
+	/** The clauses as sorted strings, with every variable renamed v and every Skolem constant Sk. */
+	private static List<String> clauseStrings(java.util.Collection<aima.core.logic.fol.kb.data.Clause> clauses) {
+		List<String> out = new ArrayList<>();
+		for (aima.core.logic.fol.kb.data.Clause c : clauses) {
+			String text = c.toString();
+			for (Variable v : new aima.core.logic.fol.VariableCollector().collectAllVariables(c))
+				text = text.replaceAll("\\b" + v.getValue() + "\\b", "v");
+			out.add(text.replaceAll("\\bSC\\d+\\b", "Sk"));
+		}
+		java.util.Collections.sort(out);
+		return out;
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_29
@@ -587,6 +805,9 @@ public class Exercises09Test {
 		FOLKnowledgeBase fromA = new FOLKnowledgeBase(d, new FOLOTTERLikeTheoremProver(2000, false));
 		fromA.tell(a);
 		Assert.assertFalse(fromA.ask(b).isTrue());
+		// as in the community answer: one step with {x/X, y/Y} in (f), the occurs check in (g)
+		Assert.assertEquals(bindings("x", "X", "y", "Y"), mgu("Geq(x,Y)", "Geq(X,y)", "John"));
+		Assert.assertNull(mgu("Geq(x,F(x))", "Geq(G(y),y)", "John"));
 	}
 
 	/** Every term obtained from the term by replacing some subterms with new variables. */
@@ -653,5 +874,11 @@ public class Exercises09Test {
 				top.add(n);
 		Assert.assertEquals(1, top.size());
 		Assert.assertTrue(top.get(0).getArgs().stream().allMatch(t -> t instanceof Variable));
+		// as in the community answer: the lattice of Employs(IBM, y) has four nodes, and the query
+		// Employs(x, Father(x)) unifies only with the second sentence
+		for (String node : new String[] { "Employs(x,y)", "Employs(IBM,y)", "Employs(x,x)", "Employs(IBM,IBM)" })
+			Assert.assertNotNull(node, mgu(node, "Employs(IBM,y)", "John"));
+		Assert.assertNull(mgu("Employs(x,Father(x))", "Employs(Mother(John),Father(Richard))", "John"));
+		Assert.assertEquals(bindings("x", "IBM", "y", "Father(IBM)"), mgu("Employs(x,Father(x))", "Employs(IBM,y)", "John"));
 	}
 }
