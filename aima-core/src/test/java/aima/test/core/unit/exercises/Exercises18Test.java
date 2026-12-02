@@ -559,6 +559,8 @@ public class Exercises18Test {
 			Assert.assertTrue(e >= 0 && e <= 1);
 			Assert.assertTrue(errors[best] <= e);
 		}
+		// the errors that java.util.Random gives with these seeds; the book fixes no outcome
+		Assert.assertArrayEquals(new double[] { 8 / 12.0, 10 / 12.0, 10 / 12.0, 9 / 12.0 }, errors, 1e-12);
 	}
 
 	// ---- partial exercises ----
