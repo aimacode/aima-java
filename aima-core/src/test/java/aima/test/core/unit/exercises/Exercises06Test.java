@@ -148,12 +148,53 @@ public class Exercises06Test {
 		return csp;
 	}
 
+	/**
+	 * The domains of the regions after the revisions of the arcs in the order of the community answers
+	 * of exercises 6.11 and 6.12, each domain written as the string of its colors.
+	 */
+	private static Map<String, String> reviseInOrder(MapColoringCSP csp) {
+		String[][] arcs = { { "SA", "WA" }, { "SA", "V" }, { "NT", "WA" }, { "NT", "SA" }, { "NSW", "V" },
+				{ "NSW", "SA" }, { "Q", "SA" }, { "Q", "NT" }, { "Q", "NSW" } };
+		for (String[] arc : arcs) {
+			Variable xi = new Variable(arc[0]), xj = new Variable(arc[1]);
+			for (String x : new ArrayList<>(csp.getDomain(xi).asList())) {
+				boolean supported = false;
+				for (String y : csp.getDomain(xj)) {
+					Assignment<Variable, String> pair = new Assignment<>();
+					pair.add(xi, x);
+					pair.add(xj, y);
+					boolean consistent = true;
+					for (Constraint<Variable, String> c : csp.getConstraints(xi))
+						if (c.getScope().contains(xj))
+							consistent &= c.isSatisfiedWith(pair);
+					supported |= consistent;
+				}
+				if (!supported)
+					csp.removeValueFromDomain(xi, x);
+			}
+		}
+		Map<String, String> domains = new HashMap<>();
+		for (Variable v : csp.getVariables())
+			domains.put(v.getName(), String.join("", csp.getDomain(v).asList()));
+		return domains;
+	}
+
+	private static Map<String, String> regions(String... nameAndColors) {
+		Map<String, String> result = new HashMap<>();
+		for (int i = 0; i < nameAndColors.length; i += 2)
+			result.put(nameAndColors[i], nameAndColors[i + 1]);
+		return result;
+	}
+
 	// 6-Constraint-Satisfaction-Problems/ex_11
 	@Test
 	public void testCh06Ex11() {
 		MapColoringCSP csp = australiaWith("G", "R");
 		Assert.assertTrue(new AC3Strategy<Variable, String>().apply(csp).inconsistencyFound());
 		Assert.assertEquals(0, countSolutions(australiaWith("G", "R")));
+		// as in the community answer: the revisions in the order of the answer empty Q
+		Assert.assertEquals(regions("SA", "B", "WA", "G", "NT", "R", "Q", "", "NSW", "G", "V", "R", "T", "RGB"),
+				reviseInOrder(australiaWith("G", "R")));
 	}
 
 	// 6-Constraint-Satisfaction-Problems/ex_12
@@ -164,6 +205,9 @@ public class Exercises06Test {
 		Assert.assertEquals(0, countSolutions(australiaWith("R", "B")));
 		// a satisfiable pair is not rejected
 		Assert.assertFalse(new AC3Strategy<Variable, String>().apply(australiaWith("R", "R")).inconsistencyFound());
+		// as in the community answer: the revisions in the order of the answer empty Q
+		Assert.assertEquals(regions("SA", "G", "WA", "R", "NT", "B", "Q", "", "NSW", "R", "V", "B", "T", "RGB"),
+				reviseInOrder(australiaWith("R", "B")));
 	}
 
 	/** A random binary CSP; the same seed gives the same CSP. */
@@ -222,6 +266,9 @@ public class Exercises06Test {
 	public void testCh06Ex16() {
 		SudokuCSP sudoku = new SudokuCSP(SudokuCSP.EASY1);
 		Assignment<Variable, Integer> given = sudoku.inferAssignment();
+		// the puzzle of the community answer has 32 givens, as in the community answer; the squares left
+		// in conflict after 500 steps (20) and the steps of the solving run (677) depend on the generator
+		Assert.assertEquals(32, given.getVariables().size());
 		Optional<Assignment<Variable, Integer>> result = new MinConflictsSolver<Variable, Integer>(2000)
 				.solve(sudoku);
 		if (result.isPresent()) {
@@ -378,6 +425,32 @@ public class Exercises06Test {
 		Assert.assertTrue(result.get().isSolution(csp));
 		// X0 < X2 < X3 over {0, 1, 2} forces X0 = 0, which the backward arc-consistency pass finds
 		Assert.assertEquals(Integer.valueOf(0), result.get().getValue(vars.get(0)));
+		// the chain A - B - C of the community answer, with domains {2, 1}, {1, 2} and {1} and different
+		// values along the edges
+		java.util.Map<String, List<Integer>> domains = new java.util.LinkedHashMap<>();
+		domains.put("A", Arrays.asList(2, 1));
+		domains.put("B", Arrays.asList(1, 2));
+		domains.put("C", Collections.singletonList(1));
+		CSP<Variable, Integer> chain = binaryCsp(domains);
+		constrain(chain, "A", "B", (a, b) -> !a.equals(b));
+		constrain(chain, "B", "C", (a, b) -> !a.equals(b));
+		Optional<Assignment<Variable, Integer>> solved = new TreeCspSolver<Variable, Integer>().solve(chain);
+		Assert.assertTrue(solved.isPresent() && solved.get().isSolution(chain));
+		// as in the community answer
+		Assert.assertEquals(Arrays.asList(1, 2, 1), Arrays.asList(solved.get().getValue(new Variable("A")),
+				solved.get().getValue(new Variable("B")), solved.get().getValue(new Variable("C"))));
+		// with the arc-consistency pass run from the root to the leaves, making A consistent with B removes
+		// nothing, and B is reduced to {2} only afterwards: A takes its first value 2, which leaves B without
+		// a value
+		List<List<Integer>> pass = new ArrayList<>();
+		for (List<Integer> d : domains.values())
+			pass.add(new ArrayList<>(d));
+		for (int i = 1; i < pass.size(); i++) {
+			List<Integer> child = pass.get(i);
+			pass.get(i - 1).removeIf(x -> child.stream().allMatch(x::equals));
+		}
+		Assert.assertEquals(Arrays.asList(2, 1), pass.get(0));
+		Assert.assertEquals(Collections.singletonList(2), pass.get(1));
 	}
 
 	/** Domino tiling: each square is valued by the neighbouring square it is paired with. */
@@ -684,6 +757,20 @@ public class Exercises06Test {
 		}
 		List<String> regions = Arrays.asList("SA", "WA", "NT", "Q", "NSW", "V", "T");
 		Assert.assertEquals(Collections.singleton("SA"), cycleCutset(regions, australia));
+		// as in the community answer: the smallest cutsets of Australia, of the complete graph on 5
+		// vertices and of two disjoint triangles
+		List<Integer> sizes = new ArrayList<>();
+		for (List<String[]> g : Arrays.asList(australia,
+				edges("A-B", "A-C", "A-D", "A-E", "B-C", "B-D", "B-E", "C-D", "C-E", "D-E"),
+				edges("A-B", "B-C", "C-A", "D-E", "E-F", "F-D"))) {
+			List<String> vertices = new ArrayList<>();
+			for (String[] e : g)
+				for (String v : e)
+					if (!vertices.contains(v))
+						vertices.add(v);
+			sizes.add(cycleCutset(vertices, g).size());
+		}
+		Assert.assertEquals(Arrays.asList(1, 3, 2), sizes);
 		// SA red: the rest, a forest without red, is colored by the tree solver (one tree at a time)
 		for (List<String> tree : Arrays.asList(Arrays.asList("WA", "NT", "Q", "NSW", "V"), Arrays.asList("T"))) {
 			java.util.Map<String, List<String>> domains = new java.util.LinkedHashMap<>();
