@@ -104,6 +104,7 @@ public class Exercises08Test {
 	// 8-First-Order-Logic/ex_17
 	@Test
 	public void testCh08Ex17() {
+		// as in the community answer
 		Assert.assertEquals(
 				new TreeSet<>(Arrays.asList("Beatrice", "Eugenie", "Harry", "James", "Louise", "Peter", "William", "Zara")),
 				answers("Grandparent", false, "Elizabeth"));
@@ -163,6 +164,8 @@ public class Exercises08Test {
 		for (int x = 0; x < 16; x++)
 			for (int y = 0; y < 16; y++)
 				Assert.assertEquals(x + y, add4(kb, x, y));
+		// as in the community answer: 11 + 6 = 17
+		Assert.assertEquals(17, add4(kb, 11, 6));
 	}
 
 	// 8-First-Order-Logic/ex_34
@@ -180,5 +183,111 @@ public class Exercises08Test {
 		int[][] pairs = { { 0, 0 }, { 5, 9 }, { 15, 15 }, { 7, 8 }, { 12, 6 }, { 3, 14 } };
 		for (int[] p : pairs)
 			Assert.assertEquals(p[0] + p[1], add4(kb, p[0], p[1]));
+	}
+
+	/** The number of models of the formula of the community answer, D^c prod_k 2^(p_k D^k) (D + 1)^(f_k D^k). */
+	private static long formula(int domain, int constants, int[] predicates, int[] functions) {
+		long n = (long) Math.pow(domain, constants);
+		for (int k = 1; k < predicates.length; k++)
+			n *= (long) Math.pow(2, predicates[k] * Math.pow(domain, k))
+					* (long) Math.pow(domain + 1, functions[k] * Math.pow(domain, k));
+		return n;
+	}
+
+	/**
+	 * The number of models counted one by one: an object for each constant, a truth value for each tuple of each
+	 * predicate, and an object or no value for each tuple of each (partial) function, where predicates[k] and
+	 * functions[k] are the numbers of symbols of arity k.
+	 */
+	private static long enumerateModels(int domain, int constants, int[] predicates, int[] functions) {
+		List<Integer> choices = new ArrayList<>();
+		for (int i = 0; i < constants; i++)
+			choices.add(domain);
+		for (int k = 1; k < predicates.length; k++)
+			for (int i = 0; i < predicates[k] * (int) Math.pow(domain, k); i++)
+				choices.add(2);
+		for (int k = 1; k < functions.length; k++)
+			for (int i = 0; i < functions[k] * (int) Math.pow(domain, k); i++)
+				choices.add(domain + 1);
+		int[] digits = new int[choices.size()];
+		long count = 0;
+		while (true) {
+			count++;
+			int i = 0;
+			while (i < digits.length && ++digits[i] == choices.get(i))
+				digits[i++] = 0;
+			if (i == digits.length)
+				return count;
+		}
+	}
+
+	// 8-First-Order-Logic/ex_6
+	@Test
+	public void testCh08Ex06() {
+		// domain size, constants, predicates and functions by arity (index 0 unused)
+		int[][][] cases = { { { 2, 1 }, { 0, 1 }, { 0, 1 } }, { { 2, 2 }, { 0, 1, 1 }, { 0, 0, 0 } },
+				{ { 3, 1 }, { 0, 1 }, { 0, 1 } }, { { 2, 0 }, { 0, 0, 1 }, { 0, 1, 0 } } };
+		for (int[][] c : cases)
+			// as in the community answer
+			Assert.assertEquals(formula(c[0][0], c[0][1], c[1], c[2]), enumerateModels(c[0][0], c[0][1], c[1], c[2]));
+	}
+
+	// 8-First-Order-Logic/ex_13
+	@Test
+	public void testCh08Ex13() {
+		// as in the community answer: the one-directional sentence (b) gives understanding both ways, and with
+		// mutual understanding leading to friendship and transitivity, friendship propagates
+		String[] queries = { "Understands(Bob,Ann)", "Understands(Ann,Bob)", "Friend(Ann,Cid)", "Understands(Ann,Cid)" };
+		boolean[] entailed = { true, true, true, false };
+		for (int i = 0; i < queries.length; i++) {
+			FOLDomain d = new FOLDomain();
+			for (String c : new String[] { "Ann", "Bob", "Cid", "Italian", "Greek" })
+				d.addConstant(c);
+			for (String p : new String[] { "SpeaksLanguage", "Understands", "Friend" })
+				d.addPredicate(p);
+			FOLKnowledgeBase kb = new FOLKnowledgeBase(d, new FOLFCAsk());
+			kb.tell("(" + conj("SpeaksLanguage(x,l)", "SpeaksLanguage(y,l)") + " => Understands(x,y))");
+			kb.tell("(" + conj("Understands(x,y)", "Understands(y,x)") + " => Friend(x,y))");
+			kb.tell("(" + conj("Friend(x,y)", "Friend(y,z)") + " => Friend(x,z))");
+			kb.tell("SpeaksLanguage(Ann,Italian)");
+			kb.tell("SpeaksLanguage(Bob,Italian)");
+			kb.tell("SpeaksLanguage(Bob,Greek)");
+			kb.tell("SpeaksLanguage(Cid,Greek)");
+			Assert.assertEquals(queries[i], entailed[i], kb.ask(queries[i]).isTrue());
+		}
+	}
+
+	// 8-First-Order-Logic/ex_18
+	@Test
+	public void testCh08Ex18() {
+		// the counter-model of the community answer, restricted to a finite slice: naturals {0, k} and extra
+		// numbers {1, k}, all NatNum; S adds one to k, and x + y is x for an extra x, y + k otherwise
+		int n = 12;
+		java.util.function.UnaryOperator<List<Integer>> s = x -> Arrays.asList(x.get(0), x.get(1) + 1);
+		java.util.function.BinaryOperator<List<Integer>> plus = (x, y) -> {
+			if (x.get(0) == 1)
+				return x;
+			for (int i = 0; i < x.get(1); i++)
+				y = s.apply(y);
+			return y;
+		};
+		List<List<Integer>> domain = new ArrayList<>();
+		for (int kind = 0; kind <= 1; kind++)
+			for (int k = 0; k < n; k++)
+				domain.add(Arrays.asList(kind, k));
+		List<Integer> zero = Arrays.asList(0, 0);
+		for (List<Integer> x : domain) {
+			Assert.assertNotEquals(zero, s.apply(x));
+			Assert.assertEquals(x, plus.apply(zero, x));
+			for (List<Integer> y : domain) {
+				if (!x.equals(y))
+					Assert.assertNotEquals(s.apply(x), s.apply(y));
+				Assert.assertEquals(s.apply(plus.apply(x, y)), plus.apply(s.apply(x), y));
+			}
+		}
+		// as in the community answer: a0 + 1 = a0 but 1 + a0 = a1
+		List<Integer> one = Arrays.asList(0, 1), a0 = Arrays.asList(1, 0);
+		Assert.assertEquals(a0, plus.apply(a0, one));
+		Assert.assertEquals(Arrays.asList(1, 1), plus.apply(one, a0));
 	}
 }
