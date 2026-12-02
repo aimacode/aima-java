@@ -38,7 +38,10 @@ public class SubsumptionElimination {
 	 *            a set of clauses in first order logic
 	 * 
 	 * @return the clauses that are subsumed by (that is, more specific than) an
-	 *         existing clause in the specified set of clauses.
+	 *         existing clause in the specified set of clauses, which may have
+	 *         as many literals as the clause that subsumes them. Of two
+	 *         clauses that subsume each other only one is returned, so that
+	 *         the other stays.
 	 */
 	public static Set<Clause> findSubsumedClauses(Set<Clause> clauses) {
 		Set<Clause> subsumed = new HashSet<Clause>();
@@ -63,13 +66,13 @@ public class SubsumptionElimination {
 			}
 			cforsize.add(c);
 		}
-		// Check if each smaller clause
-		// subsumes any of the larger clauses.
-		for (int i = min; i < max; i++) {
+		// Check if each clause subsumes any of the clauses
+		// of its size or larger (e.g., P(x) subsumes P(A)).
+		for (int i = min; i <= max; i++) {
 			Set<Clause> scs = clausesGroupedBySize.get(i);
 			// Ensure there are clauses with this # of literals
 			if (null != scs) {
-				for (int j = i + 1; j <= max; j++) {
+				for (int j = i; j <= max; j++) {
 					Set<Clause> lcs = clausesGroupedBySize.get(j);
 					// Ensure there are clauses with this # of literals
 					if (null != lcs) {
