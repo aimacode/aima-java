@@ -15,7 +15,8 @@ import java.util.Set;
  *
  * @param <S> the state type.
  * @param <A> the action type.
- * @author samagra
+ * @author Samagra Sharma
+ * @author Donato Meoli
  */
 public interface POMDP<S, A> extends MarkovDecisionProcess<S, A> {
 

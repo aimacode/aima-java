@@ -13,7 +13,7 @@ import java.util.List;
  * of actions, each of which may be an HLA or a primitive action (which has no refinements
  * by definition).
  *
- * @author samagra
+ * @author Samagra Sharma
  * @author Ruediger Lunde
  */
 public class HighLevelAction extends ActionSchema {

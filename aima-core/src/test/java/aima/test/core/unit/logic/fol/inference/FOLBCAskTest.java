@@ -11,6 +11,7 @@ import aima.core.logic.fol.domain.DomainFactory;
 
 /**
  * @author Ruediger Lunde
+ * @author Donato Meoli
  * @author Ciaran O'Reilly
  * 
  */

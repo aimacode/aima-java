@@ -22,6 +22,7 @@ import aima.core.util.MockRandomizer;
 /**
  * 
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  */
 public class PriorSampleTest {

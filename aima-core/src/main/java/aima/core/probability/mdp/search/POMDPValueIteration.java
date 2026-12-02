@@ -62,8 +62,8 @@ import java.util.Map;
  *
  * @param <S> the state type.
  * @param <A> the action type.
- * @author samagra
  * @author Donato Meoli
+ * @author Samagra Sharma
  */
 public class POMDPValueIteration<S, A> {
 

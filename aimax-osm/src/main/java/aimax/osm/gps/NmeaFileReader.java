@@ -6,6 +6,7 @@ import java.io.FileInputStream;
 
 /**
  * Reads NMEA data from file.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  *
  */

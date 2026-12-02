@@ -4,6 +4,7 @@ import java.io.InputStream;
 
 /**
  * Provides a stream with OSM map data describing the city of Ulm.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class DataResource {

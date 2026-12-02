@@ -45,7 +45,7 @@ import java.util.function.Supplier;
  * a validation set of size N ⁄ k and a training set with all the other examples. The split is different for each value of fold.
  * </p>
  *
- * @author samagra
+ * @author Samagra Sharma
  * @author Donato Meoli
  */
 public class CrossValidation {

@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  * @author Ciaran O'Reilly
  */
 public class Hypothesis {

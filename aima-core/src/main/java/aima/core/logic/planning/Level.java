@@ -6,7 +6,7 @@ import java.util.*;
  * The data structure for calculating and holding the levels of a planning graph.
  *
  * @author Ruediger Lunde
- * @author samagra
+ * @author Samagra Sharma
  */
 public class Level<CURR, PREV> {
     private final List<CURR> levelObjects = new ArrayList<>();

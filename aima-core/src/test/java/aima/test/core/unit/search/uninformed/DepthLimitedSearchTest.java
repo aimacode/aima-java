@@ -21,6 +21,7 @@ import java.util.function.Predicate;
 
 /**
  * Tests depth-limited search.
+ * @author Donato Meoli
  * @author Ruediger Lunde
  * @author Ciaran O'Reilly
  */

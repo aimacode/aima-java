@@ -8,6 +8,7 @@ import aimax.osm.data.entities.MapNode;
  * Simple representation of a bounding box for geo coordinates.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class BoundingBox {
 	private float latMin;

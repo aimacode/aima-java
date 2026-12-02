@@ -3,7 +3,8 @@ package aimax.osm.reader;
 /**
  * The root of the unchecked exception hierarchy for the application.
  * All typed runtime exceptions subclass this exception.
- * @author R. Lunde
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  */
 public class OsmRuntimeException extends RuntimeException {
 

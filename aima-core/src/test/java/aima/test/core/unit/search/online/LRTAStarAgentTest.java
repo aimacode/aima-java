@@ -18,6 +18,7 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 /**
+ * @author Donato Meoli
  * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */

@@ -6,6 +6,7 @@ import aimax.osm.data.entities.MapWay;
 
 /**
  * Way filter, which is based on attribute value checking.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class MapWayAttFilter implements MapWayFilter {

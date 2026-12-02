@@ -35,7 +35,7 @@ import java.util.Optional;
  *
  * @param <P> Type which is used to represent percepts
  * @param <A> Type which is used to represent actions
- * @author samagra
+ * @author Samagra Sharma
  * @author Donato Meoli
  */
 public abstract class InformationGatheringAgent<P, A> extends SimpleAgent<P, A> {

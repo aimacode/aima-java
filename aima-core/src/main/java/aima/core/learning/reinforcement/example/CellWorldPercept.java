@@ -11,7 +11,6 @@ import aima.core.learning.reinforcement.PerceptStateReward;
  * information.
  * 
  * @author Ciaran O'Reilly
- * @author oreilly
  * 
  */
 public class CellWorldPercept implements PerceptStateReward<Cell<Double>> {

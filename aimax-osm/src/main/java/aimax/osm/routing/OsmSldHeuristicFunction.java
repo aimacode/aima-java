@@ -9,6 +9,7 @@ import java.util.function.ToDoubleFunction;
 /**
  * Implements the straight-line-distance heuristic.
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class OsmSldHeuristicFunction implements ToDoubleFunction<Node<MapNode, OsmMoveAction>> {
 	private final MapNode goalState;

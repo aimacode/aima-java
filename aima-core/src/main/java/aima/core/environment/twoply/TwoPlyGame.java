@@ -6,7 +6,7 @@ import aima.core.search.adversarial.Game;
 import java.util.List;
 
 /**
- * @author jsuyash1514
+ * @author Suyash Jain
  */
 public class TwoPlyGame implements Game<TwoPlyGameState, MoveToAction, String> {
 	

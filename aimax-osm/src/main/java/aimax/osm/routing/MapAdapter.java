@@ -24,6 +24,7 @@ import java.util.List;
  * dynamically generated from map node ids (long values), so always use the
  * equal method for comparison.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class MapAdapter implements Map {

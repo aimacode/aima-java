@@ -8,7 +8,7 @@ import aima.core.nlp.parsing.Lexicon;
 /**
  * A store of simple lexicon's for the purpose of testing and demonstrating the CYK Algorithm.
  * @author Ciaran O'Reilly
- * @author Jonathon
+ * @author Jonathon Belotti
  *
  */
 public class LexiconExamples {

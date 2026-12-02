@@ -6,6 +6,7 @@ import aima.gui.util.SearchFactory;
 /**
  * Simple frame for running map agents in maps defined by OSM data.
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class OsmAgentFrame extends MapAgentFrame {
 

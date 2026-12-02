@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * level until either a solution is found by EXTRACT-SOLUTION, or no solution
  * is possible.
  *
- * @author samagra
+ * @author Samagra Sharma
  * @author Ruediger Lunde
  * @author Donato Meoli
  */

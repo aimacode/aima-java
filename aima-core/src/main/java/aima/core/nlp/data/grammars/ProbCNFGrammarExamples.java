@@ -11,7 +11,7 @@ import aima.core.nlp.parsing.grammars.Rule;
  * A store of example Probabilistic Chomsky-Normal-Form grammars for testing and 
  * demonstrating CYK.
  * @author Ciaran O'Reilly
- * @author Jonathon
+ * @author Jonathon Belotti
  *
  */
 public class ProbCNFGrammarExamples {

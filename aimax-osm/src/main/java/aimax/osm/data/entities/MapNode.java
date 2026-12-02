@@ -8,6 +8,7 @@ import java.util.List;
  * A full java bean interface is provided. So it is
  * easy, to serialize objects using <code>XMLEncoder</code>.
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public interface MapNode extends MapEntity {
 	

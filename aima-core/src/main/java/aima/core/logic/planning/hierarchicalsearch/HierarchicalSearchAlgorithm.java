@@ -33,7 +33,7 @@ import java.util.*;
  * function returns a set of action sequences, one for each refinement of the
  * HLA whose preconditions are satisfied by the specified state, outcome.
  *
- * @author samagra
+ * @author Samagra Sharma
  * @author Donato Meoli
  */
 public class HierarchicalSearchAlgorithm {

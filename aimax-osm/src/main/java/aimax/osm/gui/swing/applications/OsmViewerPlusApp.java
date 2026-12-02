@@ -22,6 +22,7 @@ import aimax.osm.gui.swing.viewer.MapViewPane;
  * Adds a night view mode to the map viewer. This class demonstrates, how
  * additional functionality can be added to the <code>MapViewFrame</code>
  * even without subclassing.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class OsmViewerPlusApp implements ActionListener {

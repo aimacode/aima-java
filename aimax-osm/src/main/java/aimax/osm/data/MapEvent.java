@@ -2,6 +2,7 @@ package aimax.osm.data;
 
 /**
  * Provides map data change information to interested listeners.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class MapEvent {

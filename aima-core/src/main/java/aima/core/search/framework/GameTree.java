@@ -11,7 +11,6 @@ import java.util.Random;
  * 	Wi stands for the number of wins for the node considered after the i-th move.
  * 	Ni stands for the number of simulations for the node considered after the i-th move.
  *
- * @author jsuyash1514
  * @author Suyash Jain
  */
 

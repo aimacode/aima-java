@@ -25,6 +25,7 @@ import aimax.osm.routing.MapAdapter;
  * Demonstrates, how the OSM map viewer can be integrated into a graphical
  * agent application.
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class OsmAgentApp extends SimpleAgentApp<DynamicPercept, MoveToAction> {
 

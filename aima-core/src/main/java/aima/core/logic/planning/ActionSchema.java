@@ -18,7 +18,7 @@ import java.util.List;
  * The schema consists of the action name, a list of all the variables used in the schema, a
  * precondition and an effect.
  *
- * @author samagra
+ * @author Samagra Sharma
  * @author Ruediger Lunde
  * @author Donato Meoli
  */

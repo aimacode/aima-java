@@ -34,7 +34,7 @@ import java.util.*;
  * <p>
  * Figure ?? An algorithm for finding a minimal consistent determination.
  *
- * @author samagra
+ * @author Samagra Sharma
  */
 public class MinimalConsistentDet {
 

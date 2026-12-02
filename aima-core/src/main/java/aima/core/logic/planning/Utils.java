@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Utils for parsing planning problems.
  *
- * @author samagra
+ * @author Samagra Sharma
  */
 public class Utils {
 

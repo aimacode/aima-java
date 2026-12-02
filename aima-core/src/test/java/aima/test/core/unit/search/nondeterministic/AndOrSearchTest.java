@@ -29,6 +29,7 @@ import static aima.core.environment.vacuum.VacuumEnvironment.*;
  * meant to clean.
  *
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ruediger Lunde
  * @author Andrew Brown
  */

@@ -23,6 +23,7 @@ import aima.core.util.math.Matrix;
  * Default implementation of the HiddenMarkovModel interface.
  * 
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  */
 public class HMM implements HiddenMarkovModel {

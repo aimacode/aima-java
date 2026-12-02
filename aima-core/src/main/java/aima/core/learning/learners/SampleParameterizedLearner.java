@@ -11,7 +11,7 @@ import aima.core.learning.framework.Learner;
  * that the training error vanishes at size 6) and the validation set (10
  * examples, |size - 3| + 1 of them wrong, so that size 3 is the best).
  *
- * @author samagra
+ * @author Samagra Sharma
  */
 public class SampleParameterizedLearner implements Learner {
     int parameterSize;

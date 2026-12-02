@@ -6,7 +6,7 @@ import java.util.Set;
 /**
  * A concrete implementation of POMDP for testing purposes.
  *
- * @author samagra
+ * @author Samagra Sharma
  * @author Ruediger Lunde
  */
 public class POMDP implements aima.core.probability.mdp.POMDP<POMDP.State, POMDP.Action> {

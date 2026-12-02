@@ -10,7 +10,7 @@ import java.util.HashSet;
  * specific boundary (the S-set). Everything in between is guaranteed to be consistent with the
  * examples.
  *
- * @author samagra
+ * @author Samagra Sharma
  */
 public class VersionSpace {
 

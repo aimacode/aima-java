@@ -15,7 +15,7 @@ import java.util.List;
  * For example, Poor ∧ Unknown might represent the state of a hapless agent, and a state
  * in a package delivery problem might be At(Truck1 , Melbourne) ∧ At(Truck2 , Sydney).
  *
- * @author samagra
+ * @author Samagra Sharma
  * @author Ruediger Lunde
  * @author Donato Meoli
  */

@@ -9,6 +9,7 @@ import aima.core.environment.vacuum.VacuumEnvironment;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  * 
  */

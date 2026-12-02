@@ -13,6 +13,7 @@ import aimax.osm.data.entities.Track;
  * order of drawing, the renderer should use entity buffers and sort them before
  * printing.
  * 
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  * 
  */

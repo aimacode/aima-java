@@ -16,7 +16,7 @@ import java.util.List;
  * and a is a terminal.
  * 
  * @author Ciaran O'Reilly
- * @author Jonathon
+ * @author Jonathon Belotti
  *
  */
 public class ProbCNFGrammar extends ProbContextFreeGrammar {

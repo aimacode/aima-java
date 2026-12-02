@@ -30,7 +30,7 @@ import java.util.function.ToDoubleFunction;
  * the utility function.
  *
  * @author Donato Meoli
- * @author samagra
+ * @author Samagra Sharma
  */
 public class DecisionNetwork {
 

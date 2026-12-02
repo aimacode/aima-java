@@ -17,6 +17,7 @@ import org.junit.Assert;
 
 /**
  * 
+ * @author Donato Meoli
  * @author Ciaran O'Reilly
  *
  */

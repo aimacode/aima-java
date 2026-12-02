@@ -10,7 +10,8 @@ import org.junit.Test;
 import aima.core.util.datastructure.XYLocation;
 
 /**
- * @author jsuyash1514
+ * @author Suyash Jain
+ * @author Donato Meoli
  */
 public class MonteCarloTreeSearchTest {
 	Game game;

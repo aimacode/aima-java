@@ -9,7 +9,8 @@ import aimax.osm.data.MapBuilder;
 
 /**
  * Common interface for reading maps from file.
- * @author R. Lunde
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public interface MapReader {
 	/**

@@ -38,6 +38,7 @@ import aimax.osm.viewer.UColor;
  * in the map. If you don't see any expanded node, just zoom in!
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class SearchDemoOsmAgentApp extends OsmAgentApp {
 

@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.function.Predicate;
 
 /**
+ * @author Donato Meoli
  * @author Ruediger Lunde
  * @author Ciaran O'Reilly
  */

@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Collections;
 
 /**
+ * @author Donato Meoli
  * @author Ruediger Lunde
  * @author Ciaran O'Reilly
  */

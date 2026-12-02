@@ -1,7 +1,7 @@
 package aima.core.environment.twoply;
 
 /**
- * @author jsuyash1514
+ * @author Suyash Jain
  */
 public class TwoPlyGameState {
 	private String location;

@@ -4,6 +4,7 @@ import aimax.osm.data.Position;
 
 /**
  * Maintains measurement quality and position informations.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class GpsFix extends Position {
