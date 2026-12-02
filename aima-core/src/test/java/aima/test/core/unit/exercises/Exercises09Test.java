@@ -33,6 +33,8 @@ import aima.core.logic.fol.inference.Demodulation;
 import aima.core.logic.fol.parsing.ast.TermEquality;
 import aima.core.logic.fol.parsing.ast.Function;
 import aima.core.logic.fol.parsing.ast.Predicate;
+import aima.core.logic.symbolic.Expr;
+import aima.core.logic.symbolic.SymbolicDifferentiation;
 
 /**
  * Tests for the exercises of chapter 9 (Inference in First-Order Logic).
@@ -758,6 +760,49 @@ public class Exercises09Test {
 		for (AtomicSentence next; (next = demodulation.apply(rule, s)) != null;)
 			s = next;
 		Assert.assertEquals("Q(A)", s.toString());
+		// as in the community answer
+		Expr x = Expr.symbol("x"), two = Expr.num(2);
+		Assert.assertEquals(two.times(x).minus(1), SymbolicDifferentiation.d(x.times(x).minus(x), x));
+		Assert.assertEquals(Expr.num(3).times(x.pow(2)).plus(2), SymbolicDifferentiation.d(x.pow(3).plus(two.times(x)), x));
+		Assert.assertEquals(x.times(x.pow(x.minus(1))).plus(x.pow(x).times(Expr.log(x))), SymbolicDifferentiation.d(x.pow(x), x));
+		Assert.assertEquals(two.times(x).div(x.pow(2)), SymbolicDifferentiation.d(Expr.log(x.times(x)), x));
+		// each derivative agrees with the central difference of its function
+		Expr[] functions = { x.times(x).minus(x), x.pow(3).plus(two.times(x)), x.plus(1).div(x.times(x)),
+				Expr.log(x.times(x)), x.pow(x), x.minus(x.negate()), x.times(2).div(x.times(2).negate()), x.pow(2).div(x) };
+		for (Expr f : functions) {
+			Expr derivative = SymbolicDifferentiation.d(f, x);
+			for (double point : new double[] { 0.7, 1.3, 2.5 }) {
+				double h = 1e-6, numeric = (evaluate(f, point + h) - evaluate(f, point - h)) / (2 * h);
+				Assert.assertEquals(f.toString(), numeric, evaluate(derivative, point),
+						Math.max(1e-6, 1e-4 * Math.abs(numeric)));
+			}
+		}
+	}
+
+	/** The value of the expression, numbers and the operators of SymbolicDifferentiation, at x = the given point. */
+	private static double evaluate(Expr e, double x) {
+		if (e.isNumber())
+			return e.getNumber();
+		if (e.getArgs().isEmpty())
+			return x;
+		double a = evaluate(e.getArgs().get(0), x);
+		if (e.getOp().equals("log"))
+			return Math.log(a);
+		if (e.getArgs().size() == 1)
+			return -a;
+		double b = evaluate(e.getArgs().get(1), x);
+		switch (e.getOp()) {
+		case "+":
+			return a + b;
+		case "-":
+			return a - b;
+		case "*":
+			return a * b;
+		case "/":
+			return a / b;
+		default:
+			return Math.pow(a, b);
+		}
 	}
 
 	// 9-Inference-In-First-Order-Logic/ex_26
