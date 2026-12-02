@@ -143,7 +143,7 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			Set<Room> goals = new LinkedHashSet<>();
 			goals.add(start.getRoom());
 			plan.add(WumpusAction.GRAB);
-			plan.addAll(planRouteToRooms(goals, safe));
+			plan.addAll(planRouteToRooms(goals, safe).orElse(Collections.emptyList()));
 			plan.add(WumpusAction.CLIMB);
 		}
 
@@ -153,7 +153,7 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			unvisited = kb.askUnvisitedRooms(t);
 			notifyViews("Ask unvisited -> " + unvisited);
 			/// plan <- PLAN-ROUTE(current, unvisited &cap; safe, safe)
-			plan.addAll(planRouteToRooms(SetOps.intersection(unvisited, safe), safe));
+			plan.addAll(planRouteToRooms(SetOps.intersection(unvisited, safe), safe).orElse(Collections.emptyList()));
 		}
 
 		/// if plan is empty and ASK(KB, HaveArrow<sup>t</sup>) = true then
@@ -162,7 +162,7 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			Set<Room> possibleWumpus = kb.askPossibleWumpusRooms(t);
 			notifyViews("Ask possible Wumpus positions -> " + possibleWumpus);
 			/// plan <- PLAN-SHOT(current, possible_wumpus, safe)
-			plan.addAll(planShot(possibleWumpus, safe));
+			planShot(possibleWumpus, safe).ifPresent(plan::addAll);
 		}
 
 		/// if plan is empty then (no choice but to take a risk)
@@ -172,7 +172,7 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			notifyViews("Ask not unsafe -> " + notUnsafe);
 			/// plan <- PLAN-ROUTE(current, unvisited &cap; not_unsafe, safe)
 			// Correction: Last argument must be not_unsafe!
-			plan.addAll(planRouteToRooms(unvisited, notUnsafe));
+			plan.addAll(planRouteToRooms(unvisited, notUnsafe).orElse(Collections.emptyList()));
 		}
 
 		/// if plan is empty then
@@ -181,7 +181,7 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			/// plan PLAN-ROUTE(current, {[1,1]}, safe) + [Climb]
 			Set<Room> goal = new LinkedHashSet<>();
 			goal.add(start.getRoom());
-			plan.addAll(planRouteToRooms(goal, safe));
+			plan.addAll(planRouteToRooms(goal, safe).orElse(Collections.emptyList()));
 			plan.add(WumpusAction.CLIMB);
 		}
 		/// action <- POP(plan)
@@ -203,9 +203,11 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 	 *            a set of squares that can form part of the route
 	 * 
 	 * @return the best sequence of actions that the agent have to do to reach a
-	 *         goal from the current position.
+	 *         goal from the current position, empty if the agent is already in
+	 *         a goal square, or no value if no goal can be reached through the
+	 *         allowed squares (the failure of PLAN-ROUTE).
 	 */
-	public List<WumpusAction> planRouteToRooms(Set<Room> goals, Set<Room> allowed) {
+	public Optional<List<WumpusAction>> planRouteToRooms(Set<Room> goals, Set<Room> allowed) {
 		final Set<AgentPosition> goalPositions = new LinkedHashSet<>();
 		for (Room goalRoom : goals) {
 			int x = goalRoom.getX();
@@ -225,9 +227,11 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 	 *            a set of squares that can form part of the route
 	 *
 	 * @return the best sequence of actions that the agent have to do to reach a
-	 *         goal from the current position.
+	 *         goal from the current position, empty if the agent is already in
+	 *         a goal position, or no value if no goal can be reached through
+	 *         the allowed squares (the failure of PLAN-ROUTE).
 	 */
-	public List<WumpusAction> planRoute(Set<AgentPosition> goals, Set<Room> allowed) {
+	public Optional<List<WumpusAction>> planRoute(Set<AgentPosition> goals, Set<Room> allowed) {
 
 		WumpusCave cave = new WumpusCave(kb.getCaveXDimension(), kb.getCaveYDimension()).setAllowed(allowed);
 		Problem<AgentPosition, WumpusAction> problem = new GeneralProblem<>(currentPosition,
@@ -235,9 +239,7 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 				WumpusFunctions.createResultFunction(cave), goals::contains);
 		SearchForActions<AgentPosition, WumpusAction> search =
 				new AStarSearch<>(new GraphSearch<>(), WumpusFunctions.createManhattanDistanceFunction(goals));
-		Optional<List<WumpusAction>> actions = search.findActions(problem);
-
-		return actions.orElse(Collections.emptyList());
+		return search.findActions(problem);
 	}
 
 	/**
@@ -248,9 +250,11 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 	 *            a set of squares that can form part of the route
 	 * 
 	 * @return the sequence of actions to reach the nearest square that is in
-	 *         line with a possible wumpus position. The last action is a shot.
+	 *         line with a possible wumpus position, whose last action is a
+	 *         shot, or no value if no such square can be reached (and then
+	 *         the arrow is not wasted on a shot from the wrong square).
 	 */
-	public List<WumpusAction> planShot(Set<Room> possibleWumpus, Set<Room> allowed) {
+	public Optional<List<WumpusAction>> planShot(Set<Room> possibleWumpus, Set<Room> allowed) {
 
 		Set<AgentPosition> shootingPositions = new LinkedHashSet<>();
 
@@ -277,9 +281,11 @@ public class HybridWumpusAgent extends SimpleAgent<WumpusPercept, WumpusAction> 
 			for (AgentPosition.Orientation orientation : AgentPosition.Orientation.values())
 				shootingPositions.remove(new AgentPosition(room.getX(), room.getY(), orientation));
 
-		List<WumpusAction> actions = new ArrayList<>(planRoute(shootingPositions, allowed));
-		actions.add(WumpusAction.SHOOT);
-		return actions;
+		return planRoute(shootingPositions, allowed).map(route -> {
+			List<WumpusAction> actions = new ArrayList<>(route);
+			actions.add(WumpusAction.SHOOT);
+			return actions;
+		});
 	}
 
 	public Metrics getMetrics() {

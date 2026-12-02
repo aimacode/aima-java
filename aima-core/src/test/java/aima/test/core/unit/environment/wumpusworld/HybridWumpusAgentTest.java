@@ -22,7 +22,7 @@ public class HybridWumpusAgentTest {
 
 		hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
 		// Should be a NoOp plan as we are already at the goal.
-		Assert.assertEquals(Collections.emptyList(),
+		Assert.assertEquals(Optional.of(Collections.emptyList()),
 			hwa.planRouteToRooms(
 				new LinkedHashSet<Room>() {{
 					add(new Room(1,1));
@@ -31,7 +31,7 @@ public class HybridWumpusAgentTest {
 		));
 
 		hwa = new HybridWumpusAgent(4, 4, new AgentPosition(2, 1, AgentPosition.Orientation.FACING_EAST));
-		Assert.assertEquals(Arrays.asList(WumpusAction.TURN_LEFT, WumpusAction.TURN_LEFT, WumpusAction.FORWARD),
+		Assert.assertEquals(Optional.of(Arrays.asList(WumpusAction.TURN_LEFT, WumpusAction.TURN_LEFT, WumpusAction.FORWARD)),
 			hwa.planRouteToRooms(
 				new LinkedHashSet<Room>() {{
 					add(new Room(1,1));
@@ -40,9 +40,9 @@ public class HybridWumpusAgentTest {
 		));
 
 		hwa = new HybridWumpusAgent(4, 4, new AgentPosition(3, 1, AgentPosition.Orientation.FACING_EAST));
-		Assert.assertEquals(Arrays.asList(WumpusAction.TURN_LEFT, WumpusAction.FORWARD, WumpusAction.FORWARD,
+		Assert.assertEquals(Optional.of(Arrays.asList(WumpusAction.TURN_LEFT, WumpusAction.FORWARD, WumpusAction.FORWARD,
 				WumpusAction.TURN_LEFT, WumpusAction.FORWARD, WumpusAction.FORWARD, WumpusAction.TURN_LEFT,
-				WumpusAction.FORWARD, WumpusAction.FORWARD),
+				WumpusAction.FORWARD, WumpusAction.FORWARD)),
 			hwa.planRouteToRooms(
 				new LinkedHashSet<Room>() {{
 					add(new Room(1,1));
@@ -61,7 +61,7 @@ public class HybridWumpusAgentTest {
 		HybridWumpusAgent hwa;
 		hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
 		// Should be just shoot as are facing the Wumpus
-		Assert.assertEquals(Collections.singletonList(WumpusAction.SHOOT),
+		Assert.assertEquals(Optional.of(Collections.singletonList(WumpusAction.SHOOT)),
 			hwa.planShot(
 				new LinkedHashSet<Room>() {{
 					add(new Room(3,1));
@@ -70,7 +70,7 @@ public class HybridWumpusAgentTest {
 		));
 
 		hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
-		Assert.assertEquals(Arrays.asList(WumpusAction.TURN_LEFT, WumpusAction.SHOOT),
+		Assert.assertEquals(Optional.of(Arrays.asList(WumpusAction.TURN_LEFT, WumpusAction.SHOOT)),
 			hwa.planShot(
 				new LinkedHashSet<Room>() {{
 					add(new Room(1,2));
@@ -79,7 +79,7 @@ public class HybridWumpusAgentTest {
 		));
 
 		hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
-		Assert.assertEquals(Arrays.asList(WumpusAction.FORWARD, WumpusAction.TURN_LEFT, WumpusAction.SHOOT),
+		Assert.assertEquals(Optional.of(Arrays.asList(WumpusAction.FORWARD, WumpusAction.TURN_LEFT, WumpusAction.SHOOT)),
 			hwa.planShot(
 				new LinkedHashSet<Room>() {{
 					add(new Room(2,2));
@@ -127,10 +127,25 @@ public class HybridWumpusAgentTest {
 	@Test
 	public void testPlanRouteWithoutAPath() {
 		// only the room of the agent is allowed: (1,1) cannot be reached, and
-		// the plan is empty, as PLAN-ROUTE gives no action to take
+		// PLAN-ROUTE fails, which is told apart from the empty plan of an
+		// agent already in a goal square
 		HybridWumpusAgent hwa = new HybridWumpusAgent(4, 4, new AgentPosition(3, 1, AgentPosition.Orientation.FACING_EAST));
-		Assert.assertEquals(Collections.emptyList(), hwa.planRouteToRooms(
+		Assert.assertEquals(Optional.empty(), hwa.planRouteToRooms(
 				new LinkedHashSet<>(Collections.singletonList(new Room(1, 1))),
 				new LinkedHashSet<>(Collections.singletonList(new Room(3, 1)))));
+		Assert.assertEquals(Optional.of(Collections.emptyList()), hwa.planRouteToRooms(
+				new LinkedHashSet<>(Collections.singletonList(new Room(3, 1))),
+				new LinkedHashSet<>(Collections.singletonList(new Room(3, 1)))));
+	}
+
+	@Test
+	public void testPlanShotWithoutAShootingSquare() {
+		// the wumpus may be in (2,2), which is in line only with squares out
+		// of reach: no shot is planned, instead of a shot from (1,1) facing
+		// east that cannot hit it
+		HybridWumpusAgent hwa = new HybridWumpusAgent(4, 4, new AgentPosition(1, 1, AgentPosition.Orientation.FACING_EAST));
+		Assert.assertEquals(Optional.empty(), hwa.planShot(
+				new LinkedHashSet<>(Collections.singletonList(new Room(2, 2))),
+				new LinkedHashSet<>(Collections.singletonList(new Room(1, 1)))));
 	}
 }
