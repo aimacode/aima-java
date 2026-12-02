@@ -95,27 +95,33 @@ public class ImageProcessing {
 	}
 
 	/**
+	 * The convolution of equation (21.8) along both dimensions, i.e., z_{i,j} =
+	 * sum_{a,b} k_{a,b} x_{a+i-(p+1)/2, b+j-(q+1)/2} for a kernel of p rows and q
+	 * columns, with the conventions of
+	 * {@link aima.core.learning.deep.ConvLayer1D#convolve}: the kernel is not
+	 * flipped, the image is padded with zeros, and the extra element of an even
+	 * side of the kernel lies below and to the right.
+	 *
 	 * @return the two-dimensional convolution of the image with the kernel, of
-	 *         the size of the image and centered on it (the "same" mode of
-	 *         scipy).
+	 *         the size of the image.
 	 */
 	public static double[][] convolve2D(double[][] image, double[][] kernel) {
 		int m = image.length;
 		int n = image[0].length;
 		int p = kernel.length;
 		int q = kernel[0].length;
-		int offsetRow = (p - 1) / 2;
-		int offsetCol = (q - 1) / 2;
+		int top = (p - 1) / 2;
+		int left = (q - 1) / 2;
 		double[][] result = new double[m][n];
 		for (int i = 0; i < m; i++) {
 			for (int j = 0; j < n; j++) {
 				double sum = 0;
 				for (int a = 0; a < p; a++) {
 					for (int b = 0; b < q; b++) {
-						int r = i + offsetRow - a;
-						int c = j + offsetCol - b;
+						int r = i + a - top;
+						int c = j + b - left;
 						if (r >= 0 && r < m && c >= 0 && c < n) {
-							sum += image[r][c] * kernel[a][b];
+							sum += kernel[a][b] * image[r][c];
 						}
 					}
 				}
