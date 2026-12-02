@@ -344,6 +344,33 @@ public class Exercises21Test {
 		for (int i = 0; i < 3; i++)
 			for (int s : mirrors[i])
 				Assert.assertEquals(utilities[i], Math.max(q[s][0], Math.max(q[s][1], q[s][2])), 1e-3);
+		// value iteration on the same model: the greedy policy also cleans both squares
+		double[] u = new double[8];
+		for (int it = 0; it < 1000; it++) {
+			double[] next = new double[8];
+			for (int s = 0; s < 8; s++) {
+				if (clean.test(s)) {
+					next[s] = 1;
+					continue;
+				}
+				double best = Double.NEGATIVE_INFINITY;
+				for (int a = 0; a < 3; a++)
+					best = Math.max(best, u[move.apply(s, a)]);
+				next[s] = -0.1 * (s / 2 % 2 + s % 2) - 0.05 + gamma * best;
+			}
+			u = next;
+		}
+		for (int start : starts) {
+			int s = start;
+			for (int step = 0; step < 4 && !clean.test(s); step++) {
+				int a = 0;
+				for (int b = 1; b < 3; b++)
+					if (u[move.apply(s, b)] > u[move.apply(s, a)])
+						a = b;
+				s = move.apply(s, a);
+			}
+			Assert.assertTrue(clean.test(s));
+		}
 	}
 
 	/** A 10x10 world of reward -0.04 per step with the goal of +1, with the moves of the 4x3 world or deterministic ones. */
