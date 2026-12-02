@@ -107,7 +107,7 @@ public class DeepLearningTest {
 
 	@Test
 	public void testConvolutionPoolingAndNormalization() {
-		// the convolution of numpy in the "same" mode
+		// equation (21.8) with zero padding, on symmetric kernels
 		Assert.assertArrayEquals(new double[] { 3, 6, 9, 12, 9 },
 				ConvLayer1D.convolve(new double[] { 1, 2, 3, 4, 5 }, new double[] { 1, 1, 1 }), 1e-9);
 		Assert.assertArrayEquals(new double[] { 2, 4, 6 },
@@ -308,11 +308,12 @@ public class DeepLearningTest {
 				ConvLayer1D.convolve(new double[] { 1, 2, 3 }, new double[] { 3 }), 1e-12);
 		Assert.assertArrayEquals(new double[] { 1, 3, 2 },
 				new MaxPoolingLayer1D(1).forward(new double[][] { { 1, 3, 2 } })[0], 0);
-		// the book does not say what a kernel longer than the input gives (the
-		// valid convolution of Figure 21.4 gives nothing): like numpy in the
-		// "same" mode, the result has the length of the kernel
-		Assert.assertArrayEquals(new double[] { 2, 4, 6 },
+		// a kernel longer than the input: equation (21.8) with zero padding
+		// still gives one value for each input
+		Assert.assertArrayEquals(new double[] { 4 },
 				ConvLayer1D.convolve(new double[] { 2 }, new double[] { 1, 2, 3 }), 1e-12);
+		Assert.assertArrayEquals(new double[] { 26, 20, 14 },
+				ConvLayer1D.convolve(new double[] { 1, 2, 3 }, new double[] { 1, 2, 3, 4, 5 }), 1e-12);
 		// a pooling window longer than the input gives nothing
 		Assert.assertEquals(0, new MaxPoolingLayer1D(4).forward(new double[][] { { 1, 3, 2 } })[0].length);
 		// batch normalization of a constant input: every value is the shift beta
@@ -322,6 +323,20 @@ public class DeepLearningTest {
 		// the borders
 		double[] smoothed = ConvLayer1D.convolve(new double[] { 2, 2, 2, 2, 2 }, new double[] { 0.25, 0.5, 0.25 });
 		Assert.assertArrayEquals(new double[] { 2, 2, 2 }, Arrays.copyOfRange(smoothed, 1, 4), 1e-12);
+	}
+
+	@Test
+	public void testConvolutionWithAnAsymmetricKernel() {
+		// z_i = sum_j k_j x_{j+i-(l+1)/2} (equation 21.8): the kernel is not
+		// flipped
+		Assert.assertArrayEquals(new double[] { -2, -2, -2, 3 },
+				ConvLayer1D.convolve(new double[] { 1, 2, 3, 4 }, new double[] { 1, 0, -1 }), 1e-12);
+		// an even kernel covers one element more to the right of x_i than to
+		// the left
+		Assert.assertArrayEquals(new double[] { -1, -1, -1, 4 },
+				ConvLayer1D.convolve(new double[] { 1, 2, 3, 4 }, new double[] { 1, -1 }), 1e-12);
+		double[][] out = new ConvLayer1D(new double[][] { { 1, 0, -1 } }).forward(new double[][] { { 1, 2, 3, 4 } });
+		Assert.assertArrayEquals(new double[] { -2, -2, -2, 3 }, out[0], 1e-12);
 	}
 
 	@Test
