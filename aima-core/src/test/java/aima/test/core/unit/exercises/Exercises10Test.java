@@ -56,6 +56,12 @@ public class Exercises10Test {
 					expected.add(fly.getActionBySubstitution(
 							Arrays.asList(new Constant(pa[0]), new Constant(pa[1]), new Constant(to))));
 		Assert.assertEquals(expected, applicable);
+		// as in the community answer: two flights, and two more with from = to, which the preconditions allow;
+		// the ground actions of the library skip them, as they give distinct constants to distinct variables
+		for (String[] pa : at)
+			Assert.assertTrue(state.isApplicable(fly.getActionBySubstitution(
+					Arrays.asList(new Constant(pa[0]), new Constant(pa[1]), new Constant(pa[1])))));
+		Assert.assertEquals(2, applicable.size());
 	}
 
 	private static boolean reachesGoal(PlanningProblem p, List<ActionSchema> plan) {
@@ -105,6 +111,38 @@ public class Exercises10Test {
 			State end = execute(sussman.getInitialState(), concatenated);
 			Assert.assertFalse(end.satisfies(goal));
 		}
+		// as in the community answer: the three-step plan, and the subplans of the noninterleaved planner, which
+		// plans for one subgoal and then, from the state it reaches, for the other
+		Assert.assertEquals(Arrays.asList("MoveToTable(C, A)", "Move(B, Table, C)", "Move(A, Table, B)"),
+				names(bfsPlan(sussman)));
+		java.util.Map<String, List<List<String>>> noninterleaved = new java.util.TreeMap<>();
+		for (int first = 0; first < 2; first++) {
+			State s = sussman.getInitialState();
+			List<List<String>> plans = new ArrayList<>();
+			for (Literal g : Arrays.asList(goal.get(first), goal.get(1 - first))) {
+				List<ActionSchema> plan = bfsPlan(new PlanningProblem(s, Arrays.asList(g), sussman.getActionSchemas()));
+				plans.add(names(plan));
+				s = s.result(plan);
+			}
+			noninterleaved.put(goal.get(first).toString(), plans);
+		}
+		Assert.assertEquals(Arrays.asList(Arrays.asList("MoveToTable(C, A)", "Move(A, Table, B)"),
+				Arrays.asList("MoveToTable(A, B)", "Move(B, Table, C)")), noninterleaved.get("On(A,B)"));
+		Assert.assertEquals(Arrays.asList(Arrays.asList("Move(B, Table, C)"),
+				Arrays.asList("MoveToTable(B, C)", "MoveToTable(C, A)", "Move(A, Table, B)")), noninterleaved.get("On(B,C)"));
+	}
+
+	/** A shortest plan, by breadth-first search in the state space. */
+	private static List<ActionSchema> bfsPlan(PlanningProblem problem) {
+		return new BreadthFirstSearch<List<Literal>, ActionSchema>()
+				.findActions(new ForwardStateSpaceSearchProblem(problem)).get();
+	}
+
+	private static List<String> names(List<ActionSchema> plan) {
+		List<String> result = new ArrayList<>();
+		for (ActionSchema a : plan)
+			result.add(a.getFullName());
+		return result;
 	}
 
 	// 10-Classical-Planning/ex_10
@@ -124,6 +162,30 @@ public class Exercises10Test {
 			Assert.assertTrue(level.getLevelObjects().containsAll(graph.getLiteralLevel(i - 1).getLevelObjects()));
 			assertSymmetric(level.getMutexLinks());
 			assertSymmetric(graph.getActionLevel(i - 1).getMutexLinks());
+		}
+		// a literal and its negation are mutex (inconsistent support), as are At(C1, SFO) and In(C1, P1), whose
+		// only supports are the persistence of the one and Load
+		Level<Literal, ActionSchema> s1 = graph.getLiteralLevel(1);
+		Literal atC1 = Utils.parse("At(C1,SFO)").get(0);
+		Assert.assertTrue(s1.getMutexLinks().get(atC1).contains(Utils.parse("~At(C1,SFO)").get(0)));
+		Assert.assertTrue(s1.getMutexLinks().get(atC1).contains(Utils.parse("In(C1,P1)").get(0)));
+		// as in the community answer: literals per level, actions per level (besides the persistence actions), the
+		// 16 mutexes of S1, and the goal first in S3
+		List<Integer> literals = new ArrayList<>(), actions = new ArrayList<>();
+		for (int i = 0; i < 3; i++)
+			literals.add(graph.getLiteralLevel(i).getLevelObjects().size());
+		for (int i = 0; i < 2; i++)
+			actions.add((int) graph.getActionLevel(i).getLevelObjects().stream().filter(a -> !a.isNoOp()).count());
+		Assert.assertEquals(Arrays.asList(10, 18, 24), literals);
+		Assert.assertEquals(Arrays.asList(4, 10), actions);
+		int pairs = 0;
+		for (List<Literal> mutex : s1.getMutexLinks().values())
+			pairs += mutex.size();
+		Assert.assertEquals(16, pairs / 2);
+		List<Literal> goal = cargo.getGoal();
+		for (Literal g : goal) {
+			Assert.assertFalse(graph.getLiteralLevel(2).getLevelObjects().contains(g));
+			Assert.assertTrue(graph.getLiteralLevel(3).getLevelObjects().contains(g));
 		}
 	}
 
@@ -153,6 +215,17 @@ public class Exercises10Test {
 			else if (plan.isPresent())
 				Assert.assertTrue(atom.toString(), graph.getFirstLevelOfOccurrence(atom) <= plan.get().size());
 		}
+		// as in the community answer: the literals of the graph of the cake problem level off after one level, at
+		// three literals, and Eaten(Cake) takes one action
+		PlanningProblem cake = PlanningProblemFactory.haveCakeAndEatCakeTooProblem();
+		Graph cakeGraph = new Graph(cake);
+		while (!cakeGraph.levelledOff())
+			cakeGraph.expand(cake);
+		Set<Literal> finalLevel = new HashSet<>(cakeGraph.getLiteralLevel(cakeGraph.numLevels() - 1).getLevelObjects());
+		Assert.assertEquals(new HashSet<>(Utils.parse("Have(Cake)^Eaten(Cake)^~Have(Cake)")), finalLevel);
+		Assert.assertEquals(finalLevel, new HashSet<>(cakeGraph.getLiteralLevel(1).getLevelObjects()));
+		Assert.assertEquals(1, bfsPlan(new PlanningProblem(cake.getInitialState(), Utils.parse("Eaten(Cake)"),
+				cake.getActionSchemas())).size());
 	}
 
 	// ---- parity with the other ports ----
@@ -190,6 +263,12 @@ public class Exercises10Test {
 		for (State s : trace(p, forwardPlan(p)))
 			Assert.assertTrue(s.getFluents().stream().filter(l -> l.getAtomicSentence().getSymbolicName().equals("Holding"))
 					.count() <= 1);
+		// as in the community answer: one object at a time, so three trips
+		List<String> actions = new ArrayList<>();
+		for (ActionSchema a : bfsPlan(p))
+			actions.add(a.getName());
+		java.util.Collections.sort(actions);
+		Assert.assertEquals(Arrays.asList("Drop", "Drop", "Go", "Go", "Go", "Pick", "Pick"), actions);
 	}
 
 	// 10-Classical-Planning/ex_4
@@ -211,6 +290,24 @@ public class Exercises10Test {
 		for (ActionSchema a : plan)
 			names.add(a.getName());
 		Assert.assertEquals(Arrays.asList("Go", "Push", "ClimbUp", "Grasp"), names);
+		// as in the community answer: grab the bananas and leave the box where it was, in the encoding with the
+		// heights of the monkey and of the objects, and a ClimbDown action
+		PlanningProblem back = new PlanningProblem(
+				new State("At(Monkey,A)^At(Bananas,B)^At(Box,C)^Height(Monkey,Low)^Height(Box,Low)^Height(Bananas,High)"
+						+ "^Pushable(Box)^Climbable(Box)^OnFloor^Place(A)^Place(B)^Place(C)^Level(Low)^Level(High)"),
+				Utils.parse("Have(Bananas)^At(Box,C)"),
+				new ActionSchema("Go", vars("x", "y"), "At(Monkey,x)^OnFloor^Place(x)^Place(y)",
+						"At(Monkey,y)^~At(Monkey,x)"),
+				new ActionSchema("Push", vars("b", "x", "y"), "At(Monkey,x)^At(b,x)^Pushable(b)^OnFloor^Place(x)^Place(y)",
+						"At(b,y)^At(Monkey,y)^~At(b,x)^~At(Monkey,x)"),
+				new ActionSchema("ClimbUp", vars("b", "x"), "At(Monkey,x)^At(b,x)^Climbable(b)^OnFloor^Place(x)",
+						"On(Monkey,b)^Height(Monkey,High)^~Height(Monkey,Low)^~OnFloor"),
+				new ActionSchema("Grasp", vars("o", "x", "h"), "At(Monkey,x)^At(o,x)^Height(Monkey,h)^Height(o,h)^Place(x)^Level(h)",
+						"Have(o)"),
+				new ActionSchema("ClimbDown", vars("b"), "On(Monkey,b)^Climbable(b)",
+						"~On(Monkey,b)^~Height(Monkey,High)^Height(Monkey,Low)^OnFloor"));
+		Assert.assertEquals(Arrays.asList("Go(A, C)", "Push(Box, C, B)", "ClimbUp(Box, B)", "Grasp(Bananas, B, High)",
+				"ClimbDown(Box)", "Push(Box, B, C)"), names(bfsPlan(back)));
 	}
 
 	// 10-Classical-Planning/ex_5
@@ -232,6 +329,17 @@ public class Exercises10Test {
 				new ActionSchema("TurnOn", vars("s", "b", "x"), "On(Shakey,b)^Box(b)^At(b,x)^Switch(s,x)^~LightOn(s)",
 						"LightOn(s)"));
 		trace(p, forwardPlan(p));
+		// as in the community answer: in the encoding with the door D12 between the rooms, two pushes
+		PlanningProblem doors = new PlanningProblem(
+				new State("At(Shakey,L1)^At(Box2,L1)^In(L1,R1)^In(D12,R1)^In(D12,R2)^In(L2,R2)^Box(Box2)^OnFloor"
+						+ "^Loc(L1)^Loc(D12)^Loc(L2)^Room(R1)^Room(R2)"),
+				Utils.parse("At(Box2,L2)"),
+				new ActionSchema("Go", vars("x", "y", "r"), "At(Shakey,x)^In(x,r)^In(y,r)^OnFloor^Loc(x)^Loc(y)^Room(r)",
+						"At(Shakey,y)^~At(Shakey,x)"),
+				new ActionSchema("Push", vars("b", "x", "y", "r"),
+						"At(Shakey,x)^At(b,x)^Box(b)^In(x,r)^In(y,r)^OnFloor^Loc(x)^Loc(y)^Room(r)",
+						"At(b,y)^At(Shakey,y)^~At(b,x)^~At(Shakey,x)"));
+		Assert.assertEquals(Arrays.asList("Push(Box2, L1, D12, R1)", "Push(Box2, D12, L2, R2)"), names(bfsPlan(doors)));
 	}
 
 	// 10-Classical-Planning/ex_16
@@ -243,6 +351,11 @@ public class Exercises10Test {
 		kb.tell("~HaveArrow0 & Shoot0 & WumpusAlive0");
 		// the state does not change
 		Assert.assertTrue(kb.askWithTTEntails("~HaveArrow1 & WumpusAlive1"));
+		// as in the community answer: with the arrow the same axioms kill the wumpus
+		aima.core.logic.propositional.kb.KnowledgeBase armed = new aima.core.logic.propositional.kb.KnowledgeBase();
+		armed.tell("(HaveArrow1 <=> (HaveArrow0 & ~Shoot0)) & (WumpusAlive1 <=> (WumpusAlive0 & ~(Shoot0 & HaveArrow0)))");
+		armed.tell("HaveArrow0 & Shoot0 & WumpusAlive0");
+		Assert.assertTrue(armed.askWithTTEntails("~HaveArrow1 & ~WumpusAlive1"));
 	}
 
 	/** One SAT call: states S_s_t and actions A_a_t, with the goal holding at some step up to tMax. */
@@ -315,5 +428,8 @@ public class Exercises10Test {
 		}
 		Assert.assertTrue(reached);
 		Assert.assertNull(satPlanDisjunctive(transitions, "A", "C", 1));
+		// as in the community answer: the model may go on after the goal (which state it ends in depends on the
+		// model DPLL finds), and with T_max = 2 the plan is Right, Right
+		Assert.assertEquals(Arrays.asList("Right", "Right"), satPlanDisjunctive(transitions, "A", "C", 2));
 	}
 }
