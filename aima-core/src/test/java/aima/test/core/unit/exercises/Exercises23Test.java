@@ -94,6 +94,32 @@ public class Exercises23Test {
 		Assert.assertTrue(new Chart(a).parses(sentence).isEmpty());
 		Assert.assertFalse(new Chart(b).parses(sentence).isEmpty());
 		Assert.assertFalse(new Chart(c).parses(sentence).isEmpty());
+		// as in the community answer: one parse tree in B and in C, and the six example sentences of each
+		// grammar (three English, three not) with the extended lexicon
+		Assert.assertEquals(1, new Chart(b).parses(sentence).size());
+		Assert.assertEquals(1, new Chart(c).parses(sentence).size());
+		Map<String, List<String>> lexicon = Grammar.lexicon("Pronoun", "someone | she", "Verb", "walked | slept | ran",
+				"Adv", "slowly | soundly | very | quickly | quietly", "Prep", "to | in | after", "Article", "the | a", "Noun",
+				"supermarket | dog | dogs | park | station | cat | dinner | garden");
+		String[][] examples = {
+				{ "the dog slept in the park", "she ran very quickly to the station",
+						"the cat slept very soundly after dinner", "dog slept in park after the dinner",
+						"she slept soundly very in the park", "a dogs slept in the garden" },
+				{ "the dog ran quickly after the cat", "she slept soundly in the garden",
+						"a cat walked in the park after dinner", "the the dog slept in the park",
+						"dog ran quickly to the station", "she slept quickly soundly slowly in the park" },
+				{ "a cat slept quietly in the garden", "someone walked to the station after dinner",
+						"she ran to the park very quickly", "a the dog slept in the park",
+						"she ran to the station quickly quickly", "a dogs ran quickly to the station" } };
+		Grammar[] grammars = { a, b, c };
+		for (int k = 0; k < 3; k++) {
+			Chart chart = new Chart(new Grammar(grammars[k].getName(), grammars[k].getRules(), lexicon));
+			for (String s : examples[k]) {
+				Assert.assertTrue(s.split(" ").length >= 6);
+				Assert.assertFalse(s, chart.parses(s).isEmpty());
+			}
+		}
+		Assert.assertTrue(new Chart(new Grammar("B", b.getRules(), lexicon)).parses("she slept").isEmpty());
 	}
 
 	// 23-Natural-Language-For-Communication/ex_11
@@ -105,6 +131,36 @@ public class Exercises23Test {
 						"pools | streams | swims", "Conj", "and"));
 		assertChartMatchesDerivations(g, "Sally swims in streams and pools", -1);
 		Assert.assertTrue(new Chart(g).parses("Sally swims in streams and pools").size() > 1);
+		// as in the community answer: two trees, and 22 entries of CYK on the CNF of the grammar
+		Assert.assertEquals(2, new Chart(g).parses("Sally swims in streams and pools").size());
+		ProbCNFGrammar cnf = recogniser(aima.core.nlp.parsing.GrammarCNF.toCNF(g));
+		List<String> sentence = Arrays.asList("sally", "swims", "in", "streams", "and", "pools");
+		float[][][] table = new CYK().parse(sentence, cnf);
+		Map<String, Set<String>> entries = new HashMap<>();
+		int total = 0;
+		for (int start = 0; start < 6; start++)
+			for (int length = 1; start + length <= 6; length++) {
+				Set<String> symbols = new HashSet<>();
+				// the table of the library is indexed by the variable, the start and the length - 1
+				for (int v = 0; v < cnf.vars.size(); v++)
+					if (table[v][start][length - 1] > 0)
+						symbols.add(cnf.vars.get(v));
+				entries.put(start + "," + length, symbols);
+				total += symbols.size();
+			}
+		Assert.assertEquals(22, total);
+		Set<String> npVp = new HashSet<>(Arrays.asList("NP", "VP"));
+		Assert.assertEquals(Collections.singleton("NP"), entries.get("0,1"));
+		Assert.assertEquals(Collections.singleton("PREP"), entries.get("2,1"));
+		for (String key : new String[] { "1,1", "3,1", "5,1", "1,3", "3,3", "1,5" })
+			Assert.assertEquals(key, npVp, entries.get(key));
+		for (String key : new String[] { "0,2", "0,4", "0,6" })
+			Assert.assertEquals(key, Collections.singleton("S"), entries.get(key));
+		for (String key : new String[] { "2,2", "2,4" })
+			Assert.assertEquals(key, Collections.singleton("PP"), entries.get(key));
+		Assert.assertEquals(2, entries.get("4,2").size());
+		for (String key : new String[] { "0,3", "0,5", "1,2", "1,4", "2,3", "3,2" })
+			Assert.assertTrue(key, entries.get(key).isEmpty());
 	}
 
 	// 23-Natural-Language-For-Communication/ex_13
@@ -122,6 +178,20 @@ public class Exercises23Test {
 		double verb = 1.0 * (0.4 * 0.4) * 0.8 * 0.01 * (0.6 * 0.3);
 		Assert.assertEquals(Math.max(modal, verb), table[cnf.vars.indexOf("S")][0][2], 1e-7);
 		Assert.assertTrue(modal > verb);
+		// as in the community answer: the two priors, their sum, and the posteriors; the tree with the verb
+		// can is the best one once the modal cannot be the word can
+		ProbGrammar noModal = new ProbGrammar("fish",
+				ProbGrammar.probRules("S", "NP VP [1.0]", "VP", "Verb NP [0.8] | Modal Verb [0.2]"),
+				ProbGrammar.probLexicon("NP", "can [0.06] | fish [0.18] | i [0.16] | other [0.6]", "Verb",
+						"can [0.01] | fish [0.1] | other [0.89]", "Modal", "other [1.0]"));
+		ProbCNFGrammar withoutModal = noModal.toProbCNFGrammar();
+		double modalTree = table[cnf.vars.indexOf("S")][0][2];
+		double verbTree = new CYK().parse(Arrays.asList("i", "can", "fish"), withoutModal)[withoutModal.vars.indexOf("S")][0][2];
+		Assert.assertEquals(0.00096, modalTree, 1e-9);
+		Assert.assertEquals(0.0002304, verbTree, 1e-9);
+		Assert.assertEquals(0.0011904, modalTree + verbTree, 1e-9);
+		Assert.assertEquals(0.806, modalTree / (modalTree + verbTree), 5e-4);
+		Assert.assertEquals(0.194, verbTree / (modalTree + verbTree), 5e-4);
 	}
 
 	// ---- parity with the other ports ----
@@ -242,6 +312,61 @@ public class Exercises23Test {
 		Assert.assertEquals(2, new Chart(g).parses(tokens("is well well"), "VP").size());
 		Assert.assertEquals(0.2 * 0.2 * 0.1 * 0.5 * 0.5 * 0.5 + 0.2 * 0.2 * 0.8 * 0.5 * 0.5,
 				inside(rules, "VP", tokens("is well well"), false), 1e-12);
+		// as in the community answer
+		Assert.assertEquals(1.5e-4, inside(rules, "VP", tokens("shoots the duck well well well"), false), 1e-15);
+		Assert.assertEquals(0.0085, inside(rules, "VP", tokens("is well well"), false), 1e-15);
+		// the probability of a VP of exactly n words, by dynamic programming on the lengths, against the sum over
+		// the strings of n words
+		Set<String> vocabulary = new java.util.TreeSet<>();
+		for (List<Pair<List<String>, Double>> alts : rules.values())
+			for (Pair<List<String>, Double> r : alts)
+				for (String s : r.getFirst())
+					if (!rules.containsKey(s))
+						vocabulary.add(s);
+		List<String> vocab = new ArrayList<>(vocabulary);
+		double[] lengths = new double[3];
+		for (int n = 1; n <= 3; n++) {
+			double brute = 0;
+			for (int code = 0; code < Math.pow(vocab.size(), n); code++) {
+				List<String> s = new ArrayList<>();
+				for (int i = 0, c = code; i < n; i++, c /= vocab.size())
+					s.add(vocab.get(c % vocab.size()));
+				brute += inside(rules, "VP", s, false);
+			}
+			lengths[n - 1] = lengthProbability(rules, "VP", n);
+			Assert.assertEquals(brute, lengths[n - 1], 1e-12);
+		}
+		Assert.assertArrayEquals(new double[] { 0.1, 0.22, 0.544 }, lengths, 5e-7);
+		Assert.assertEquals(0.544 * Math.pow(0.2, 7), lengthProbability(rules, "VP", 10), 1e-15);
+	}
+
+	/** The probability that the symbol generates a string of exactly n words, for a PCFG with no empty rules. */
+	private static double lengthProbability(Map<String, List<Pair<List<String>, Double>>> rules, String start, int n) {
+		Map<String, Double> memo = new HashMap<>();
+		return new Object() {
+			double length(String symbol, int m) {
+				if (!rules.containsKey(symbol))
+					return m == 1 ? 1 : 0;
+				String key = symbol + " " + m;
+				Double cached = memo.get(key);
+				if (cached != null)
+					return cached;
+				double total = 0;
+				for (Pair<List<String>, Double> r : rules.get(symbol))
+					total += r.getSecond() * sequence(r.getFirst(), m);
+				memo.put(key, total);
+				return total;
+			}
+
+			double sequence(List<String> rhs, int m) {
+				if (rhs.size() == 1)
+					return length(rhs.get(0), m);
+				double total = 0;
+				for (int k = 1; k <= m - rhs.size() + 1; k++)
+					total += length(rhs.get(0), k) * sequence(rhs.subList(1, rhs.size()), m - k);
+				return total;
+			}
+		}.length(start, n);
 	}
 
 	// 23-Natural-Language-For-Communication/ex_4
@@ -258,6 +383,12 @@ public class Exercises23Test {
 		Assert.assertEquals(2, inside(rules, "NP", tokens("the green green"), true), 0);
 		Assert.assertEquals(0.6 * 0.8 * (0.5 * 0.5 * 0.5) * 0.4 + 0.4 * 0.8 * 1 * 0.4 * 0.4,
 				inside(rules, "NP", tokens("the green green"), false), 1e-12);
+		// as in the community answer
+		Assert.assertEquals(0.00225, inside(rules, "NP", tokens("a small green village"), false), 1e-15);
+		Assert.assertEquals(0.0015, inside(rules, "NP", tokens("a green green green"), false), 1e-15);
+		Assert.assertEquals(0.024, 0.6 * 0.8 * (0.5 * 0.5 * 0.5) * 0.4, 1e-15);
+		Assert.assertEquals(0.0512, 0.4 * 0.8 * 1 * 0.4 * 0.4, 1e-15);
+		Assert.assertEquals(0.0752, inside(rules, "NP", tokens("the green green"), false), 1e-15);
 	}
 
 	// 23-Natural-Language-For-Communication/ex_6
@@ -279,6 +410,53 @@ public class Exercises23Test {
 				Assert.assertEquals(s.toString(), isAnbn, !new Chart(anbn).parses(s, "S").isEmpty());
 				Assert.assertEquals(s.toString(), isPal, !new Chart(pal).parses(s, "S").isEmpty());
 			}
+		// as in the community answer: the noncontracting grammar for ww, with shadows A, B, end markers AE, BE
+		// and hatted letters ah, bh, generates exactly the 30 strings ww up to length 8
+		List<List<List<String>>> grammar = new ArrayList<>();
+		String[][] fixed = { { "S", "a A S" }, { "S", "b B S" }, { "S", "a AE" }, { "S", "b BE" }, { "AE", "ah" },
+				{ "BE", "bh" }, { "ah", "a" }, { "bh", "b" } };
+		for (String[] r : fixed)
+			grammar.add(Arrays.asList(Arrays.asList(r[0].split(" ")), Arrays.asList(r[1].split(" "))));
+		for (String x : new String[] { "A", "B" })
+			for (String y : new String[] { "a", "b" }) {
+				grammar.add(Arrays.asList(Arrays.asList(x, y), Arrays.asList(y, x)));
+				grammar.add(Arrays.asList(Arrays.asList(x, y + "h"), Arrays.asList(x.toLowerCase() + "h", y)));
+			}
+		for (List<List<String>> r : grammar)
+			Assert.assertTrue(r.get(1).size() >= r.get(0).size());
+		Set<List<String>> seen = new HashSet<>();
+		java.util.Deque<List<String>> frontier = new java.util.ArrayDeque<>();
+		seen.add(Collections.singletonList("S"));
+		frontier.push(Collections.singletonList("S"));
+		Set<String> generated = new HashSet<>();
+		while (!frontier.isEmpty()) {
+			List<String> form = frontier.pop();
+			if (form.stream().allMatch(x -> x.equals("a") || x.equals("b"))) {
+				generated.add(String.join("", form));
+				continue;
+			}
+			for (List<List<String>> r : grammar) {
+				List<String> lhs = r.get(0);
+				for (int i = 0; i + lhs.size() <= form.size(); i++)
+					if (form.subList(i, i + lhs.size()).equals(lhs)) {
+						List<String> next = new ArrayList<>(form.subList(0, i));
+						next.addAll(r.get(1));
+						next.addAll(form.subList(i + lhs.size(), form.size()));
+						if (next.size() <= 8 && seen.add(next))
+							frontier.push(next);
+					}
+			}
+		}
+		Set<String> ww = new HashSet<>();
+		for (int n = 1; n <= 4; n++)
+			for (int bits = 0; bits < 1 << n; bits++) {
+				StringBuilder w = new StringBuilder();
+				for (int i = 0; i < n; i++)
+					w.append((bits >> i & 1) == 0 ? 'a' : 'b');
+				ww.add(w.toString() + w);
+			}
+		Assert.assertEquals(ww, generated);
+		Assert.assertEquals(30, generated.size());
 	}
 
 	// 23-Natural-Language-For-Communication/ex_12
@@ -290,6 +468,17 @@ public class Exercises23Test {
 		Assert.assertEquals(1, new Chart(g).parses("I smell the wumpus").size());
 		Assert.assertEquals(0, new Chart(g).parses("I smells the wumpus").size());
 		Assert.assertEquals(1, new Chart(g).parses("the wumpus smells I").size());
+		// as in the community answer, with the subject and the object pronouns
+		Chart agreement = new Chart(new Grammar("agreement", Grammar.rules("S", "NPplain VPplain | NP3 VP3", "NPplain",
+				"PronounPlain", "NP3", "PronounThird | Article Noun", "VPplain", "VerbPlain NP | VerbPlain", "VP3",
+				"VerbThird NP | VerbThird", "NP", "PronounObject | Article Noun"),
+				Grammar.lexicon("PronounPlain", "I | you | we | they", "PronounThird", "he | she | it", "PronounObject",
+						"me | you | him | her | it | us | them", "Article", "the | a", "Noun", "wumpus | pit", "VerbPlain",
+						"smell | shoot", "VerbThird", "smells | shoots")));
+		Assert.assertFalse(agreement.parses("they shoot it").isEmpty());
+		Assert.assertFalse(agreement.parses("he smells me").isEmpty());
+		Assert.assertTrue(agreement.parses("they shoots it").isEmpty());
+		Assert.assertTrue(agreement.parses("he smell me").isEmpty());
 	}
 
 	/** The augmented grammar S -> X(n) Y(n) Z(n), X(1) -> x, X(n + 1) -> x X(n): the values n of X over the span. */
@@ -348,6 +537,9 @@ public class Exercises23Test {
 				Assert.assertEquals(s.equals(ok), anbncn(s));
 			}
 		}
+		// as in the community answer
+		Assert.assertTrue(anbncn(tokens("a a b b c c")));
+		Assert.assertFalse(anbncn(tokens("a a b b b c")));
 	}
 
 	// 23-Natural-Language-For-Communication/ex_15
@@ -359,6 +551,17 @@ public class Exercises23Test {
 		boolean[] ok = { true, true, false, false, true, true };
 		for (int i = 0; i < phrases.length; i++)
 			Assert.assertEquals(phrases[i], ok[i], !new Chart(g).parses(tokens(phrases[i]), "NP").isEmpty());
+		// as in the community answer, with an only before a vowel
+		Grammar e1 = new Grammar("E1 agreement", Grammar.rules("NP",
+				"NounPlural | ArticleAny NounPlural | ArticleSg NounSg | AnSg NounSgVowel | ArticleAny NounSgVowel", "S",
+				"NP Verb"),
+				Grammar.lexicon("NounSg", "wumpus | pit", "NounSgVowel", "agent", "NounPlural", "agents | wumpuses | pits",
+						"ArticleAny", "the", "ArticleSg", "a | the", "AnSg", "an", "Verb", "stinks"));
+		String[] more = { "agents", "an agent", "agent", "an agents", "a pit", "the agents", "the agent", "a agent",
+				"an pit", "a agents" };
+		boolean[] accepted = { true, true, false, false, true, true, true, false, false, false };
+		for (int i = 0; i < more.length; i++)
+			Assert.assertEquals(more[i], accepted[i], !new Chart(e1).parses(tokens(more[i]), "NP").isEmpty());
 	}
 
 	// 23-Natural-Language-For-Communication/ex_20
@@ -395,6 +598,42 @@ public class Exercises23Test {
 		}
 		// six times the 1 in 24 of a random order
 		Assert.assertTrue(recovered >= 25);
+		// as in the community answer: the best order of the words of the sentence of the exercise
+		List<String> best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (List<String> p : aima.core.util.math.permute.PermutationGenerator.generatePermutations(
+				tokens("i have never seen a better programming language"), 8)) {
+			double score = logp.applyAsDouble(p);
+			if (score > bestScore) {
+				bestScore = score;
+				best = p;
+			}
+		}
+		Assert.assertEquals("programming language never seen i have a better", String.join(" ", best));
+		// the words permuted from a random order, so that ties do not favor the original one: the recovered
+		// sequences of 3, 4 and 5 words out of 100 are 47, 31 and 23 in the answer; here the runs come from
+		// java.util.Random, and they agree within 15
+		int[] answer = { 47, 31, 23 };
+		for (int n = 3; n <= 5; n++) {
+			random = new java.util.Random(20);
+			recovered = 0;
+			for (int k = 0; k < 100; k++) {
+				int s = random.nextInt(test.size() - n);
+				List<String> phrase = test.subList(s, s + n), shuffled = new ArrayList<>(phrase);
+				Collections.shuffle(shuffled, random);
+				List<String> top = null;
+				double topScore = Double.NEGATIVE_INFINITY;
+				for (List<String> p : aima.core.util.math.permute.PermutationGenerator.generatePermutations(shuffled, n)) {
+					double score = logp.applyAsDouble(p);
+					if (score > topScore + 1e-9) {
+						topScore = score;
+						top = p;
+					}
+				}
+				recovered += top.equals(phrase) ? 1 : 0;
+			}
+			Assert.assertEquals(answer[n - 3], recovered, 15);
+		}
 	}
 
 	/** The grammar with probability 1 for every rule and word: the CYK parser then recognises its sentences. */
@@ -471,6 +710,22 @@ public class Exercises23Test {
 				sentences += accepted ? 1 : 0;
 			}
 		Assert.assertTrue(sentences > 100);
+		// as in the community answer: 15 binary rules, 17 words for NP and 12 for VP
+		int binaryRules = 0;
+		for (List<List<String>> alts : cnf.getRules().values())
+			binaryRules += alts.size();
+		Assert.assertEquals(15, binaryRules);
+		java.util.function.Function<String, Set<List<String>>> rulesOf = x -> new HashSet<>(cnf.getRules().get(x));
+		Set<List<String>> start = new HashSet<>(Arrays.asList(Arrays.asList("NP", "VP"), Arrays.asList("S'", "Conjunction_S'")));
+		Assert.assertEquals(start, rulesOf.apply("S"));
+		Assert.assertEquals(start, rulesOf.apply("S'"));
+		Assert.assertEquals(Collections.singletonList(Arrays.asList("Conjunction", "S'")), cnf.getRules().get("Conjunction_S'"));
+		Assert.assertEquals(new HashSet<>(Arrays.asList(Arrays.asList("Article", "Noun"), Arrays.asList("Digit", "Digit"),
+				Arrays.asList("NP", "PP"), Arrays.asList("NP", "RelClause"))), rulesOf.apply("NP"));
+		Assert.assertEquals(17, cnf.getLexicon().get("NP").size());
+		Assert.assertEquals(12, cnf.getLexicon().get("VP").size());
+		for (String gone : new String[] { "Pronoun", "Name", "Verb" })
+			Assert.assertFalse(gone, cnf.getLexicon().containsKey(gone));
 		// longer sentences of E0, generated with a depth bound, are accepted too
 		java.util.Random random = new java.util.Random(10);
 		int longer = 0;
@@ -529,5 +784,65 @@ public class Exercises23Test {
 		Assert.assertEquals(1.33358e-5, expected, 1e-10);
 		// the probability of the best path divided by P(C1) = 0.5
 		Assert.assertEquals(expected, probabilities[ev.length - 1] * 0.5, 1e-15);
+		// as in the community answer: the Viterbi messages, the 5 possible paths, the second best, the total
+		// probability, and the best path ending in Final
+		double[] messages = new double[ev.length];
+		for (int t = 0; t < ev.length; t++)
+			messages[t] = probabilities[t] * 0.5;
+		Assert.assertArrayEquals(new double[] { 0.5, 0.03, 0.0042, 0.002646, 0.00166698, 0.000083349, 0.000013336 },
+				messages, 5e-10);
+		List<Double> paths = new ArrayList<>();
+		for (int code = 0; code < Math.pow(5, ev.length); code++) {
+			double p = 1;
+			int previous = 0;
+			for (int t = 0, c = code; t < ev.length && p > 0; t++, c /= 5) {
+				p *= transition[previous][c % 5] * emission[c % 5][ev[t] - 1];
+				previous = c % 5;
+			}
+			if (p > 0)
+				paths.add(p);
+		}
+		paths.sort(Collections.reverseOrder());
+		Assert.assertEquals(5, paths.size());
+		Assert.assertEquals(6.67e-6, paths.get(1), 5e-9);
+		Assert.assertEquals(2.13e-5, paths.stream().mapToDouble(x -> x).sum(), 5e-8);
+		Assert.assertEquals(8.00e-6, best * 0.6, 5e-9);
+	}
+
+	// 23-Natural-Language-For-Communication/ex_19
+	@Test
+	public void testCh23Ex19() {
+		// d_i = START(f_i) - END(f_i-1) - 1, for the French spans (start, end) of the phrases f_1..f_n listed in
+		// the order of the English phrases
+		java.util.function.Function<int[][], int[]> distortions = spans -> {
+			int[] d = new int[spans.length];
+			for (int i = 0; i < spans.length; i++)
+				d[i] = spans[i][0] - (i == 0 ? 0 : spans[i - 1][1]) - 1;
+			return d;
+		};
+		// Figure 23.13: Il y a un (1-4), malodorant (6), wumpus (5), qui dort (7-8), a 2 2 (9-11)
+		int[][] figure = { { 1, 4 }, { 6, 6 }, { 5, 5 }, { 7, 8 }, { 9, 11 } };
+		Assert.assertArrayEquals(new int[] { 0, 1, -2, 1, 0 }, distortions.apply(figure));
+		// "the red car" -> "la voiture rouge": la (1), rouge (3), voiture (2)
+		int[] redCar = distortions.apply(new int[][] { { 1, 1 }, { 3, 3 }, { 2, 2 } });
+		// as in the community answer
+		Assert.assertArrayEquals(new int[] { 0, 1, -2 }, redCar);
+		Assert.assertEquals(-1, Arrays.stream(redCar).sum());
+		// in general the sum is END(f_n) - N
+		int[] lengths = { 1, 2, 1, 3 };
+		for (List<Integer> perm : aima.core.util.math.permute.PermutationGenerator
+				.generatePermutations(Arrays.asList(0, 1, 2, 3), 4)) {
+			int[] starts = new int[4];
+			int pos = 1;
+			for (int k : perm) {
+				starts[k] = pos;
+				pos += lengths[k];
+			}
+			int[][] spans = new int[4][];
+			for (int k = 0; k < 4; k++)
+				spans[k] = new int[] { starts[k], starts[k] + lengths[k] - 1 };
+			// as in the community answer
+			Assert.assertEquals(spans[3][1] - 7, Arrays.stream(distortions.apply(spans)).sum());
+		}
 	}
 }
