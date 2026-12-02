@@ -758,6 +758,116 @@ public class Exercises07Test {
 				sat4++;
 		}
 		Assert.assertTrue(sat4 >= sat3);
+		// as in the community answer: of the 20 random CNFs of 30 clauses on 5 symbols that aima-python
+		// draws with seed 27, 9 are satisfiable with 3 literals per clause and all 20 with 4
+		int[] satisfiable = new int[2];
+		for (int k = 0; k < 2; k++)
+			for (String cnf : k == 0 ? CNFS_27_3 : CNFS_27_4)
+				if (new DPLL().solve(letterCnf(cnf)) != null)
+					satisfiable[k]++;
+		Assert.assertArrayEquals(new int[] { 9, 20 }, satisfiable);
+	}
+
+	/**
+	 * The CNFs of the community answer of exercise 7.27, one clause per word, one literal per letter: a to
+	 * e stand for the symbols X0 to X4, and the capitals for their negations.
+	 */
+	private static final String[] CNFS_27_3 = {
+			"dcB Ceb BDA EDB aDB BEA aeD aBc edA cab eaC eab ACb DEB BDc "
+					+ "EaB aEC bcd cDa acE abC bCd CbE eAD abd aCE ABD dAe eDb bEA",
+			"dEB ABE DaC DCE eAB DbC EbA bdE adC caD Edc BaE EcD bac aeb "
+					+ "ebA Acd Dcb bdc DEC DeA dbC dce aDE AbD CDa DEb CAe DbC eDc",
+			"Bec dEb Bdc deA bAE aeD dbE CDB EaC Ade EDc DEB Eab dBc cAE "
+					+ "edB cba bAc bAe cDE aDE eDA BCa aDb eba eba AED cAb eba aCd",
+			"dCB BDC DCa ADC acd CaE DBc DbC EBc Bae Cde eca Ebd cbe BdA "
+					+ "BDE DAe EBd Bea AcB Ecd ADb eBC bac ABD dEB EDa bEa dbA ECd",
+			"eaD Dae bAe deb EDA aeD CAD ADe dbE CDe eAc ECa BCa Aed bCe "
+					+ "BaD DAe cBA AdE eaC aCb BDE Cab dbc dBE DcB dAB AeB CbE DAb",
+			"eAD dcB cab aDC DeC dBc BdE Ade dcB deA eba aDC EcD bDc aEd "
+					+ "dEC dBE bdE ADC CDE ceB cdA eca bed Eba DCa cAD aBC DaB ECD",
+			"Dcb ACB deB dcb Bcd edb dca cDE Ace CBE AbD aeb CDE DBC ecd "
+					+ "CDe EdA CaB bce cea bce dec bCD abC eAd ADC ACb DcA dCa daB",
+			"BCd dec ADb AcD dBA dBe BCa DEB AED dCE ABE Ead DEb CdE eDA "
+					+ "EbC Aeb ecd Cde Dac dAb EAb dCB cBE aDc bdA EdC EAB cba DAE",
+			"EAB AcE aDE CbA caB bAD CBa aCe aDc DCb dba cAB BeC ECD aeB "
+					+ "CAE eCD ADC bcd DCe cBe DEa eBA eDB deA EBC ECb ebc dAe eAD",
+			"Abe aeb ecA Eda BaC Dac ADc BCD cae bad cEB eAb bde aeb eCA "
+					+ "deb CDa dAE abD BEC Cae DCa acB cde Dea cBa AbE EcB dCa beD",
+			"BDe dBA ade EdA cea Bdc AbC DEB aCe edA AEc bEC EBA Dbc cAb "
+					+ "cdA cBE EdB eac DaC CBD BDa ebC cAD CDE EDB bCE BDC Acd eAD",
+			"eba acE DEa adb cEB BAc BEC EcA Ecb cde eDa caE CAD cab cDE "
+					+ "BED CEA adE bAc Cae Dce Ecb AdB CAb ceD bAC acE EcB ACD CBA",
+			"bCd Acd eaD edA edA EdC AEC bdA CBa edb bDa ceb ABc BDC EbA "
+					+ "Cab aDe ecB abd DAE eCb cdA adE Cae adB bcA Adc edc CAB dBE",
+			"ceB dEB DEc ecA ead aED BCD Adc eDa aed ABE DaB DaC CbE eCD "
+					+ "CAb edc EBD BAE beA AbC CBd ECD DCB Eca ceB bDC eaC Cbe aCe",
+			"BaC AEb edB Aec cbE DCB Bea DCe AEc edb aDC dcB Bca DcA ABC "
+					+ "eAB DBE CBd EBa edB cde acB AdE cbD bEc ADC DAe beA DEa deb",
+			"EBc aeb CeD BDa dce edb abe bdA deA BCE Cde Cbe cDe abD Ebd "
+					+ "ade DEb DCa ABe DBc BAE DaC BCd adc CED dbe Cae EcB edC Aec",
+			"dac ABE bec daB EDc DEC dAc cea Dca baD dBE cEB ecD aed cAB "
+					+ "EAD edA ABe ecb BAc cdA AEd EdA bcE cEA ADb cBE aec daB dCa",
+			"BDE eDB ADE bcE caD cda ADe Abc Acd BEa cda BaE eaB CEb EcB "
+					+ "dEA Acb ECA bAD BdC DaE eBa dBA Cab cBa cab cAD eaD dba cab",
+			"eaC beC eac cEA EDC Deb Cdb EBA bAc AED DEC dce CBA Cde EdC "
+					+ "cbd bcD ebc DcB Ebc Eca aEB BCd cAE baE dEB EDC CaD CdE EDc",
+			"Ade BED bcD CDE BDa Bda dbE bcE DBE bCD Bce CAb dbC CeA eCd "
+					+ "Dca dEa cDa ADB bcD aBC DBa EbC BED ACd adE DaC ACE AdC Deb",
+	};
+
+	private static final String[] CNFS_27_4 = {
+			"adCb EBDc BDaE debA cBaD dbcE deCb cEdB CdEB bDCA ECbA BAcd cdBe ebAD BADE "
+					+ "aCbE edbC DeaB dEaC Cebd EBca dECa abdE AebD EcdB DEaB eCAb aEcd DEbA dECb",
+			"AceD BAeD beDC BeaC ACeb abcE CDAE baec Cdba CdAE eACd CedB bEcD EBAC DaBC "
+					+ "ebCA eBdc caDb cdEA BACe beDc ceAB bACe dbAc cEbA aedb DcbE ADeb bdec eaCB",
+			"AeCB aedC cAEd ADCb ACdb adcB dACe AdBE ABcE CDEb bCeD abCe dEAC aDEb cabe "
+					+ "bAdE aCBe CEda DaEc aecB DBCa BEaC baec bdea Cbde cadE DEAb EADC bCeD EbAd",
+			"acbE BcAE eDCb eDbc BAeD BCED beCd dceB ABEC DCaB EbAd AdEC BCeD bdca bEDC "
+					+ "AeDB dcae AeCB cBEd EcdA ecAb adbC CBae Adbc EAcB EAcB AcEb ECBd BCEd EBda",
+			"ECdA BEAd bdeC EABc ACEb ceAd eCBA abeD bCDE cbAe eAdc aDCb aceB daCE ceDB "
+					+ "Dacb EAcB Aced bdAe bCEA EBDa ADbE cabd aced eAbC DBAe ebAD EdCA DBAc ACBd",
+			"beCA CeBd CdbE cEDB eAdb bDaC BceA CEAd BDce daEb ABDe DcBE CbDa caeB bdAE "
+					+ "DcaB caED abEc beCa CBAD AbCe EbAc CdBa adcE EBAc aEBd bdea aBcd ACEd BDcA",
+			"ADEC CbAE eCbA AeBC aDBc dabE CaeB edBa eDca AbeC deaB ecBA bdAC AbdC ACeb "
+					+ "bEdc dabC ABDe cDbe beDc eBaC BdCA Bdac DeCb DacB ebdc cBea DBEA cAeD CDab",
+			"bDeC DBcE adcB deCa ABdC adBE ecAb AdEC aDBc EACB DCea BCDE Dbec cDEB bdCA "
+					+ "ECAB bdCA eBcD Cbad DAcE bDEC aDBc dbeC cADb aEDB dEaC deBC cEBa ecAd CaBe",
+			"EaDb ecda bCDE DAec DceA BdCe CBea beca bceD caeB ABcd bdcE DAcB CEab ecdA "
+					+ "EabD bEdC bDac AcBD dabc abeD eCdB EcBd bdcE cbeA BAcE adEc CAbE aCED ecAB",
+			"ecba bDcA deBA Cade dCAE debc dAEc BcAE DAec ABed aDcB aECB bceD ECbA dEAC "
+					+ "bAEd eBcd EBCD dAbe AbDc bCde acdb BeCD Ceba BAce CadB abEd EdBA AcDB CDBe",
+			"cedA dCbe CdAB Ebda AecB dbeC adEb CAbd CDEA cABD dBEC CaBe ADcE DAbC DAce "
+					+ "eadb BECd EaBc cbdE DAeC eDAc Ecad DeAC AeBc CEbd BdCe eAbd ebcd aEdB bADe",
+			"eBcd Cdab EBCA AcBd daCb dbec DAce eCDA EcBD bCeD baED DCba BaEd Bead CebA "
+					+ "BadE DaEC edaB eDCb ebDA CEDa EcBa ADbc aedC BaDe dcAE baDE BDAe ECdb dbac",
+			"CBaE CEDa beAc ebCD Cade deCB BAce dEAb cADe AEBD ebaD DcAB EcDA AeCb DBac "
+					+ "BeDC bCed EcBA CbAd aeDc CBAD eCDa aedc ADcB acbD abEc AEcb cBEd EAdB CeaB",
+			"aBdE edbC aEBD bAcE bDAe cEAB cead CDab CAed dECA edAc BcAd aCDB BeAC DbcA "
+					+ "BAce ABDC cEBa EdAB cabE CabE bdcE aceB baCd CEbD AEDC ACeb CDEA DcAe DbAC",
+			"eCBd adcB DCbE DacB cEad BCAd DaBc DCaE dCeB cDaE abec DecB bADC BDea DEcB "
+					+ "ADBc DBEA aEDc ceBA Adbc ECaB ABeD aBCD dAEc CEAB AeCd ecDa EDac EdBC BdEc",
+			"EdCB DbCE DeaB ADEb AbCd ceBD AcDB DeAB cdbE BCDA DCEb cdAE EDac BEcD ACDe "
+					+ "eBaC BdcE bEdc dcAb baCd CADB DcAB dcEb EdCa deCA eCBd CbAD CdaB abcE daeb",
+			"EADB bACe adCb DbEC cdAB DbEa EDcb dABc CBDA ABDE Cedb Edab dBae eCAb AbEC "
+					+ "bCae DaBe CEAB Dcae ECbD bdce beDC EDAb AdBc DcBA ADCB eCbD EbaD Caed ABcd",
+			"AECd CdeB Ecad bDCA AeDC debc AEcb EdaB EDBa adCb acEB cdeA dCeb ADbE edCB "
+					+ "deCa dCAE eABD dEbc aEbD eCaD dcBA cAdB dBEc BaCD adCe dBea bcDe cDBE bdAe",
+			"CAbE CaEd DeCa DBea dcBe aeBC EDCB BEDC eacB eABD bCdA DaEC CEaD cbdA DcBa "
+					+ "dCeb BeaC BeAc Cead eBDa DAec BcAE cEaB dceB DACe DBaC aEDC cAdE cadB CEaB",
+			"baed eBCa CDaB CDab dbCe CEBd baeC DcAb ebAD BDEc AdBe DcaB DCBe EcBA AcBD "
+					+ "EDab DCEa aBEc dcEA acdB bCdE ecad DacE Bcde CbdA bDce dBAE ceDA daEc AEbc",
+	};
+
+	private static Set<Clause> letterCnf(String cnf) {
+		Set<Clause> clauses = new LinkedHashSet<>();
+		for (String word : cnf.split(" ")) {
+			List<Literal> literals = new ArrayList<>();
+			for (char c : word.toCharArray())
+				literals.add(new Literal(new PropositionSymbol("X" + (Character.toLowerCase(c) - 'a')),
+						Character.isLowerCase(c)));
+			clauses.add(new Clause(literals));
+		}
+		return clauses;
 	}
 
 	private static Set<Clause> randomCnf(Random r, int n, int m, int k) {
