@@ -6,9 +6,6 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,22 +18,62 @@ public class POMDPValueIterationTest {
     @Test
     public void test() {
         POMDP pomdp = new POMDP();
-        HashMap<List<POMDP.Action>, List<Double>> plans = new POMDPValueIteration<>(pomdp, 0.01, 2)
+        List<POMDPValueIteration.Plan<POMDP.State, POMDP.Action>> plans = new POMDPValueIteration<>(pomdp, 0.01, 2)
                 .pomdpValueIteration();
-        // the plans of two actions, in the order they are executed
-        Assert.assertEquals(4, plans.size());
         List<POMDP.State> states = new ArrayList<>(pomdp.states());
-        int zero = states.indexOf(POMDP.State.ZERO), one = states.indexOf(POMDP.State.ONE);
-        // alpha_[STAY] = (0 + 0.1 * 1, 1 + 0.9 * 1) = (0.1, 1.9), then
-        // alpha_[STAY, STAY](s) = R(s) + sum_s' P(s' | s, STAY) alpha_[STAY](s')
-        List<Double> stayStay = plans.get(Arrays.asList(POMDP.Action.STAY, POMDP.Action.STAY));
-        Assert.assertEquals(0.9 * 0.1 + 0.1 * 1.9, stayStay.get(zero), 1e-12);
-        Assert.assertEquals(1 + 0.1 * 0.1 + 0.9 * 1.9, stayStay.get(one), 1e-12);
-        // alpha_[GO] = (0 + 0.9 * 1, 1 + 0.1 * 1) = (0.9, 1.1), and GO first, then STAY
-        List<Double> goStay = plans.get(Arrays.asList(POMDP.Action.GO, POMDP.Action.STAY));
-        Assert.assertEquals(0.1 * 0.1 + 0.9 * 1.9, goStay.get(zero), 1e-12);
-        Assert.assertEquals(1 + 0.9 * 0.1 + 0.1 * 1.9, goStay.get(one), 1e-12);
+        int one = states.indexOf(POMDP.State.ONE);
+        // the conditional plans of two actions, each the best one on some belief state, and their upper
+        // envelope is the maximum over all the 8 plans of two actions (an action, then one for each percept)
+        Assert.assertFalse(plans.isEmpty());
+        for (POMDPValueIteration.Plan<POMDP.State, POMDP.Action> p : plans)
+            Assert.assertEquals(2, p.getDepth());
+        for (int k = 0; k <= 20; k++) {
+            double[] b = new double[2];
+            b[one] = k / 20.0;
+            b[1 - one] = 1 - b[one];
+            double best = Double.NEGATIVE_INFINITY, all = Double.NEGATIVE_INFINITY;
+            for (POMDPValueIteration.Plan<POMDP.State, POMDP.Action> p : plans)
+                best = Math.max(best, dot(p.getUtilities(), b));
+            for (POMDP.Action first : POMDP.Action.values())
+                for (POMDP.Action ifZero : POMDP.Action.values())
+                    for (POMDP.Action ifOne : POMDP.Action.values())
+                        all = Math.max(all, dot(twoSteps(pomdp, states, first, ifZero, ifOne), b));
+            Assert.assertEquals(all, best, 1e-12);
+        }
     }
+
+    private static double dot(double[] alpha, double[] b) {
+        return alpha[0] * b[0] + alpha[1] * b[1];
+    }
+
+    /**
+     * The utility vector of the plan [first, ZERO: [ifZero], ONE: [ifOne]] by Equation 17.18 with
+     * R(s, a, s') = R(s) and gamma = 1: alpha_[a](s) = R(s) + sum_s' P(s' | s, a) R(s'), then
+     * alpha(s) = R(s) + sum_s' P(s' | s, first) sum_e P(e | s') alpha_[a_e](s').
+     */
+    private static double[] twoSteps(POMDP pomdp, List<POMDP.State> states, POMDP.Action first, POMDP.Action ifZero,
+            POMDP.Action ifOne) {
+        double[][] last = new double[2][2];
+        for (int a = 0; a < 2; a++)
+            for (int i = 0; i < 2; i++) {
+                last[a][i] = pomdp.reward(states.get(i));
+                for (int j = 0; j < 2; j++)
+                    last[a][i] += pomdp.transitionProbability(states.get(j), states.get(i), a == 0 ? ifZero : ifOne)
+                            * pomdp.reward(states.get(j));
+            }
+        double[] alpha = new double[2];
+        for (int i = 0; i < 2; i++) {
+            alpha[i] = pomdp.reward(states.get(i));
+            for (int j = 0; j < 2; j++)
+                for (int e = 0; e < 2; e++) {
+                    int chosen = states.get(e) == POMDP.State.ZERO ? 0 : 1;
+                    alpha[i] += pomdp.transitionProbability(states.get(j), states.get(i), first)
+                            * pomdp.sensorModel(states.get(e), states.get(j)) * last[chosen][j];
+                }
+        }
+        return alpha;
+    }
+
     // edge cases
 
     /**
@@ -109,12 +146,11 @@ public class POMDPValueIterationTest {
         // alpha_[]= R = 1, and each step adds gamma times the previous vector:
         // alpha_[a, a] = 1 + 0.5 (1 + 0.5 * 1)
         DeterministicPOMDP pomdp = new DeterministicPOMDP(1, 0.5, "Stay");
-        HashMap<List<DynamicAction>, List<Double>> plans = new POMDPValueIteration<>(pomdp, 0, 2)
+        List<POMDPValueIteration.Plan<Integer, DynamicAction>> plans = new POMDPValueIteration<>(pomdp, 0, 2)
                 .pomdpValueIteration();
         Assert.assertEquals(1, plans.size());
-        List<DynamicAction> plan = plans.keySet().iterator().next();
-        Assert.assertEquals(2, plan.size());
-        Assert.assertEquals(Collections.singletonList(1.75), plans.get(plan));
+        Assert.assertEquals(2, plans.get(0).getDepth());
+        Assert.assertArrayEquals(new double[] { 1.75 }, plans.get(0).getUtilities(), 1e-12);
     }
 
     @Test
@@ -123,12 +159,13 @@ public class POMDPValueIterationTest {
         // visits: from 0, Stay gives 1 + 1 and Flip 1 + 2; from 1, Stay gives
         // 2 + 2 and Flip 2 + 1
         DeterministicPOMDP pomdp = new DeterministicPOMDP(2, 1.0, "Stay", "Flip");
-        HashMap<List<DynamicAction>, List<Double>> plans = new POMDPValueIteration<>(pomdp, 0, 1)
+        List<POMDPValueIteration.Plan<Integer, DynamicAction>> plans = new POMDPValueIteration<>(pomdp, 0, 1)
                 .pomdpValueIteration();
+        // by decreasing utility in state 0
         Assert.assertEquals(2, plans.size());
-        Assert.assertEquals(Arrays.asList(2.0, 4.0),
-                plans.get(Collections.singletonList(new DynamicAction("Stay"))));
-        Assert.assertEquals(Arrays.asList(3.0, 3.0),
-                plans.get(Collections.singletonList(new DynamicAction("Flip"))));
+        Assert.assertEquals(new DynamicAction("Flip"), plans.get(0).getAction());
+        Assert.assertArrayEquals(new double[] { 3, 3 }, plans.get(0).getUtilities(), 1e-12);
+        Assert.assertEquals(new DynamicAction("Stay"), plans.get(1).getAction());
+        Assert.assertArrayEquals(new double[] { 2, 4 }, plans.get(1).getUtilities(), 1e-12);
     }
 }

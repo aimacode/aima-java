@@ -39,4 +39,18 @@ public interface POMDP<S, A> extends MarkovDecisionProcess<S, A> {
      */
     Set<A> getAllActions();
 
+    /**
+     * The reward R(s, a, s') of doing a in s and reaching s' (Equation 17.18 of
+     * the 4th edition); by default R(s), the reward of the state of the 3rd
+     * edition.
+     *
+     * @param s      the state in which the action is done.
+     * @param action the action.
+     * @param sDelta the state reached.
+     * @return the reward.
+     */
+    default double reward(S s, A action, S sDelta) {
+        return reward(s);
+    }
+
 }
