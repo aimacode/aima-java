@@ -431,7 +431,7 @@ public class Exercises18Test {
 		Assert.assertEquals(separable, perfect);
 		Assert.assertTrue(linearlySeparable(new int[][] { { 0, 0, 0 }, { 0, 1, 1 }, { 1, 0, 1 }, { 1, 1, 1 } }));
 		// as in the community answer: output 1 when w.x > 0, zero initial weights; the epoch after the last
-		// one listed is error-free (4 epochs with rate 1, 10 with rate 0.1)
+		// one listed is error-free (4 epochs with either rate)
 		double[][] x = new double[14][];
 		int[] y = new int[14];
 		for (int r = 0; r < 14; r++) {
@@ -441,9 +441,32 @@ public class Exercises18Test {
 		Perceptron run = new Perceptron(x, y, 1000, null, 1, true);
 		Assert.assertArrayEquals(new double[] { 0, 2, 0, 1, -1, -2, 1 }, run.w, 1e-12);
 		Assert.assertEquals(3, run.history.size());
-		run = new Perceptron(x, y, 1000, null, 0.1, true);
-		Assert.assertArrayEquals(new double[] { -0.1, 0.4, 0, 0.2, -0.1, -0.3, 0.1 }, run.w, 1e-9);
-		Assert.assertEquals(9, run.history.size());
+		// from zero weights the rate only scales them, so rate 1/10 gives the same epochs and one tenth of the
+		// weights, in exact decimal arithmetic (in doubles 0.1 leaves w.x near 1e-17 instead of 0)
+		java.math.BigDecimal rate = new java.math.BigDecimal("0.1");
+		java.math.BigDecimal[] exact = new java.math.BigDecimal[7];
+		Arrays.fill(exact, java.math.BigDecimal.ZERO);
+		int epochs = 0;
+		for (boolean done = false; !done; epochs++) {
+			for (int r = 0; r < 14; r++) {
+				java.math.BigDecimal in = java.math.BigDecimal.ZERO;
+				for (int i = 0; i < 7; i++)
+					in = in.add(exact[i].multiply(java.math.BigDecimal.valueOf(x[r][i])));
+				int error = y[r] - (in.signum() > 0 ? 1 : 0);
+				for (int i = 0; i < 7; i++)
+					exact[i] = exact[i].add(rate.multiply(java.math.BigDecimal.valueOf(error * x[r][i])));
+			}
+			done = true;
+			for (int r = 0; r < 14; r++) {
+				java.math.BigDecimal in = java.math.BigDecimal.ZERO;
+				for (int i = 0; i < 7; i++)
+					in = in.add(exact[i].multiply(java.math.BigDecimal.valueOf(x[r][i])));
+				done &= (in.signum() > 0 ? 1 : 0) == y[r];
+			}
+		}
+		Assert.assertEquals(3, epochs);
+		for (int i = 0; i < 7; i++)
+			Assert.assertEquals(0, exact[i].compareTo(java.math.BigDecimal.valueOf(run.w[i] / 10)));
 		// the tree of the answer (under I1 = 0, I3 and I5 tie) and the information gains at the root
 		DecisionTree learned = tree.getDecisionTree();
 		Assert.assertEquals("A1", learned.getAttributeName());
@@ -851,17 +874,45 @@ public class Exercises18Test {
 			Assert.assertEquals(1.0, classifyWithMissing(tree, full, ds.examples).values().stream().mapToDouble(x -> x).sum(),
 					1e-12);
 		}
-		// as in the community answer: X1 with Patrons missing is Yes with weight 4/12 (the Some branch)
+		// as in the community answer: with the tree of figure 18.6, X1 with Patrons missing is Yes with weight
+		// 10/12 (the Some branch, and the Full branch through Hungry and French)
+		DecisionTree thai = new DecisionTree("fri/sat");
+		thai.addLeaf("No", "No");
+		thai.addLeaf("Yes", "Yes");
+		DecisionTree type = new DecisionTree("type");
+		type.addLeaf("French", "Yes");
+		type.addLeaf("Italian", "No");
+		type.addNode("Thai", thai);
+		type.addLeaf("Burger", "Yes");
+		DecisionTree hungry = new DecisionTree("hungry");
+		hungry.addLeaf("No", "No");
+		hungry.addNode("Yes", type);
+		DecisionTree figure = new DecisionTree("patrons");
+		figure.addLeaf("None", "No");
+		figure.addLeaf("Some", "Yes");
+		figure.addNode("Full", hungry);
+		for (Example e : ds)
+			Assert.assertEquals(e.targetValue(), figure.predict(e));
 		java.util.Map<String, String> x1 = new HashMap<>();
 		for (String a : attrs)
 			x1.put(a, ds.getExample(0).getAttributeValueAsString(a));
 		x1.put("patrons", null);
-		java.util.Map<String, Double> weights = classifyWithMissing(tree, x1, ds.examples);
-		Assert.assertEquals(1.0 / 3, weights.get("Yes"), 1e-12);
-		Assert.assertEquals(2.0 / 3, weights.get("No"), 1e-12);
+		java.util.Map<String, Double> weights = classifyWithMissing(figure, x1, ds.examples);
+		Assert.assertEquals(5.0 / 6, weights.get("Yes"), 1e-12);
+		Assert.assertEquals(1.0 / 6, weights.get("No"), 1e-12);
+		// five attributes tie at the Full node; with Type there, French leads X1 to No, as X5
+		List<Example> full = new ArrayList<>();
+		for (Example e : ds.examples)
+			if (e.getAttributeValueAsString("patrons").equals("Full"))
+				full.add(e);
+		String target = ds.getTargetAttributeName();
+		List<String> tied = new ArrayList<>();
+		for (String a : attrs)
+			if (Math.abs(gain(full, a, target) - gain(full, "type", target)) < 1e-12)
+				tied.add(a);
+		Assert.assertEquals(Arrays.asList("hungry", "price", "reservation", "type", "wait_estimate"), tied);
 		// as in the community answer: the gain of Patrons, and the gain with the value of X1 missing, where X1
 		// counts in every branch weighted by the frequency of its value among the other examples
-		String target = ds.getTargetAttributeName();
 		Assert.assertEquals(0.5409, gain(ds.examples, "patrons", target), 1e-4);
 		List<String> values = ds.getPossibleAttributeValues("patrons"), classes = ds.getPossibleAttributeValues(target);
 		double[][] parts = new double[values.size()][classes.size()];
