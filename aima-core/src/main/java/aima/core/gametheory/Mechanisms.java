@@ -27,27 +27,45 @@ public class Mechanisms {
 	}
 
 	/**
-	 * @param bids
-	 *            the pairs (bidder, bid).
-	 * @return the highest bidder (the first one in case of ties) and the price
-	 *         it pays, the second highest bid (its own bid if it is the only
-	 *         bidder), or null if there are no bids, i.e., nothing is sold (the
-	 *         book does not discuss this case).
+	 * The Vickrey auction with no reserve price.
+	 *
+	 * @see #vickreyAuction(List, double)
 	 */
 	public static <B> Pair<B, Double> vickreyAuction(List<Pair<B, Double>> bids) {
-		if (bids.isEmpty()) {
-			return null;
-		}
-		Pair<B, Double> winner = bids.get(0);
+		return vickreyAuction(bids, 0);
+	}
+
+	/**
+	 * A sealed-bid second-price auction (Section 18.4): a bid below the reserve
+	 * price of the seller is not taken, and the highest bidder wins and pays the
+	 * second highest bid, but never less than the reserve; so a single bidder
+	 * pays the reserve price.
+	 *
+	 * @param bids
+	 *            the pairs (bidder, bid).
+	 * @param reserve
+	 *            the reserve price of the seller.
+	 * @return the highest bidder (the first one in case of ties) and the price
+	 *         it pays, or null if no bid reaches the reserve price, i.e.,
+	 *         nothing is sold.
+	 */
+	public static <B> Pair<B, Double> vickreyAuction(List<Pair<B, Double>> bids, double reserve) {
+		Pair<B, Double> winner = null;
 		List<Double> ranked = new ArrayList<>();
 		for (Pair<B, Double> b : bids) {
-			if (b.getSecond() > winner.getSecond()) {
+			if (b.getSecond() < reserve) {
+				continue;
+			}
+			if (winner == null || b.getSecond() > winner.getSecond()) {
 				winner = b;
 			}
 			ranked.add(b.getSecond());
 		}
+		if (winner == null) {
+			return null;
+		}
 		ranked.sort(Collections.reverseOrder());
-		double price = ranked.size() > 1 ? ranked.get(1) : ranked.get(0);
+		double price = ranked.size() > 1 ? Math.max(reserve, ranked.get(1)) : reserve;
 		return new Pair<>(winner.getFirst(), price);
 	}
 
