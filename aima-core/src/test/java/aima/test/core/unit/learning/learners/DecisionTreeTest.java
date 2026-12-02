@@ -16,6 +16,7 @@ import aima.core.util.Util;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  * 
  */

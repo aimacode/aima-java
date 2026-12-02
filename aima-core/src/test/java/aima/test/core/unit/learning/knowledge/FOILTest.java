@@ -20,7 +20,7 @@ import java.util.*;
 
 /**
  * @author Samagra Sharma
- * @author jsuyash1514
+ * @author Suyash Jain
  */
 public class FOILTest {
 	FOLKnowledgeBase kb;

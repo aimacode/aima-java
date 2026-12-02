@@ -11,7 +11,7 @@ import java.util.List;
  * initialization and can add new items whenever needed.
  * 
  * @author Ciaran O'Reilly
- * @author R. Lunde
+ * @author Ruediger Lunde
  * @author Mike Stampone
  */
 public class LabeledGraph<VertexLabelType, EdgeLabelType> {

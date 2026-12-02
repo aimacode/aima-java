@@ -19,6 +19,7 @@ import aima.core.learning.framework.DataSetSpecification;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  * 
  */

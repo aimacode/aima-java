@@ -8,6 +8,7 @@ import aimax.osm.data.MapBuilder;
 
 /**
  * Provides an element processor implementation for an osm element.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class OsmElementProcessor extends ElementProcessor {

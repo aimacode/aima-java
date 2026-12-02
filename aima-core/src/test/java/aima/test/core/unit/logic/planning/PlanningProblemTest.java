@@ -14,7 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  */
 public class PlanningProblemTest {
     private PlanningProblem testProblem;

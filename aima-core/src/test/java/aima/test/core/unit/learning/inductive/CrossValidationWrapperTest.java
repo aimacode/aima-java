@@ -14,7 +14,7 @@ import java.util.Random;
 
 /**
  * @author Donato Meoli
- * @author samagra
+ * @author Samagra Sharma
  */
 public class CrossValidationWrapperTest {
     @Test

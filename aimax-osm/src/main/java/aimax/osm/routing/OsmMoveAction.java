@@ -10,6 +10,7 @@ import aimax.osm.data.entities.MapWay;
 
 /**
  * Specifies a movement along a way from one way node to another.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class OsmMoveAction implements Action {

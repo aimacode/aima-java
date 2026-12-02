@@ -11,6 +11,7 @@ import aima.core.logic.fol.domain.DomainFactory;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * 
  */
 public class FOLFCAskTest extends CommonFOLInferenceProcedureTests {

@@ -10,6 +10,7 @@ import aima.core.logic.propositional.parsing.PLParser;
 import aima.core.logic.propositional.parsing.ast.PropositionSymbol;
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  * 
  */

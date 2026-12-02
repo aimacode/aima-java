@@ -52,10 +52,10 @@ import java.util.*;
  * Figure 19.12 Sketch of the FOIL algorithm for learning sets of first-order Horn clauses
  * from examples.
  *
- * @author jsuyash1514
- * @author samagra
- * @author Ciaran O'Reilly
  * @author Suyash Jain
+ * @author Donato Meoli
+ * @author Samagra Sharma
+ * @author Ciaran O'Reilly
  */
 
 

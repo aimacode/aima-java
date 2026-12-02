@@ -9,7 +9,8 @@ import aimax.osm.data.BoundingBox;
  * A special dynamic attribute called "oneway" marks ways, which can only
  * be traveled in ascending node index order.
  * 
- * @author Ruediger Lunde 
+ * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public interface MapWay extends MapEntity {
 	/** Indicates that the way can only be traveled in one direction. */

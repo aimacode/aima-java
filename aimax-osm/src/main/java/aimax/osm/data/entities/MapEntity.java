@@ -11,6 +11,7 @@ import aimax.osm.data.EntityVisitor;
  * is relevant. It can also contain further data for rendering, but those
  * aspects are not visible on application layer.
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public interface MapEntity {
 	

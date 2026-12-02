@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 
 /**
  * @author Donato Meoli
- * @author samagra
+ * @author Samagra Sharma
  */
 public class HierarchicalSearchTest {
     @Test

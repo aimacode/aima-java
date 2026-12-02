@@ -4,6 +4,7 @@ package aimax.osm.viewer;
 /**
  * Provides a platform independent interface to draw images. Implementations exist
  * for AWT and Android.
+ * @author Ruediger Lunde
  * @author Daniel Wonnenberg
  *
  */

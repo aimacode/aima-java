@@ -3,7 +3,7 @@ package aima.core.util.math.permute;
 import java.util.*;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  */
 public class PermutationGenerator {
 

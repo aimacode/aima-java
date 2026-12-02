@@ -23,7 +23,8 @@ import aimax.osm.data.MapBuilder;
  * Reads a map from file using the standard osm XML format.
  * The parser is a strongly simplified version of the Osmosis osm
  * file parser, written by Brett Henderson.
- * @author R. Lunde
+ * @author Ciaran O'Reilly
+ * @author Ruediger Lunde
  */
 public class OsmReader implements MapReader {
 

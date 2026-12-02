@@ -12,7 +12,7 @@ import aima.core.nlp.parsing.grammars.Rule;
  * derive terminal strings in a grammar.
  * 
  * @author Ciaran O'Reilly
- * @author Jonathon
+ * @author Jonathon Belotti
  *
  */
 public class Lexicon extends HashMap<String,ArrayList<LexWord>> {

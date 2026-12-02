@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * @author samagra
+ * @author Donato Meoli
+ * @author Samagra Sharma
  * @author Ruediger Lunde
  */
 public class POMDPValueIterationTest {

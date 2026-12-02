@@ -8,6 +8,7 @@ import java.math.BigInteger;
 import java.util.Iterator;
 
 /**
+ * @author Donato Meoli
  * @author Frederik Andersen
  *
  */

@@ -7,7 +7,7 @@ import aima.core.util.Util;
  * dependencies to presentation layer packages here.
  * 
  * @author Ciaran O'Reilly
- * @author R. Lunde
+ * @author Ruediger Lunde
  * @author Mike Stampone
  */
 public class Point2D implements Cloneable {

@@ -24,6 +24,7 @@ import java.util.Collections;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ruediger Lunde
  * 
  */

@@ -7,7 +7,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  */
 public class UtilsTest {
     @Test

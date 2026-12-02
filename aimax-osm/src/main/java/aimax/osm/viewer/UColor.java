@@ -4,8 +4,8 @@ package aimax.osm.viewer;
  * A platform independent implementation for colors. Can be used with Android
  * and AWT. Letter U stands for unified.
  * 
- * @author Daniel Wonnenberg
  * @author Ruediger Lunde
+ * @author Daniel Wonnenberg
  */
 
 public class UColor {

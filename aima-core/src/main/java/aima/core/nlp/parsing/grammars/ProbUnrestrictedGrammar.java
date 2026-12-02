@@ -10,7 +10,7 @@ import java.util.List;
  * All other grammars can derive from this grammar, imposing extra
  * restrictions.
  * @author Ciaran O'Reilly
- * @author Jonathon
+ * @author Jonathon Belotti
  *
  */
 public class ProbUnrestrictedGrammar implements ProbabilisticGrammar {

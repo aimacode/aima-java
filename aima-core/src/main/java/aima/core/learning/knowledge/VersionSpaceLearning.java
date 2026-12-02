@@ -26,7 +26,7 @@ import java.util.Set;
  * <p>
  *     Figure 19.3 The version space learning algorithm. It
  *     finds a subset of V that is consistent with all the examples.
- * @author samagra
+ * @author Samagra Sharma
  */
 
 public class VersionSpaceLearning {

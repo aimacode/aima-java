@@ -14,6 +14,7 @@ import java.util.function.Predicate;
  * kilometers) are used as default cost values.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class RouteFindingProblem extends GeneralProblem<MapNode, OsmMoveAction>
 		implements BidirectionalProblem<MapNode, OsmMoveAction> {

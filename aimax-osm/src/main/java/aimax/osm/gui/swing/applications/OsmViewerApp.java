@@ -9,6 +9,7 @@ import aimax.osm.gui.swing.viewer.MapViewFrame;
  * Opens a <code>MapViewFrame</code> and initializes it with a
  * map of Ulm, provided that a file with name ulm.osm is found
  * in the resource/maps path.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class OsmViewerApp {

@@ -31,6 +31,7 @@ import java.awt.event.ActionEvent;
  * agents are only added but never removed from an environment.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class OsmAgentView extends AgentAppEnvironmentView<DynamicPercept, MoveToAction> {
 

@@ -5,7 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  */
 public class CombinationGenerator {
     public static <T> Iterable<List<T>> generateCombinations(List<T> list, int r) {

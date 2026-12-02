@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  */
 public class LogicalExample {
     HashMap<String, String> attributes = new HashMap<>();

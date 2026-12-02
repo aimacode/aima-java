@@ -13,7 +13,7 @@ import java.util.*;
  * followed by A i ; until we reach a termination condition.
  *
  * @author Ruediger Lunde
- * @author samagra
+ * @author Samagra Sharma
  */
 public class Graph {
     private final List<Level<Literal, ActionSchema>> literalLevels; // size: numLevels()

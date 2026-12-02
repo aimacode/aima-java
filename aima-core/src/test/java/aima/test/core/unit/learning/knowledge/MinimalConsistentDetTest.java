@@ -12,7 +12,8 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * @author samagra
+ * @author Donato Meoli
+ * @author Samagra Sharma
  */
 public class MinimalConsistentDetTest {
     @Test

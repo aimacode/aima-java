@@ -13,6 +13,7 @@ import aimax.osm.data.entities.WayRef;
  * distance calculations.
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class Position {
 

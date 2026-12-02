@@ -17,6 +17,7 @@ import org.junit.Test;
 
 /**
  * 
+ * @author Donato Meoli
  * @author Ciaran O'Reilly
  */
 public class EliminationAskTest extends BayesianInferenceTest {

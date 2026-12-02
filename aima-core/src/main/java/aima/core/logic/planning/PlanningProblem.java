@@ -21,7 +21,7 @@ import java.util.*;
  * that end in a state s that entails the goal.
  *
  * @author Donato Meoli
- * @author samagra
+ * @author Samagra Sharma
  * @author Ruediger Lunde
  */
 public class PlanningProblem {

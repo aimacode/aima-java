@@ -24,6 +24,7 @@ import java.util.function.Predicate;
 
 /**
  * @author Ruediger Lunde
+ * @author Donato Meoli
  * @author Ciaran O'Reilly
  * 
  */

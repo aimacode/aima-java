@@ -12,7 +12,8 @@ import aima.core.environment.tictactoe.TicTacToeState;
 import aima.core.util.datastructure.XYLocation;
 
 /**
- * @author jsuyash1514
+ * @author Donato Meoli
+ * @author Suyash Jain
  */
 public class MinimaxSearchTest {
 	Game game;

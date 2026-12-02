@@ -12,6 +12,7 @@ import java.util.List;
 
 /**
  * Provides an element processor implementation for a way.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class WayElementProcessor extends ElementProcessor implements TagListener {

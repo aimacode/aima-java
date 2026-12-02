@@ -14,7 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
+ * @author Donato Meoli
  */
 public class CurrentBestLearningTest {
     @Test

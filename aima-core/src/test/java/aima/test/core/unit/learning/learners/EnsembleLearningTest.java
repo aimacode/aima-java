@@ -18,8 +18,8 @@ import aima.core.learning.learners.AdaBoostLearner;
 import aima.core.learning.learners.StumpLearner;
 
 /**
- * @author Ciaran O'Reilly
  * @author Donato Meoli
+ * @author Ciaran O'Reilly
  * @author Ravi Mohan
  * 
  */

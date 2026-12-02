@@ -18,6 +18,7 @@ import aima.core.logic.fol.parsing.ast.Sentence;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * 
  */
 public class SubsumptionEliminationTest {

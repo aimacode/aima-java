@@ -39,7 +39,7 @@ import java.util.Optional;
  * @param <O> Type which is used to represent outcomes
  * @author Donato Meoli
  * @author Ritwik Sharma
- * @author samagra
+ * @author Samagra Sharma
  */
 public abstract class DTAgent<P, A, O> extends SimpleAgent<P, A> {
 	// persistent: belief_state, probabilistic beliefs about the current state

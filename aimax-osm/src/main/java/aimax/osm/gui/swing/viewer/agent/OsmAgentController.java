@@ -28,6 +28,7 @@ import aimax.osm.routing.MapAdapter;
  * Controller for graphical OSM map agent applications.
  *
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class OsmAgentController extends AgentAppController<DynamicPercept, MoveToAction> {
 

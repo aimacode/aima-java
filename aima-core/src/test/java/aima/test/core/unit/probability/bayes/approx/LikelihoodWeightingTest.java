@@ -23,6 +23,7 @@ import java.util.Random;
 /**
  * 
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  */
 public class LikelihoodWeightingTest {

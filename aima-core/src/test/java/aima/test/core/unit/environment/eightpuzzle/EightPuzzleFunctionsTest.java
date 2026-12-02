@@ -14,6 +14,7 @@ import aima.core.search.framework.Node;
 
 /**
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ruediger Lunde
  * @author Ravi Mohan
  */

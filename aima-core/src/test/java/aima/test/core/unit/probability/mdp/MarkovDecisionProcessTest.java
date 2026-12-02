@@ -14,6 +14,7 @@ import aima.core.probability.mdp.MarkovDecisionProcess;
 /**
  * 
  * @author Ciaran O'Reilly
+ * @author Donato Meoli
  * @author Ravi Mohan
  *
  */

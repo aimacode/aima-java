@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  */
 public class ActionSchemaTest {
     ActionSchema concreteFlyAction;

@@ -10,7 +10,6 @@ import java.util.Set;
  * A Boolean random variable has the domain {true,false}.
  * 
  * @author Ciaran O'Reilly
- * @author Ciaran O'Reilly.
  */
 public class BooleanDomain extends AbstractFiniteDomain {
 

@@ -11,7 +11,6 @@ import java.util.Set;
  * (3) how to restore the CSP.
  *
  * @author Ruediger Lunde
- * @author Lunde
  */
 public interface InferenceLog<VAR extends Variable, VAL> {
     boolean isEmpty();

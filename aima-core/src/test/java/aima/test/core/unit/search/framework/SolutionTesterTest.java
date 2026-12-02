@@ -18,7 +18,7 @@ import java.util.function.Predicate;
 
 
 /**
- * @author RuedigerLunde
+ * @author Ruediger Lunde
  */
 public class SolutionTesterTest {
 

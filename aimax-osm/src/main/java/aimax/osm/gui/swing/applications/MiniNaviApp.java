@@ -57,6 +57,7 @@ import aimax.osm.gui.swing.viewer.MapViewFrame;
  * </p>
  * 
  * @author Ruediger Lunde
+ * @author Ciaran O'Reilly
  */
 public class MiniNaviApp implements ActionListener {
 

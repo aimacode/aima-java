@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 /**
- * @author samagra
+ * @author Samagra Sharma
  */
 public class StateTest {
     private Literal testFluentOne, testFluentTwo, testFluentThree, testFluentFour;

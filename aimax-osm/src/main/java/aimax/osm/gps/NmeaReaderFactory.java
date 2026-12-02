@@ -6,6 +6,7 @@ import java.io.File;
  * Singleton, which creates NMEA reader instances and hides their
  * implementation. Reflection is used, to avoid compilation errors even
  * if the needed serial port reader class does not exist.
+ * @author Ciaran O'Reilly
  * @author Ruediger Lunde
  */
 public class NmeaReaderFactory {

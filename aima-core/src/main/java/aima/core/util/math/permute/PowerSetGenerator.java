@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * This is used to generate the powerset of a given list of items.
- * @author samagra
+ * @author Samagra Sharma
  */
 public class PowerSetGenerator {
     public static <T> Iterable<List<T>> powerSet(List<T> list){
