@@ -11,6 +11,7 @@ import aima.core.probability.mdp.MarkovDecisionProcess;
 import aima.core.probability.mdp.Policy;
 import aima.core.probability.mdp.impl.MDP;
 import aima.core.probability.mdp.impl.ModifiedPolicyEvaluation;
+import aima.core.probability.mdp.search.POMDPValueIteration;
 import aima.core.probability.mdp.search.PolicyIteration;
 import aima.core.probability.mdp.search.ValueIteration;
 import aima.core.util.datastructure.Pair;
@@ -973,9 +974,14 @@ public class Exercises17Test {
 		static final DynamicAction STAY = new DynamicAction("stay"), GO = new DynamicAction("go");
 		final double[][][] t = { { { 0.9, 0.1 }, { 0.1, 0.9 } }, { { 0.1, 0.9 }, { 0.9, 0.1 } } };
 		final double[][] e = { { 0.9, 0.1 }, { 0.5, 0.5 } };
+		final double discount;
+
+		TwoStatePOMDP(double discount) {
+			this.discount = discount;
+		}
 
 		public double getDiscount() {
-			return 0.8;
+			return discount;
 		}
 
 		public double sensorModel(Integer observation, Integer state) {
@@ -1010,20 +1016,14 @@ public class Exercises17Test {
 	// 17-Making-Complex-Decision/ex_17
 	@Test
 	public void testCh17Ex17() {
-		TwoStatePOMDP pomdp = new TwoStatePOMDP();
-		HashMap<List<DynamicAction>, List<Double>> plans = new aima.core.probability.mdp.search.POMDPValueIteration<>(
-				pomdp, 0.1, 9).pomdpValueIteration();
-		int length = plans.keySet().iterator().next().size();
-		java.util.function.DoubleUnaryOperator envelope = x -> {
-			double best = Double.NEGATIVE_INFINITY;
-			for (List<Double> alpha : plans.values())
-				best = Math.max(best, (1 - x) * alpha.get(0) + x * alpha.get(1));
-			return best;
-		};
+		TwoStatePOMDP pomdp = new TwoStatePOMDP(0.8);
+		List<POMDPValueIteration.Plan<Integer, DynamicAction>> plans = new POMDPValueIteration<>(pomdp, 0.1, 9)
+				.pomdpValueIteration();
+		int length = plans.get(0).getDepth();
 		// the upper envelope of linear functions is convex
 		for (int i = 1; i < 100; i++)
-			Assert.assertTrue(envelope.applyAsDouble(i / 100.0) <= (envelope.applyAsDouble((i - 1) / 100.0)
-					+ envelope.applyAsDouble((i + 1) / 100.0)) / 2 + 1e-9);
+			Assert.assertTrue(envelope(plans, i / 100.0) <= (envelope(plans, (i - 1) / 100.0)
+					+ envelope(plans, (i + 1) / 100.0)) / 2 + 1e-9);
 		// and it dominates the plans that repeat one action as many times
 		for (DynamicAction a : pomdp.getAllActions()) {
 			double[] alpha = { 0, 1 };
@@ -1036,9 +1036,40 @@ public class Exercises17Test {
 			}
 			for (int i = 0; i <= 10; i++) {
 				double x = i / 10.0;
-				Assert.assertTrue(envelope.applyAsDouble(x) >= (1 - x) * alpha[0] + x * alpha[1] - 1e-9);
+				Assert.assertTrue(envelope(plans, x) >= (1 - x) * alpha[0] + x * alpha[1] - 1e-9);
 			}
 		}
+		// as in the community answer: with gamma = 0.9, Stay and Go; U(1) - U(0) = 1, Go below b = 0.5 and
+		// Stay above, and the utilities approach U(0) = 6.5897, U(0.5) = 6.4826 within epsilon = 1 (the number
+		// of plans grows with the iterations, so that a much smaller epsilon is out of reach)
+		List<POMDPValueIteration.Plan<Integer, DynamicAction>> u = new POMDPValueIteration<>(new TwoStatePOMDP(0.9), 1)
+				.pomdpValueIteration();
+		Assert.assertEquals(1, envelope(u, 1) - envelope(u, 0), 1e-6);
+		for (int i = 0; i <= 100; i++)
+			if (i != 50)
+				Assert.assertEquals(i < 50 ? TwoStatePOMDP.GO : TwoStatePOMDP.STAY, bestPlan(u, i / 100.0).getAction());
+		Assert.assertTrue(0 < 6.5897 - envelope(u, 0) && 6.5897 - envelope(u, 0) < 1);
+		Assert.assertTrue(0 < 6.4826 - envelope(u, 0.5) && 6.4826 - envelope(u, 0.5) < 1);
+		Assert.assertEquals(5.66, envelope(u, 0), 0.005);
+	}
+
+	/** The plan with the largest utility on the belief state (1 - x, x). */
+	private static <A> POMDPValueIteration.Plan<Integer, A> bestPlan(List<POMDPValueIteration.Plan<Integer, A>> plans,
+			double x) {
+		POMDPValueIteration.Plan<Integer, A> best = plans.get(0);
+		for (POMDPValueIteration.Plan<Integer, A> p : plans)
+			if (utility(p, x) > utility(best, x))
+				best = p;
+		return best;
+	}
+
+	private static double utility(POMDPValueIteration.Plan<Integer, ?> p, double x) {
+		double[] alpha = p.getUtilities();
+		return (1 - x) * alpha[0] + x * alpha[1];
+	}
+
+	private static <A> double envelope(List<POMDPValueIteration.Plan<Integer, A>> plans, double x) {
+		return utility(bestPlan(plans, x), x);
 	}
 
 	// 17-Making-Complex-Decision/ex_4
