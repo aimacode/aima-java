@@ -275,10 +275,10 @@ public class Exercises04Test {
 					new HashSet<>(Arrays.asList(1, 2, 3, 4, 5)));
 			Assert.assertTrue(tourLength(d, climbed) >= optimum - 1e-9);
 		}
-		// the three instances of 7 cities of the community answer, drawn by aima-python with seed 3:
-		// hill climbing over 2-opt moves from the tour 0, 1, ..., 6 finds the optimal tour, as in the
-		// community answer, whose lengths are as in the community answer; the genetic algorithm of the
-		// answer is left out, since what it finds depends on the generator
+		// the three instances of 7 cities of the community answer, drawn by aima-python with seed 3: hill
+		// climbing over 2-opt moves from the tour 0, 1, ..., 6 finds the optimal tour, whose lengths are
+		// 2.7012, 2.6456 and 2.7664, as in the community answer (the genetic algorithm of the answer is
+		// left out, since what it finds depends on the generator)
 		double[][][] instances = {
 				{ { 0.23796462709189137, 0.5442292252959519 }, { 0.36995516654807925, 0.6039200385961945 },
 						{ 0.625720304108054, 0.06552885923981311 }, { 0.013167991554874137, 0.83746908209646 },
