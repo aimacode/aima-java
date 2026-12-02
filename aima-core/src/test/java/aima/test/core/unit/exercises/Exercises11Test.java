@@ -50,6 +50,17 @@ public class Exercises11Test {
 					nonEmpty++;
 			}
 		Assert.assertTrue(nonEmpty > 0);
+		// as in the community answer: 4 optimistic and 2 pessimistic states after the HLA, and the pessimistic set
+		// contains a goal state
+		AngelicHighLevelAction angelic = new AngelicHighLevelAction("Go", null, "At(Home)", "$+At(SFO)^$-At(Home)",
+				"At(Home)", "$+At(SFO)^~At(Home)", null);
+		State home = new State("At(Home)^Have(Cash)");
+		Set<State> optimistic = search.reachOptimistic(home, Collections.singletonList(angelic));
+		Set<State> pessimistic = search.reachPessimistic(home, Collections.singletonList(angelic));
+		Assert.assertEquals(4, optimistic.size());
+		Assert.assertEquals(2, pessimistic.size());
+		Assert.assertTrue(optimistic.containsAll(pessimistic));
+		Assert.assertTrue(pessimistic.stream().anyMatch(s -> s.satisfies(aima.core.logic.planning.Utils.parse("At(SFO)"))));
 	}
 
 	// ---- parity with the other ports ----
@@ -78,6 +89,23 @@ public class Exercises11Test {
 		Assert.assertTrue(s.satisfies(p.getGoal()));
 		// the temporary register is used
 		Assert.assertTrue(plan.stream().anyMatch(a -> a.getConstants().contains(new aima.core.logic.fol.parsing.ast.Constant("T"))));
+		// as in the community answer: no plan with only the two registers, and T = R1; R1 = R2; R2 = T works
+		PlanningProblem two = new PlanningProblem(
+				new State("Value(R1,Va)^Value(R2,Vb)^Register(R1)^Register(R2)^Val(Va)^Val(Vb)"), p.getGoal(),
+				p.getActionSchemas());
+		Assert.assertFalse(new aima.core.search.uninformed.BreadthFirstSearch<List<aima.core.logic.fol.kb.data.Literal>, ActionSchema>()
+				.findActions(new aima.core.logic.planning.ForwardStateSpaceSearchProblem(two)).isPresent());
+		ActionSchema assign = p.getActionSchemas().iterator().next();
+		s = p.getInitialState();
+		for (String[] step : new String[][] { { "T", "R1", "Va", "Vz" }, { "R1", "R2", "Vb", "Va" }, { "R2", "T", "Va", "Vb" } }) {
+			List<aima.core.logic.fol.parsing.ast.Constant> args = new ArrayList<>();
+			for (String c : step)
+				args.add(new aima.core.logic.fol.parsing.ast.Constant(c));
+			ActionSchema a = assign.getActionBySubstitution(args);
+			Assert.assertTrue(s.isApplicable(a));
+			s = s.result(a);
+		}
+		Assert.assertTrue(s.satisfies(p.getGoal()));
 	}
 
 	/** A ground STRIPS step: preconditions, additions, deletions. */
@@ -115,6 +143,9 @@ public class Exercises11Test {
 			del = newDel;
 		}
 		List<Set<String>> hla = Arrays.asList(pre, add, del);
+		// as in the community answer: Pre collects the preconditions no earlier step supplies, Eff the net effect
+		Assert.assertEquals(Arrays.asList(set("AtHome", "HaveCar", "HaveCash"), set("AtSFO", "HaveTicket"),
+				set("AtHome", "AtParking", "HaveCash")), hla);
 		List<String> fluents = new ArrayList<>(set("AtHome", "HaveCar", "AtParking", "AtSFO", "HaveCash", "HaveTicket"));
 		for (int mask = 0; mask < 1 << fluents.size(); mask++) {
 			Set<String> state = set();
@@ -166,6 +197,7 @@ public class Exercises11Test {
 	public void testCh11Ex10() {
 		String[][] problems = { { "On(C,A)^On(A,Table)^On(B,Table)^Clear(C)^Clear(B)", "On(A,B)^On(B,C)", "ABC" },
 				{ "On(A,B)^On(B,Table)^Clear(A)", "On(B,A)", "AB" } };
+		List<Integer> lengths = new ArrayList<>();
 		for (String[] pr : problems) {
 			String[] blocks = pr[2].split("");
 			PlanningProblem p = PlanningProblemFactory.blocksWorldProblem(pr[0], pr[1], blocks);
@@ -173,7 +205,9 @@ public class Exercises11Test {
 					.findActions(new aima.core.logic.planning.ForwardStateSpaceSearchProblem(p)).get().size();
 			Set<String> initial = set(pr[0].split("\\^")), goal = set(pr[1].split("\\^"));
 			Assert.assertEquals(twoSchemas, conditionalPlanLength(initial, goal, Arrays.asList(blocks)));
+			lengths.add(twoSchemas);
 		}
+		Assert.assertEquals(Arrays.asList(3, 2), lengths); // as in the community answer
 	}
 
 	// the medication problem: a world is (dehydrated, disease, side effect)
@@ -205,6 +239,13 @@ public class Exercises11Test {
 		Assert.assertTrue(cured(apply(apply(PATIENT, Exercises11Test::drink), Exercises11Test::medicate)));
 		// medicating first gives the dehydrated patient the side effect
 		Assert.assertFalse(cured(apply(apply(PATIENT, Exercises11Test::medicate), Exercises11Test::drink)));
+		// as in the community answer: Drink gives the two worlds (~Dehydrated, ~Disease) and (~Dehydrated, Disease),
+		// and neither action alone cures
+		Set<List<Boolean>> drunk = apply(PATIENT, Exercises11Test::drink);
+		Assert.assertEquals(new HashSet<>(Arrays.asList(Arrays.asList(false, false, false), Arrays.asList(false, true, false))),
+				drunk);
+		Assert.assertFalse(cured(drunk));
+		Assert.assertFalse(cured(apply(PATIENT, Exercises11Test::medicate)));
 	}
 
 	private static List<Set<List<Boolean>>> medicationResults(Set<List<Boolean>> belief, String action) {
@@ -260,5 +301,34 @@ public class Exercises11Test {
 		Assert.assertEquals(2, leaves.size());
 		// one branch medicates (the disease), the other does not (the dehydration)
 		Assert.assertEquals(1, leaves.stream().filter(l -> l.contains("Medicate")).count());
+		// as in the community answer: Test, then Medicate (disease) or Drink (dehydration)
+		Assert.assertEquals(Arrays.asList(Arrays.asList("Test", "Medicate"), Arrays.asList("Test", "Drink")), leaves);
+	}
+
+	// 11-Planning-And-Acting-In-The-Real-World/ex_9
+	@Test
+	public void testCh11Ex09() {
+		// as in the community answer: Flip (when L: ~L, when ~L: L) maps a 1-CNF belief state to a 1-CNF one, with L
+		// negated if it is known and the belief state unchanged if it is not
+		String flip = "(L1 <=> ~L0) & (M1 <=> M0)";
+		String[][] cases = { { "L0 & M0", "~L1 & M1" }, { "~L0 & M0", "L1 & M1" }, { "M0", "M1" }, { "~M0", "~M1" } };
+		for (String[] c : cases) {
+			Set<String> possible = new HashSet<>(), expected = new HashSet<>();
+			for (boolean l : new boolean[] { true, false })
+				for (boolean m : new boolean[] { true, false }) {
+					String world = (l ? "" : "~") + "L1 & " + (m ? "" : "~") + "M1";
+					aima.core.logic.propositional.kb.KnowledgeBase kb = new aima.core.logic.propositional.kb.KnowledgeBase();
+					kb.tell(flip);
+					kb.tell(c[0]);
+					if (!kb.askWithTTEntails("~(" + world + ")"))
+						possible.add(world);
+					// the world satisfies the expected belief state
+					aima.core.logic.propositional.kb.KnowledgeBase w = new aima.core.logic.propositional.kb.KnowledgeBase();
+					w.tell(world);
+					if (w.askWithTTEntails(c[1]))
+						expected.add(world);
+				}
+			Assert.assertEquals(c[0], expected, possible);
+		}
 	}
 }
