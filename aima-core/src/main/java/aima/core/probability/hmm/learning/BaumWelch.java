@@ -43,18 +43,21 @@ public class BaumWelch {
 	 *            the initial guess, whose sensor model gives the possible
 	 *            observations.
 	 * @param ev
-	 *            the observations e<sub>1</sub>, ..., e<sub>T</sub>, at least
-	 *            two.
+	 *            the observations e<sub>1</sub>, ..., e<sub>T</sub>.
 	 * @param iterations
 	 *            the number of iterations of EM.
-	 * @return the hidden Markov model with the learned parameters.
+	 * @return the hidden Markov model with the learned parameters. As in
+	 *         aima-python, a parameter without expected counts keeps its
+	 *         value: without observations the model is returned unchanged,
+	 *         and with a single observation there is no transition to count,
+	 *         so that only the prior and the sensor model are learned.
 	 */
 	public static HiddenMarkovModel learn(HiddenMarkovModel hmm, List<List<AssignmentProposition>> ev,
 			int iterations) {
 		int n = hmm.getTransitionModel().getRowDimension();
 		int T = ev.size();
-		if (T < 2) {
-			throw new IllegalArgumentException("Baum-Welch needs at least two observations.");
+		if (T == 0) {
+			iterations = 0;
 		}
 		List<Object> keys = new ArrayList<>(hmm.getSensorModel().keySet());
 		Object[] obs = new Object[T];
@@ -148,8 +151,11 @@ public class BaumWelch {
 					}
 					inI += gamma[t][i];
 				}
-				for (int j = 0; j < n; j++) {
-					A[i][j] = xiSum[i][j] / fromI;
+				// with a single observation there is no transition to count
+				if (T > 1) {
+					for (int j = 0; j < n; j++) {
+						A[i][j] = xiSum[i][j] / fromI;
+					}
 				}
 				for (Object key : keys) {
 					double s = 0;

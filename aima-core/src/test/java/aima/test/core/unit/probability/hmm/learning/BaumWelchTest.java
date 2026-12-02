@@ -50,14 +50,33 @@ public class BaumWelchTest {
 		Assert.assertEquals(umbrella.getStateVariable(), learned.getStateVariable());
 	}
 
-	@Test(expected = IllegalArgumentException.class)
-	public void testBaumWelchNeedsTwoObservations() {
-		BaumWelch.learn(HMMExampleFactory.getUmbrellaWorldModel(), Collections.singletonList(
-				Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true))), 1);
+	@Test
+	public void testBaumWelchWithASingleObservationKeepsTheTransitionModel() {
+		// as test_baum_welch_without_observations_with_one_and_without_iterations
+		// of aima-python: there is no transition to count, while the prior is
+		// the filtered P(R_1 | u_1) = <9/11, 2/11> and the umbrella is always
+		// seen
+		HiddenMarkovModel umbrella = HMMExampleFactory.getUmbrellaWorldModel();
+		HiddenMarkovModel learned = BaumWelch.learn(umbrella, Collections.singletonList(
+				Collections.singletonList(new AssignmentProposition(ExampleRV.UMBREALLA_t_RV, true))), 5);
+		Assert.assertArrayEquals(umbrella.getTransitionModel().getRowPackedCopy(),
+				learned.getTransitionModel().getRowPackedCopy(), 0);
+		Assert.assertArrayEquals(new double[] { 9.0 / 11, 2.0 / 11 }, learned.getPrior().getRowPackedCopy(), 1e-12);
+		Assert.assertEquals(1.0, learned.getSensorModel().get(true).get(0, 0), 1e-12);
+		Assert.assertEquals(1.0, learned.getSensorModel().get(true).get(1, 1), 1e-12);
+		Assert.assertEquals(0.0, learned.getSensorModel().get(false).get(0, 0), 1e-12);
 	}
-	@Test(expected = IllegalArgumentException.class)
-	public void testBaumWelchWithoutObservations() {
-		BaumWelch.learn(HMMExampleFactory.getUmbrellaWorldModel(), new ArrayList<>(), 1);
+
+	@Test
+	public void testBaumWelchWithoutObservationsReturnsTheModel() {
+		HiddenMarkovModel umbrella = HMMExampleFactory.getUmbrellaWorldModel();
+		HiddenMarkovModel same = BaumWelch.learn(umbrella, new ArrayList<>(), 5);
+		Assert.assertArrayEquals(umbrella.getTransitionModel().getRowPackedCopy(),
+				same.getTransitionModel().getRowPackedCopy(), 0);
+		Assert.assertArrayEquals(umbrella.getPrior().getRowPackedCopy(), same.getPrior().getRowPackedCopy(), 0);
+		for (Object e : umbrella.getSensorModel().keySet())
+			Assert.assertArrayEquals(umbrella.getSensorModel().get(e).getRowPackedCopy(),
+					same.getSensorModel().get(e).getRowPackedCopy(), 0);
 	}
 
 	@Test
