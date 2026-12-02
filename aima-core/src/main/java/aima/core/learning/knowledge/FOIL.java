@@ -110,7 +110,11 @@ public class FOIL {
 		return clause;
 	}
 	
-	private List<HashMap<Variable, Constant>> extendExample(HashMap<Variable, Constant> example, Literal literal) {
+	/**
+	 * The bindings of the example extended with those of the variables of the
+	 * literal that make it true in the knowledge base (none if it is false).
+	 */
+	public List<HashMap<Variable, Constant>> extendExample(HashMap<Variable, Constant> example, Literal literal) {
 		List<HashMap<Variable, Constant>> extended_examples = new ArrayList<>();
 		Map<Variable, Term> tempEg = new HashMap<>(example);
 		InferenceResult result = kb.ask(kb.subst(tempEg, literal).toString());
@@ -153,51 +157,42 @@ public class FOIL {
 		double gain = Double.MIN_VALUE;
 		
 		for(Literal l : literals){
-			
-			List<List<HashMap<Variable, Constant>>> allExamples = new ArrayList<>();
-			allExamples.add(0, new ArrayList<>());
-			allExamples.add(1, new ArrayList<>());
-			for (HashMap<Variable, Constant> h : examples.get(0)) {
-				HashMap<Variable, Constant> hashMap = new HashMap<>(h);
-				allExamples.get(0).add(hashMap);
-			}
-			for (HashMap<Variable, Constant> h : examples.get(1)) {
-				HashMap<Variable, Constant> hashMap = new HashMap<>(h);
-				allExamples.get(1).add(hashMap);
-			}
-			
-			double t = allExamples.get(0).size() + allExamples.get(1).size();
-			double tplus = allExamples.get(0).size();
-			
-			double  icurr = -((Math.log(tplus/t))/(Math.log(2)));
-			
-			List<List<HashMap<Variable, Constant>>> extendedExamples = new ArrayList<>();
-			extendedExamples.add(0, new ArrayList<>());
-			extendedExamples.add(1, new ArrayList<>());
-			int d = 0;
-			
-			for (HashMap<Variable, Constant> example : allExamples.get(0)) {
-				Map<Variable, Term> tempEg = new HashMap<>(example);
-				InferenceResult result = kb.ask(kb.subst(tempEg, l).toString());
-				if(result.isTrue()) d++;
-				extendedExamples.get(0).addAll(extendExample(example, l));
-			}
-			for (HashMap<Variable, Constant> example : allExamples.get(1)) {
-				extendedExamples.get(1).addAll(extendExample(example, l));
-			}
-			
-			double tdash = extendedExamples.get(0).size() + extendedExamples.get(1).size();
-			double tdashplus = extendedExamples.get(0).size();
-			
-			double inow = -((Math.log(tdashplus/tdash))/(Math.log(2)));
-			
-			double g = d * (icurr - inow);
+			double g = gain(l, examples);
 			if (g >= gain) {
 				gain = g;
 				literal = l;
 			}
 		}
 		return literal;
+	}
+
+	/**
+	 * The information gain of adding the literal to the current clause, whose
+	 * positive and negative bindings are the examples:
+	 * d * (I(C) - I(C')), with d the number of positive bindings still
+	 * covered with the literal and I = -log2(|T+| / |T|).
+	 */
+	public double gain(Literal l, List<List<HashMap<Variable, Constant>>> examples) {
+		double t = examples.get(0).size() + examples.get(1).size();
+		double tplus = examples.get(0).size();
+		double icurr = -((Math.log(tplus / t)) / (Math.log(2)));
+		List<List<HashMap<Variable, Constant>>> extendedExamples = new ArrayList<>();
+		extendedExamples.add(0, new ArrayList<>());
+		extendedExamples.add(1, new ArrayList<>());
+		int d = 0;
+		for (HashMap<Variable, Constant> example : examples.get(0)) {
+			Map<Variable, Term> tempEg = new HashMap<>(example);
+			InferenceResult result = kb.ask(kb.subst(tempEg, l).toString());
+			if (result.isTrue())
+				d++;
+			extendedExamples.get(0).addAll(extendExample(example, l));
+		}
+		for (HashMap<Variable, Constant> example : examples.get(1))
+			extendedExamples.get(1).addAll(extendExample(example, l));
+		double tdash = extendedExamples.get(0).size() + extendedExamples.get(1).size();
+		double tdashplus = extendedExamples.get(0).size();
+		double inow = -((Math.log(tdashplus / tdash)) / (Math.log(2)));
+		return d * (icurr - inow);
 	}
 	
 	/**
@@ -207,7 +202,7 @@ public class FOIL {
 	 * @return the literals of every predicate of the knowledge base whose
 	 *         arguments are variables, of the clause or new, and include at
 	 *         least one variable from an earlier literal or from the head of
-	 *         the clause
+	 *         the clause, one for each renaming of the new variables
 	 */
 	public List<Literal> newLiterals(Clause clause) {
 		Set<Literal> setOfLiterals = new LinkedHashSet<>();
@@ -226,13 +221,22 @@ public class FOIL {
 				if (!arg.contains(v))
 					arg.add(v);
 			}
-			// every tuple of them (a variable may repeat) with at least one variable of the clause
+			// every tuple of them (a variable may repeat) with at least one variable of the clause, and
+			// the new variables in the order of their first occurrence, one literal for each renaming
 			for (long n = 0, total = (long) Math.pow(arg.size(), r); n < total; n++) {
 				long k = n;
 				List<Term> variableList = new ArrayList<>();
-				for (int i = 0; i < r; i++, k /= arg.size())
-					variableList.add(arg.get((int) (k % arg.size())));
-				if (variableList.stream().anyMatch(vars::contains))
+				int nextNew = vars.size();
+				boolean canonical = true;
+				for (int i = 0; i < r; i++, k /= arg.size()) {
+					int index = (int) (k % arg.size());
+					if (index > nextNew)
+						canonical = false;
+					else if (index == nextNew)
+						nextNew++;
+					variableList.add(arg.get(index));
+				}
+				if (canonical && variableList.stream().anyMatch(vars::contains))
 					setOfLiterals.add(new Literal(new Predicate(l.getAtomicSentence().getSymbolicName(), variableList),
 							l.isNegativeLiteral()));
 			}
