@@ -164,7 +164,22 @@ public class GameTheoryTest {
 				Arrays.asList(new Pair<>("a", 10.0), new Pair<>("b", 8.0), new Pair<>("c", 5.0)));
 		Assert.assertEquals("a", result.getFirst());
 		Assert.assertEquals(8, result.getSecond(), DELTA);
-		Assert.assertEquals(7, Mechanisms.vickreyAuction(Arrays.asList(new Pair<>("a", 7.0))).getSecond(), DELTA);
+		// a single bidder pays the reserve price, 0 by default
+		Assert.assertEquals(0, Mechanisms.vickreyAuction(Arrays.asList(new Pair<>("a", 7.0))).getSecond(), DELTA);
+	}
+
+	@Test
+	public void testVickreyAuctionWithReservePrice() {
+		Assert.assertEquals(5, Mechanisms.vickreyAuction(Arrays.asList(new Pair<>("a", 10.0)), 5).getSecond(), DELTA);
+		// a bid below the reserve price is not taken
+		Assert.assertNull(Mechanisms.vickreyAuction(Arrays.asList(new Pair<>("a", 4.0)), 5));
+		// the second highest bid is below the reserve price, which the winner pays
+		Pair<String, Double> result = Mechanisms
+				.vickreyAuction(Arrays.asList(new Pair<>("a", 10.0), new Pair<>("b", 3.0)), 5);
+		Assert.assertEquals("a", result.getFirst());
+		Assert.assertEquals(5, result.getSecond(), DELTA);
+		Assert.assertEquals(8, Mechanisms
+				.vickreyAuction(Arrays.asList(new Pair<>("a", 10.0), new Pair<>("b", 8.0)), 5).getSecond(), DELTA);
 	}
 
 	@Test
