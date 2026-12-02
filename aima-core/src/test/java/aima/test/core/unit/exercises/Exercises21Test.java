@@ -248,9 +248,14 @@ public class Exercises21Test {
 			full = next;
 		}
 		Assert.assertTrue(swept.updates <= 5 * (swept.steps + 40));
+		// as in the community answer: 0.7013, 0.7579, 0.8064, 0.8627, 0.9136 for full ADP; the trials come from
+		// java.util.Random, so the utilities agree within 0.1, the spread of 40 trials
+		double[] answer = { 0.7013, 0.7579, 0.8064, 0.8627, 0.9136 };
+		int k = 0;
 		for (int[] xy : new int[][] { { 1, 1 }, { 1, 2 }, { 1, 3 }, { 2, 3 }, { 3, 3 } }) {
 			int s = w.at(xy[0], xy[1]);
 			Assert.assertEquals(full[s], swept.u[s], 0.05);
+			Assert.assertEquals(answer[k++], full[s], 0.1);
 		}
 	}
 
@@ -280,7 +285,7 @@ public class Exercises21Test {
 		for (int s = 0; s < 8; s++)
 			if (!clean.test(s))
 				starts.add(s);
-		for (int trial = 0; trial < 400; trial++) {
+		for (int trial = 0; trial < 600; trial++) {
 			int s = starts.get(trial % starts.size());
 			for (int step = 0; step < 100 && !clean.test(s); step++) {
 				// the exploration function: an action tried fewer than ne times looks worth the optimistic reward
@@ -296,7 +301,9 @@ public class Exercises21Test {
 				int next = move.apply(s, a);
 				double future = clean.test(next) ? 1.0 : Math.max(q[next][0], Math.max(q[next][1], q[next][2]));
 				nsa[s][a]++;
-				q[s][a] += 60.0 / (59 + nsa[s][a]) * (-0.1 + gamma * future - q[s][a]);
+				// each step costs 0.1 per dirty square and 0.05 more, and the clean state is worth 1
+				double reward = -0.1 * (s / 2 % 2 + s % 2) - 0.05;
+				q[s][a] += 60.0 / (59 + nsa[s][a]) * (reward + gamma * future - q[s][a]);
 				s = next;
 			}
 		}
@@ -312,6 +319,31 @@ public class Exercises21Test {
 			}
 			Assert.assertTrue("from " + start, steps <= 3);
 		}
+		// as in the community answer: the greedy plans are optimal and max_a Q(s, a) is the true utility; the
+		// actions are Left, Right, Suck and the state is loc * 4 + dirtA * 2 + dirtB
+		String[] names = { "Left", "Right", "Suck" };
+		java.util.function.IntFunction<String> plan = start -> {
+			StringBuilder sb = new StringBuilder();
+			for (int s = start; !clean.test(s);) {
+				int a = 0;
+				for (int b = 1; b < 3; b++)
+					if (q[s][b] > q[s][a])
+						a = b;
+				sb.append(sb.length() > 0 ? " " : "").append(names[a]);
+				s = move.apply(s, a);
+			}
+			return sb.toString();
+		};
+		Assert.assertEquals("Suck Right Suck", plan.apply(0b011));
+		Assert.assertEquals("Right Suck", plan.apply(0b001));
+		Assert.assertEquals("Left Suck", plan.apply(0b110));
+		Assert.assertEquals("Suck", plan.apply(0b010));
+		Assert.assertEquals("Suck", plan.apply(0b101));
+		int[][] mirrors = { { 0b011, 0b111 }, { 0b010, 0b101 }, { 0b001, 0b110 } };
+		double[] utilities = { 0.2225, 0.75, 0.525 };
+		for (int i = 0; i < 3; i++)
+			for (int s : mirrors[i])
+				Assert.assertEquals(utilities[i], Math.max(q[s][0], Math.max(q[s][1], q[s][2])), 1e-3);
 	}
 
 	/** A 10x10 world of reward -0.04 per step with the goal of +1, with the moves of the 4x3 world or deterministic ones. */
@@ -483,6 +515,76 @@ public class Exercises21Test {
 			Assert.assertTrue(leastSquaresResidual(withDistance, ys) < xyFits[g] / 10);
 		}
 		Assert.assertTrue(xyFits[0] < xyFits[1]);
+		// as in the community answer: the least-squares plane in the coordinates of the book and its sum of
+		// squared residuals, for (a) the +1 at (10,10), (b) with the -1 at (10,1), (c) with obstacles, (d)
+		// with the wall from (5,2) to (5,9), and (e) the +1 at (5,5); deterministic moves, no discount
+		int[][] none = {};
+		int[][] obstacles = { { 1, 2 }, { 1, 5 }, { 3, 7 }, { 4, 6 }, { 6, 5 }, { 6, 10 }, { 7, 2 }, { 7, 3 }, { 8, 4 },
+				{ 9, 4 } };
+		int[][] wall = new int[8][];
+		for (int y = 2; y <= 9; y++)
+			wall[y - 2] = new int[] { 5, y };
+		Object[][] cases = { { new int[] { 10, 10 }, null, none, new double[] { 0.2, 0.04, 0.04, 0.0 } },
+				{ new int[] { 10, 10 }, new int[] { 10, 1 }, none, new double[] { 0.1836, 0.0311, 0.0489, 2.5307 } },
+				{ new int[] { 10, 10 }, new int[] { 10, 1 }, obstacles, new double[] { 0.1798, 0.0319, 0.0475, 2.5857 } },
+				{ new int[] { 10, 10 }, new int[] { 10, 1 }, wall, new double[] { 0.1796, 0.0311, 0.0494, 2.5259 } },
+				{ new int[] { 5, 5 }, null, none, new double[] { 0.8667, -0.0061, -0.0061, 0.6594 } } };
+		for (Object[] c : cases) {
+			int[] goal = (int[]) c[0], bad = (int[]) c[1];
+			CellWorld<Double> cw = new CellWorld<>(10, 10, -0.04);
+			cw.getCellAt(goal[0], goal[1]).setContent(1.0);
+			if (bad != null)
+				cw.getCellAt(bad[0], bad[1]).setContent(-1.0);
+			for (int[] xy : (int[][]) c[2])
+				cw.removeCell(xy[0], xy[1]);
+			java.util.Set<Cell<Double>> terminals = new java.util.HashSet<>();
+			terminals.add(cw.getCellAt(goal[0], goal[1]));
+			if (bad != null)
+				terminals.add(cw.getCellAt(bad[0], bad[1]));
+			MarkovDecisionProcess<Cell<Double>, CellWorldAction> mdp = new aima.core.probability.mdp.impl.MDP<>(
+					cw.getCells(), cw.getCellAt(1, 1),
+					s -> terminals.contains(s) ? java.util.Collections.emptySet() : CellWorldAction.actions(),
+					(t, s, a) -> t.equals(cw.result(s, a)) ? 1.0 : 0.0, Cell::getContent);
+			Map<Cell<Double>, Double> u = new aima.core.probability.mdp.search.ValueIteration<Cell<Double>, CellWorldAction>(
+					1.0).valueIteration(mdp, 1e-9);
+			// the plane theta0 + theta1 x + theta2 y by the normal equations
+			double[][] a = new double[3][4];
+			for (Cell<Double> s : cw.getCells()) {
+				double[] f = { 1, s.getX(), s.getY() };
+				for (int i = 0; i < 3; i++) {
+					for (int j = 0; j < 3; j++)
+						a[i][j] += f[i] * f[j];
+					a[i][3] += f[i] * u.get(s);
+				}
+			}
+			double[] theta = solve3(a);
+			double sse = 0;
+			for (Cell<Double> s : cw.getCells())
+				sse += Math.pow(theta[0] + theta[1] * s.getX() + theta[2] * s.getY() - u.get(s), 2);
+			double[] expected = (double[]) c[3];
+			Assert.assertArrayEquals(Arrays.copyOf(expected, 3), theta, 1e-4);
+			Assert.assertEquals(expected[3], sse, 1e-4);
+		}
+	}
+
+	/** The solution of the 3 x 3 system with the augmented matrix a, by Gauss-Jordan elimination. */
+	private static double[] solve3(double[][] a) {
+		for (int c = 0; c < 3; c++) {
+			int pivot = c;
+			for (int i = c + 1; i < 3; i++)
+				if (Math.abs(a[i][c]) > Math.abs(a[pivot][c]))
+					pivot = i;
+			double[] t = a[c];
+			a[c] = a[pivot];
+			a[pivot] = t;
+			for (int i = 0; i < 3; i++)
+				if (i != c) {
+					double f = a[i][c] / a[c][c];
+					for (int j = c; j < 4; j++)
+						a[i][j] -= f * a[c][j];
+				}
+		}
+		return new double[] { a[0][3] / a[0][0], a[1][3] / a[1][1], a[2][3] / a[2][2] };
 	}
 
 	/**
