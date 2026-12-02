@@ -18,8 +18,7 @@ If you want to rebuild from the source, run the unit tests etc.., follow these i
 To build from the command line:
 * Ensure you have JDK 1.8+ installed.
 * Ensure you have [ant](http://ant.apache.org/) installed.
-* Download the release archive.
-* Unzip
+* Clone the repository with its submodule (`git clone --recurse-submodules https://github.com/aimacode/aima-java.git`).
 * Go to the aima-core directory
 * Type 'ant'. This will generate a build directory, which will include the following sub-directories:
   * bin/ will contain all the main and test Java classes.

@@ -59,7 +59,7 @@ This project is used solely for creating combined releases of all of the AIMA3e 
 ### Publish the Release to the Maven Central Repository
 #### Relevant Background:
 * [Deploying via Nexus Guide](http://central.sonatype.org/pages/ossrh-guide.html)
-* [The Sonatype/Nexus Open Source Respository](https://oss.sonatype.org/)
+* [The Sonatype Central Portal](https://central.sonatype.com/)
 * [The Complete Maven Reference](http://www.sonatype.com/books/mvnref-book/reference/public-book.html)
 * [The Maven Central Repository](http://search.maven.org/)
 * [Maven Home](http://maven.apache.org/)
@@ -70,7 +70,7 @@ This project is used solely for creating combined releases of all of the AIMA3e 
 * Close and Release. [Follow Releasing to Central from](http://central.sonatype.org/pages/ossrh-guide.html)
    
 ## Publish the Release to the AIMA Website
-* Upload the .zip file from `aima-all/build/release` to the project's releases page. Delete the previous release.
+* The .zip file of `aima-all/build/release` is no longer uploaded to the project's releases page; the example OSM maps of `aimax-osm`, once the release `aimax-osm-v3`, are in [aima-data/osm](https://github.com/aimacode/aima-data/tree/master/osm), i.e., in the `aima-data` submodule.
 * Update the AIMA3e `README.md` to indicate the latest revision # (ensure Maven info also updated). 
 * Update the `AIMA3e Overview` wiki page with the latest release information.
 * Send an email to team members letting them know the release has gone out the door.
