@@ -231,7 +231,7 @@ public class Exercises02Test {
 	 * perceives whether its square is dirty and whether its last move bumped.
 	 */
 	private static class Room {
-		final int size;
+		final int width, height;
 		final Set<List<Integer>> obstacles;
 		final Set<List<Integer>> dirt;
 		List<Integer> position = Arrays.asList(1, 1);
@@ -239,13 +239,18 @@ public class Exercises02Test {
 		boolean bumped = false;
 
 		Room(int size, Set<List<Integer>> obstacles, Set<List<Integer>> dirt) {
-			this.size = size;
+			this(size, size, obstacles, dirt);
+		}
+
+		Room(int width, int height, Set<List<Integer>> obstacles, Set<List<Integer>> dirt) {
+			this.width = width;
+			this.height = height;
 			this.obstacles = obstacles;
 			this.dirt = new HashSet<>(dirt);
 		}
 
 		boolean blocked(int x, int y) {
-			return x <= 0 || y <= 0 || x >= size - 1 || y >= size - 1 || obstacles.contains(Arrays.asList(x, y));
+			return x <= 0 || y <= 0 || x >= width - 1 || y >= height - 1 || obstacles.contains(Arrays.asList(x, y));
 		}
 
 		void step(BiFunction<Boolean, Boolean, String> program) {
@@ -257,7 +262,7 @@ public class Exercises02Test {
 				heading = (heading + 3) % 4;
 			else if (action.equals("TurnRight"))
 				heading = (heading + 1) % 4;
-			else {
+			else if (!action.equals("NoOp")) {
 				int x = position.get(0) + HEADINGS[heading][0], y = position.get(1) + HEADINGS[heading][1];
 				bumped = blocked(x, y);
 				if (!bumped)
@@ -349,5 +354,106 @@ public class Exercises02Test {
 			visited.add(room.position);
 		}
 		Assert.assertEquals(reachable, visited);
+		// the bump-only explorer on the three rooms of aima-python: every reachable square is entered and
+		// every dirty one cleaned, and the step at which this first happens is as in the community answer
+		Object[][] rooms = { { 6, 6, cells(), cells(2, 2, 3, 3, 1, 4) },
+				{ 7, 5, cells(3, 1, 3, 2), cells(4, 1, 2, 3, 5, 3) },
+				{ 8, 6, cells(2, 2, 3, 2, 5, 3, 5, 4), cells(4, 3, 6, 1, 1, 4) } };
+		List<List<Integer>> finished = new ArrayList<>();
+		for (Object[] r : rooms) {
+			@SuppressWarnings("unchecked")
+			Room explored = new Room((Integer) r[0], (Integer) r[1], (Set<List<Integer>>) r[2],
+					(Set<List<Integer>>) r[3]);
+			Set<List<Integer>> cells = explored.reachable();
+			Set<List<Integer>> entered = new HashSet<>(Collections.singleton(explored.position));
+			BiFunction<Boolean, Boolean, String> explorer = bumpOnlyExplorer();
+			int done = -1;
+			for (int t = 1; t <= 16 * cells.size(); t++) {
+				explored.step(explorer);
+				entered.add(explored.position);
+				if (done < 0 && entered.equals(cells) && explored.dirt.isEmpty())
+					done = t;
+			}
+			Assert.assertEquals(cells, entered);
+			Assert.assertTrue(explored.dirt.isEmpty());
+			finished.add(Arrays.asList(cells.size(), done));
+		}
+		// as in the community answer
+		Assert.assertEquals(Arrays.asList(Arrays.asList(16, 36), Arrays.asList(13, 35), Arrays.asList(20, 79)),
+				finished);
+	}
+
+	/**
+	 * A reflex agent with state that uses only the dirt and bump percepts: it keeps its position relative
+	 * to the start by dead reckoning and explores depth first, trying right, left, up and down in turn, and
+	 * it stops once it has backtracked to the start.
+	 */
+	private static BiFunction<Boolean, Boolean, String> bumpOnlyExplorer() {
+		int[] order = { 0, 2, 3, 1 };
+		return new BiFunction<Boolean, Boolean, String>() {
+			List<Integer> position = Arrays.asList(0, 0);
+			int heading = 0, pending = -1;
+			boolean backtracking;
+			final Set<List<Integer>> visited = new HashSet<>(Collections.singleton(position));
+			final Set<List<Integer>> blocked = new HashSet<>();
+			final ArrayDeque<List<Integer>> path = new ArrayDeque<>();
+			final ArrayDeque<String> plan = new ArrayDeque<>();
+
+			List<Integer> next(int d) {
+				return Arrays.asList(position.get(0) + HEADINGS[d][0], position.get(1) + HEADINGS[d][1]);
+			}
+
+			void go(int d, boolean back) {
+				int k = (d - heading + 4) % 4;
+				if (k == 3)
+					plan.add("TurnLeft");
+				else
+					for (int i = 0; i < k; i++)
+						plan.add("TurnRight");
+				plan.add("Forward");
+				pending = d;
+				backtracking = back;
+			}
+
+			@Override
+			public String apply(Boolean dirty, Boolean bump) {
+				if (dirty)
+					return "Suck";
+				if (!plan.isEmpty()) {
+					String action = plan.poll();
+					if (action.equals("TurnRight"))
+						heading = (heading + 1) % 4;
+					else if (action.equals("TurnLeft"))
+						heading = (heading + 3) % 4;
+					return action;
+				}
+				if (pending >= 0) {
+					List<Integer> target = next(pending);
+					pending = -1;
+					if (bump)
+						blocked.add(target);
+					else {
+						if (!backtracking)
+							path.push(position);
+						position = target;
+						visited.add(target);
+					}
+				}
+				for (int d : order) {
+					List<Integer> n = next(d);
+					if (!visited.contains(n) && !blocked.contains(n)) {
+						go(d, false);
+						return apply(dirty, bump);
+					}
+				}
+				if (path.isEmpty())
+					return "NoOp";
+				List<Integer> back = path.pop();
+				for (int d = 0; d < 4; d++)
+					if (next(d).equals(back))
+						go(d, true);
+				return apply(dirty, bump);
+			}
+		};
 	}
 }
