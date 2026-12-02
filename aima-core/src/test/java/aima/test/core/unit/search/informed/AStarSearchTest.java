@@ -18,6 +18,7 @@ import aima.core.search.informed.AStarSearch;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
@@ -236,6 +237,36 @@ public class AStarSearchTest {
 		Problem<String, MoveToAction> p = edgeCaseProblem("A", "C");
 		Optional<List<MoveToAction>> actions = new AStarSearch<String, MoveToAction>(new GraphSearch<>(), n -> 0.0).findActions(p);
 		Assert.assertTrue(actions.isPresent());
+		Assert.assertEquals(2.0, edgeCaseCost(p, actions.get()), 0.0);
+	}
+
+	// BEST-FIRST-SEARCH as GraphSearch4e (figure 3.7): the start is a goal, the
+	// goal cannot be reached, and two paths to the goal tie on f = g
+
+	@Test
+	public void testBestFirstSearchOfFigure3_7FromTheGoalAndWithoutASolution() {
+		Assert.assertEquals(Optional.of(Collections.emptyList()), new AStarSearch<String, MoveToAction>(
+				new GraphSearch4e<>(), n -> 0.0).findActions(edgeCaseProblem("A", "A")));
+		Assert.assertEquals(Optional.empty(), new AStarSearch<String, MoveToAction>(new GraphSearch4e<>(), n -> 0.0)
+				.findActions(edgeCaseProblem("A", "Z")));
+	}
+
+	@Test
+	public void testBestFirstSearchOfFigure3_7OnATie() {
+		// S - A - G and S - B - G both cost 2: either is returned, at cost 2
+		ExtendableMap map = new ExtendableMap();
+		map.addUnidirectionalLink("S", "A", 1.0);
+		map.addUnidirectionalLink("S", "B", 1.0);
+		map.addUnidirectionalLink("A", "G", 1.0);
+		map.addUnidirectionalLink("B", "G", 1.0);
+		Problem<String, MoveToAction> p = new GeneralProblem<>("S", MapFunctions.createActionsFunction(map),
+				MapFunctions.createResultFunction(), Predicate.isEqual("G"),
+				MapFunctions.createDistanceStepCostFunction(map));
+		Optional<List<MoveToAction>> actions = new AStarSearch<String, MoveToAction>(new GraphSearch4e<>(), n -> 0.0)
+				.findActions(p);
+		Assert.assertTrue(actions.isPresent());
+		Assert.assertEquals(2, actions.get().size());
+		Assert.assertTrue(Arrays.asList("A", "B").contains(actions.get().get(0).getToLocation()));
 		Assert.assertEquals(2.0, edgeCaseCost(p, actions.get()), 0.0);
 	}
 }
