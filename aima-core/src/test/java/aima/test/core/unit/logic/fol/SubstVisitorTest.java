@@ -105,7 +105,7 @@ public class SubstVisitorTest {
 
 	@Test
 	public void testSubstSingleVariableSucceedsWithTermEquality2() {
-		Sentence beforeSubst = parser.parse("BrotherOf(John) = x)");
+		Sentence beforeSubst = parser.parse("BrotherOf(John) = x");
 		Sentence expectedAfterSubst = parser.parse("BrotherOf(John) = Richard");
 
 		Map<Variable, Term> p = new LinkedHashMap<Variable, Term>();
@@ -114,12 +114,12 @@ public class SubstVisitorTest {
 
 		Sentence afterSubst = sv.subst(p, beforeSubst);
 		Assert.assertEquals(expectedAfterSubst, afterSubst);
-		Assert.assertEquals(parser.parse("BrotherOf(John) = x)"), beforeSubst);
+		Assert.assertEquals(parser.parse("BrotherOf(John) = x"), beforeSubst);
 	}
 
 	@Test
 	public void testSubstWithUniversalQuantifierAndSngleVariable() {
-		Sentence beforeSubst = parser.parse("FORALL x King(x))");
+		Sentence beforeSubst = parser.parse("FORALL x King(x)");
 		Sentence expectedAfterSubst = parser.parse("King(John)");
 
 		Map<Variable, Term> p = new LinkedHashMap<Variable, Term>();
@@ -127,12 +127,12 @@ public class SubstVisitorTest {
 
 		Sentence afterSubst = sv.subst(p, beforeSubst);
 		Assert.assertEquals(expectedAfterSubst, afterSubst);
-		Assert.assertEquals(parser.parse("FORALL x King(x))"), beforeSubst);
+		Assert.assertEquals(parser.parse("FORALL x King(x)"), beforeSubst);
 	}
 
 	@Test
 	public void testSubstWithUniversalQuantifierAndZeroVariablesMatched() {
-		Sentence beforeSubst = parser.parse("FORALL x King(x))");
+		Sentence beforeSubst = parser.parse("FORALL x King(x)");
 		Sentence expectedAfterSubst = parser.parse("FORALL x King(x)");
 
 		Map<Variable, Term> p = new LinkedHashMap<Variable, Term>();
@@ -140,12 +140,12 @@ public class SubstVisitorTest {
 
 		Sentence afterSubst = sv.subst(p, beforeSubst);
 		Assert.assertEquals(expectedAfterSubst, afterSubst);
-		Assert.assertEquals(parser.parse("FORALL x King(x))"), beforeSubst);
+		Assert.assertEquals(parser.parse("FORALL x King(x)"), beforeSubst);
 	}
 
 	@Test
 	public void testSubstWithUniversalQuantifierAndOneOfTwoVariablesMatched() {
-		Sentence beforeSubst = parser.parse("FORALL x,y King(x,y))");
+		Sentence beforeSubst = parser.parse("FORALL x,y King(x,y)");
 		Sentence expectedAfterSubst = parser.parse("FORALL x King(x,John)");
 
 		Map<Variable, Term> p = new LinkedHashMap<Variable, Term>();
@@ -153,12 +153,12 @@ public class SubstVisitorTest {
 
 		Sentence afterSubst = sv.subst(p, beforeSubst);
 		Assert.assertEquals(expectedAfterSubst, afterSubst);
-		Assert.assertEquals(parser.parse("FORALL x,y King(x,y))"), beforeSubst);
+		Assert.assertEquals(parser.parse("FORALL x,y King(x,y)"), beforeSubst);
 	}
 
 	@Test
 	public void testSubstWithExistentialQuantifierAndSngleVariable() {
-		Sentence beforeSubst = parser.parse("EXISTS x King(x))");
+		Sentence beforeSubst = parser.parse("EXISTS x King(x)");
 		Sentence expectedAfterSubst = parser.parse("King(John)");
 
 		Map<Variable, Term> p = new LinkedHashMap<Variable, Term>();
@@ -172,7 +172,7 @@ public class SubstVisitorTest {
 
 	@Test
 	public void testSubstWithNOTSentenceAndSngleVariable() {
-		Sentence beforeSubst = parser.parse("NOT King(x))");
+		Sentence beforeSubst = parser.parse("NOT King(x)");
 		Sentence expectedAfterSubst = parser.parse("NOT King(John)");
 
 		Map<Variable, Term> p = new LinkedHashMap<Variable, Term>();
@@ -180,7 +180,7 @@ public class SubstVisitorTest {
 
 		Sentence afterSubst = sv.subst(p, beforeSubst);
 		Assert.assertEquals(expectedAfterSubst, afterSubst);
-		Assert.assertEquals(parser.parse("NOT King(x))"), beforeSubst);
+		Assert.assertEquals(parser.parse("NOT King(x)"), beforeSubst);
 	}
 
 	@Test

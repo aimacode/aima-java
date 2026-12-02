@@ -106,7 +106,7 @@ public class FOLParserTest {
 	public void testTermEquality2() {
 		try {
 			TermEquality te = (TermEquality) parser
-					.parse("BrotherOf(John) = x)");
+					.parse("BrotherOf(John) = x");
 			Assert.assertEquals(te, new TermEquality(
 					getBrotherOfFunction(new Constant("John")), new Variable(
 							"x")));
@@ -224,6 +224,28 @@ public class FOLParserTest {
 	public void testConnectedImplication() {
 		parser = new FOLParser(DomainFactory.weaponsDomain());
 		parser.parse("((Missile(m) AND Owns(Nono,m)) => Sells(West , m ,Nono))");
+	}
+
+	@Test
+	public void testParseReadsTheWholeInput() {
+		// the connectives at the top level read as if the input were
+		// enclosed in parentheses
+		Sentence s = parser.parse("King(John) AND King(Richard)");
+		Assert.assertEquals(parser.parse("(King(John) AND King(Richard))"), s);
+		Assert.assertEquals(parser.parse("((King(John) AND King(Richard)) OR King(Saladin))"),
+				parser.parse("King(John) AND King(Richard) OR King(Saladin)"));
+		Assert.assertEquals(parser.parse("(NOT King(John) => King(Richard))"),
+				parser.parse("NOT King(John) => King(Richard)"));
+	}
+
+	@Test(expected = RuntimeException.class)
+	public void testParseRejectsATokenAfterTheSentence() {
+		parser.parse("King(John) King(Richard)");
+	}
+
+	@Test(expected = RuntimeException.class)
+	public void testParseRejectsAClosingParenthesisAfterTheSentence() {
+		parser.parse("King(John))");
 	}
 
 	//

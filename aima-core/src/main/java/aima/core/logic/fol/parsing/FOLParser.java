@@ -42,9 +42,26 @@ public class FOLParser {
 		return lexer.getFOLDomain();
 	}
 
+	/**
+	 * Parses the whole input as one sentence. The binary connectives at the
+	 * top level are read as if the input were enclosed in parentheses, i.e.,
+	 * from left to right without precedence, so that
+	 * <code>King(John) AND Evil(Richard)</code> reads as
+	 * <code>(King(John) AND Evil(Richard))</code>; any other token left after
+	 * the sentence is a syntax error, instead of being silently dropped.
+	 * 
+	 * @param s
+	 *            the input to parse.
+	 * @return the sentence of the input.
+	 */
 	public Sentence parse(String s) {
 		setUpToParse(s);
-		return parseSentence();
+		Sentence sentence = parseConnectives(parseSentence());
+		if (!isEndOfInput(lookAhead(1))) {
+			throw new RuntimeException("Syntax error: unexpected " + lookAhead(1).getText()
+					+ " after the sentence " + sentence);
+		}
+		return sentence;
 	}
 
 	public void setUpToParse(String s) {
@@ -222,16 +239,21 @@ public class FOLParser {
 
 	private Sentence parseParanthizedSentence() {
 		match("(");
-		Sentence sen = parseSentence();
+		Sentence sen = parseConnectives(parseSentence());
+		match(")");
+		return sen; /* new ParanthizedSentence */
+
+	}
+
+	// the binary connectives that follow a sentence, from left to right
+	private Sentence parseConnectives(Sentence sen) {
 		while (binaryConnector(lookAhead(1))) {
 			String connector = lookAhead(1).getText();
 			consume();
 			Sentence other = parseSentence();
 			sen = new ConnectedSentence(connector, sen, other);
 		}
-		match(")");
-		return sen; /* new ParanthizedSentence */
-
+		return sen;
 	}
 
 	private boolean binaryConnector(Token t) {
