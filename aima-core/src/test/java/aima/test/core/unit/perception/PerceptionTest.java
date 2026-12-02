@@ -55,15 +55,22 @@ public class PerceptionTest {
 
 	@Test
 	public void testConvolution() {
-		// the "same" mode of scipy.signal.convolve2d
+		// equation (21.8) along both dimensions, the kernel not flipped: the
+		// extra column of [1, -1] lies to the right, z_{i,j} = x_{i,j} - x_{i,j+1}
 		double[][] c = ImageProcessing.convolve2D(new double[][] { { 1, 2, 3 }, { 4, 5, 6 } },
 				new double[][] { { 1, -1 } });
-		Assert.assertArrayEquals(new double[] { 1, 1, 1 }, c[0], DELTA);
-		Assert.assertArrayEquals(new double[] { 4, 1, 1 }, c[1], DELTA);
+		Assert.assertArrayEquals(new double[] { -1, -1, 3 }, c[0], DELTA);
+		Assert.assertArrayEquals(new double[] { -1, -1, 6 }, c[1], DELTA);
+		// an impulse gives the kernel rotated by 180 degrees
 		double[][] box = ImageProcessing.convolve2D(new double[][] { { 0, 0, 0 }, { 0, 1, 0 }, { 0, 0, 0 } },
 				new double[][] { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } });
-		Assert.assertArrayEquals(new double[] { 1, 2, 3 }, box[0], DELTA);
-		Assert.assertArrayEquals(new double[] { 7, 8, 9 }, box[2], DELTA);
+		Assert.assertArrayEquals(new double[] { 9, 8, 7 }, box[0], DELTA);
+		Assert.assertArrayEquals(new double[] { 3, 2, 1 }, box[2], DELTA);
+		// a kernel larger than the image: the result has the size of the image
+		double[][] big = ImageProcessing.convolve2D(new double[][] { { 1, 2 } },
+				new double[][] { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } });
+		Assert.assertEquals(1, big.length);
+		Assert.assertArrayEquals(new double[] { 3, 3 }, big[0], DELTA);
 		double[][] g = ImageProcessing.gaussianKernel2D();
 		double sum = 0;
 		for (double[] row : g) {
@@ -85,9 +92,11 @@ public class PerceptionTest {
 			Assert.assertEquals(0, values.first(), DELTA);
 			Assert.assertEquals(255, values.last(), DELTA);
 			// the rows inside are the same, and the response at the step
-			// differs from the one in the flat region
+			// differs from the one in the flat region (at column 2, the last
+			// before the step: the kernel [1, -1], not flipped, gives
+			// x_{i,2} - x_{i,3} there)
 			Assert.assertArrayEquals(edges[2], edges[3], DELTA);
-			Assert.assertNotEquals(edges[2][0], edges[2][3], DELTA);
+			Assert.assertNotEquals(edges[2][0], edges[2][2], DELTA);
 		}
 	}
 
