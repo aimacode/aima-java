@@ -265,6 +265,16 @@ public class Exercises25Test {
 			counts[mcl.localize(mcl.generateCloud(2), new Stay(), new Reading[] { new Reading(0) }).iterator().next().x]++;
 		for (int x = 0; x < 4; x++)
 			Assert.assertEquals(dists[2][x], (double) counts[x] / runs, 0.03);
+		// as in the community answer: Q_N and KL(Q_N, P), KL(P, Q_N) for N = 2, 5, 10
+		double[][] table = { { 2, 0.3681, 0.3042, 0.1639, 0.1639, 0.1293, 0.1149 },
+				{ 5, 0.4886, 0.3115, 0.1000, 0.1000, 0.0176, 0.0168 },
+				{ 10, 0.5328, 0.3006, 0.0833, 0.0833, 0.0036, 0.0035 } };
+		for (double[] row : table) {
+			double[] q = resampledOne((int) row[0]);
+			Assert.assertArrayEquals(java.util.Arrays.copyOfRange(row, 1, 5), q, 5e-5);
+			Assert.assertEquals(row[5], kl(q, posterior), 5e-5);
+			Assert.assertEquals(row[6], kl(posterior, q), 5e-5);
+		}
 	}
 
 	private static final int[][] NEIGHBOURS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
@@ -430,6 +440,133 @@ public class Exercises25Test {
 		}
 	}
 
+	/** Memoryless and deterministic: a free neighbour closer to the goal, else the first free one. */
+	private static int[] greedyMove(boolean[][] grid, int[] state, int[] goal) {
+		int[] first = null;
+		for (int[] d : NEIGHBOURS) {
+			int r = state[0] + d[0], c = state[1] + d[1];
+			if (r < 0 || r >= grid.length || c < 0 || c >= grid[0].length || grid[r][c])
+				continue;
+			if (first == null)
+				first = d;
+			if (Math.abs(r - goal[0]) + Math.abs(c - goal[1]) < Math.abs(state[0] - goal[0]) + Math.abs(state[1] - goal[1]))
+				return d;
+		}
+		return first;
+	}
+
+	/** The free neighbours of the cell. */
+	private static List<int[]> freeMoves(boolean[][] grid, int[] state) {
+		List<int[]> moves = new ArrayList<>();
+		for (int[] d : NEIGHBOURS) {
+			int r = state[0] + d[0], c = state[1] + d[1];
+			if (r >= 0 && r < grid.length && c >= 0 && c < grid[0].length && !grid[r][c])
+				moves.add(d);
+		}
+		return moves;
+	}
+
+	/** The number of steps to the goal, or -1 if it is not reached within limit steps. */
+	private static int walk(int[] start, int[] goal, java.util.function.Function<int[], int[]> controller, int limit) {
+		int[] state = start;
+		for (int t = 0; t < limit; t++) {
+			if (Arrays.equals(state, goal))
+				return t;
+			int[] d = controller.apply(state);
+			state = new int[] { state[0] + d[0], state[1] + d[1] };
+		}
+		return Arrays.equals(state, goal) ? limit : -1;
+	}
+
+	/**
+	 * The steps of the deliberate controller: plan by breadth-first search on the map, where the cells not yet
+	 * sensed as occupied are taken as free, take one step, sense, replan (-1 if the goal is cut off).
+	 */
+	private static int freeSpaceSteps(boolean[][] grid, int[] start, int[] goal) {
+		int rows = grid.length, cols = grid[0].length, steps = 0;
+		boolean[][] occupied = new boolean[rows][cols];
+		int[] state = start;
+		while (!Arrays.equals(state, goal)) {
+			for (int[] d : NEIGHBOURS) {
+				int r = state[0] + d[0], c = state[1] + d[1];
+				if (r >= 0 && r < rows && c >= 0 && c < cols && grid[r][c])
+					occupied[r][c] = true;
+			}
+			int[][] parent = new int[rows * cols][];
+			parent[state[0] * cols + state[1]] = state;
+			java.util.ArrayDeque<int[]> frontier = new java.util.ArrayDeque<>();
+			frontier.add(state);
+			while (!frontier.isEmpty()) {
+				int[] cell = frontier.poll();
+				for (int[] d : NEIGHBOURS) {
+					int r = cell[0] + d[0], c = cell[1] + d[1];
+					if (r >= 0 && r < rows && c >= 0 && c < cols && !occupied[r][c] && parent[r * cols + c] == null) {
+						parent[r * cols + c] = cell;
+						frontier.add(new int[] { r, c });
+					}
+				}
+			}
+			if (parent[goal[0] * cols + goal[1]] == null)
+				return -1;
+			int[] cell = goal;
+			while (!Arrays.equals(parent[cell[0] * cols + cell[1]], state))
+				cell = parent[cell[0] * cols + cell[1]];
+			state = cell;
+			steps++;
+		}
+		return steps;
+	}
+
+	// 25-Robotics/ex_10
+	@Test
+	public void testCh25Ex10Controllers() {
+		// as in the community answer: the greedy controller goes back and forth in the cup, the deliberate one
+		// takes 10 steps
+		boolean[][] cup = new boolean[5][5];
+		for (int[] cell : new int[][] { { 1, 1 }, { 2, 1 }, { 2, 2 }, { 2, 3 }, { 1, 3 } })
+			cup[cell[0]][cell[1]] = true;
+		int[] top = { 0, 2 }, bottom = { 4, 2 };
+		Assert.assertEquals(-1, walk(top, bottom, s -> greedyMove(cup, s, bottom), 1000));
+		Assert.assertEquals(10, freeSpaceSteps(cup, top, bottom));
+		// on random 8 x 8 mazes the greedy controller fails on 8 of 10 in the answer, the deliberate one takes
+		// at least the 14 steps of the Manhattan distance, and the random walk takes on average fewer steps than
+		// the bound 2 |E| (|V| - 1) of its cover time; the mazes come from java.util.Random, so the number of
+		// greedy failures is asserted within 3
+		Random random = new Random(10);
+		int[] start = { 0, 0 }, goal = { 7, 7 };
+		int greedyFailures = 0;
+		for (int tested = 0; tested < 10;) {
+			boolean[][] grid = new boolean[8][8];
+			for (boolean[] row : grid)
+				for (int c = 0; c < 8; c++)
+					row[c] = random.nextDouble() < 0.3;
+			grid[0][0] = grid[7][7] = false;
+			Set<List<Integer>> free = reachable(grid, Arrays.asList(0, 0));
+			if (!free.contains(Arrays.asList(7, 7)))
+				continue;
+			tested++;
+			greedyFailures += walk(start, goal, s -> greedyMove(grid, s, goal), 1000) < 0 ? 1 : 0;
+			int deliberate = freeSpaceSteps(grid, start, goal);
+			Assert.assertTrue(deliberate >= 14);
+			int edges = 0;
+			for (List<Integer> cell : free)
+				edges += freeMoves(grid, new int[] { cell.get(0), cell.get(1) }).size();
+			edges /= 2;
+			Random walker = new Random(tested);
+			double total = 0;
+			for (int run = 0; run < 200; run++) {
+				int steps = walk(start, goal, s -> {
+					List<int[]> moves = freeMoves(grid, s);
+					return moves.get(walker.nextInt(moves.size()));
+				}, 1000000);
+				Assert.assertTrue(steps >= 0);
+				total += steps;
+			}
+			Assert.assertTrue(total / 200 < 2 * edges * (free.size() - 1));
+		}
+		Assert.assertEquals(8, greedyFailures, 3);
+	}
+
 	/** Hill climbing on the manipulators, with the ties broken by the order of the actions shuffled by the seed. */
 	private static SlidingManipulators.Configuration climb(SlidingManipulators m, SlidingManipulators.Configuration start,
 			long seed) {
@@ -464,6 +601,82 @@ public class Exercises25Test {
 			for (SlidingManipulators.Configuration a : plain.actions(stuck))
 				Assert.assertTrue(plain.value(stuck.plus(a)) < plain.value(stuck));
 			Assert.assertEquals(goal, climb(helped, start, seed));
+			// as in the community answer: B stops just above A, at potential 94.25
+			Assert.assertEquals(new SlidingManipulators.Configuration(-0.5, 2.5), stuck);
+			Assert.assertEquals(94.25, plain.defaultPotential(stuck), 1e-9);
 		}
+		// as in the community answer
+		Assert.assertEquals(196.04, plain.defaultPotential(start), 1e-9);
+	}
+
+	// 25-Robotics/ex_5
+	@Test
+	public void testCh25Ex05() {
+		// a base of 60 cm, upper arm and forearm of 40 cm each
+		java.util.function.BiFunction<Double, Double, double[]> forward = (s, e) -> new double[] {
+				40 * Math.cos(s) + 40 * Math.cos(s + e), 60 + 40 * Math.sin(s) + 40 * Math.sin(s + e) };
+		java.util.function.BiFunction<Double, Double, Set<List<Double>>> inverse = (x, z) -> {
+			double rho = Math.hypot(x, z - 60), gamma = Math.atan2(z - 60, x);
+			Set<List<Double>> solutions = new HashSet<>();
+			if (rho > 80)
+				return solutions;
+			double elbow = 2 * Math.acos(Math.min(1, rho / 80));
+			for (double e : new double[] { elbow, -elbow })
+				solutions.add(Arrays.asList(Math.round((gamma - e / 2) * 1e12) / 1e12, Math.round(e * 1e12) / 1e12));
+			return solutions;
+		};
+		Random random = new Random(5);
+		for (int k = 0; k < 200; k++) {
+			double s = (random.nextDouble() * 2 - 1) * Math.PI, e = random.nextDouble() * 6 - 3;
+			double[] xz = forward.apply(s, e);
+			Set<List<Double>> solutions = inverse.apply(xz[0], xz[1]);
+			// as in the community answer: elbow up and elbow down
+			Assert.assertEquals(2, solutions.size());
+			for (List<Double> solution : solutions)
+				Assert.assertArrayEquals(xz, forward.apply(solution.get(0), solution.get(1)), 1e-9);
+		}
+		// as in the community answer: one solution at the full reach rho = 80
+		Assert.assertEquals(1, inverse.apply(80 * Math.cos(0.3), 60 + 80 * Math.sin(0.3)).size());
+		Assert.assertTrue(inverse.apply(81.0, 60.0).isEmpty());
+	}
+
+	// 25-Robotics/ex_9
+	@Test
+	public void testCh25Ex09() {
+		// the position after the two rotations, with the orientations in degrees
+		java.util.function.BiFunction<Double, Double, double[]> last = (phi1, phi2) -> new double[] {
+				Math.cos(Math.toRadians(phi1)) + 2 * Math.cos(Math.toRadians(phi2)),
+				Math.sin(Math.toRadians(phi1)) + 2 * Math.sin(Math.toRadians(phi2)) };
+		// as in the community answer
+		Assert.assertArrayEquals(new double[] { 0.674, 2.858 }, last.apply(60.0, 85.0), 5e-4);
+		double minX = Double.POSITIVE_INFINITY, maxX = Double.NEGATIVE_INFINITY, minY = Double.POSITIVE_INFINITY,
+				maxY = Double.NEGATIVE_INFINITY, minPhi = Double.POSITIVE_INFINITY, maxPhi = Double.NEGATIVE_INFINITY;
+		for (int a = -100; a <= 100; a++)
+			for (int b = -100; b <= 100; b++) {
+				double phi = 85 + a / 10.0 + b / 10.0;
+				double[] xy = last.apply(60 + a / 10.0, phi);
+				minX = Math.min(minX, xy[0]);
+				maxX = Math.max(maxX, xy[0]);
+				minY = Math.min(minY, xy[1]);
+				maxY = Math.max(maxY, xy[1]);
+				minPhi = Math.min(minPhi, phi);
+				maxPhi = Math.max(maxPhi, phi);
+			}
+		// as in the community answer
+		Assert.assertArrayEquals(new double[] { -0.176, 1.488, 2.579, 2.940 }, new double[] { minX, maxX, minY, maxY },
+				5e-4);
+		Assert.assertArrayEquals(new double[] { 65, 105 }, new double[] { minPhi, maxPhi }, 1e-9);
+		double[] corners = { last.apply(50.0, 65.0)[1], last.apply(50.0, 85.0)[1], last.apply(70.0, 85.0)[1],
+				last.apply(70.0, 105.0)[1] };
+		Assert.assertArrayEquals(new double[] { 2.579, 2.758, 2.932, 2.872 }, corners, 5e-4);
+		// part (c): the mean of points of the unit circle lies inside it
+		Random random = new Random(9);
+		double sx = 0, sy = 0;
+		for (int k = 0; k < 20000; k++) {
+			double theta = Math.PI / 2 + Math.toRadians(10) * random.nextGaussian();
+			sx += Math.cos(theta) / 20000;
+			sy += Math.sin(theta) / 20000;
+		}
+		Assert.assertTrue(Math.hypot(sx, sy) < 0.99);
 	}
 }
