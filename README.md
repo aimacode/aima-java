@@ -25,7 +25,7 @@ This runs the tests and installs the package `aima` in the local Maven repositor
 The tests can also be run without installing the package, with `mvn -B -f aima-core/pom.xml -Dtarget.jdk.version=17 test`.
 The demos with a graphical interface are in `aima-gui`, built with Ant.
 
-### Notebooks
+## Notebooks
 
 The [notebooks](notebooks) (which can be run online on Binder) cover
 [classical search](notebooks/ClassicalSearch.ipynb),
@@ -332,7 +332,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Authors
 
-In order of the lines they wrote in the current files: [Ciaran O'Reilly](https://github.com/ctjoreilly), [Ruediger Lunde](https://github.com/RuedigerLunde), [Donato Meoli](https://github.com/dmeoli), [Samagra Sharma](https://github.com/samagra14), [Jan Phillip Kretzschmar](https://github.com/janphkre); see also [all the contributors](https://github.com/aimacode/aima-java/graphs/contributors).
+In order of the lines they wrote in the current files: [Ciaran O'Reilly](https://github.com/ctjoreilly), [Donato Meoli](https://github.com/dmeoli), [Ruediger Lunde](https://github.com/RuedigerLunde), [Suyash Jain](https://github.com/jsuyash1514), [Samagra Sharma](https://github.com/samagra14), [Jan Phillip Kretzschmar](https://github.com/janphkre); see also [all the contributors](https://github.com/aimacode/aima-java/graphs/contributors).
 
 ## Other aimacode projects
 
