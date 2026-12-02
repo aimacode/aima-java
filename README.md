@@ -1,4 +1,4 @@
-# aima-java [![tests](https://github.com/aimacode/aima-java/actions/workflows/tests.yml/badge.svg)](https://github.com/aimacode/aima-java/actions/workflows/tests.yml) [![license](https://img.shields.io/github/license/aimacode/aima-java)](LICENSE) [![Binder](https://mybinder.org/badge.svg)](https://mybinder.org/v2/gh/aimacode/aima-java/master)
+# aima-java [![tests](https://github.com/aimacode/aima-java/actions/workflows/tests.yml/badge.svg)](https://github.com/aimacode/aima-java/actions/workflows/tests.yml) [![license](https://img.shields.io/github/license/aimacode/aima-java)](LICENSE) [![docs](https://github.com/aimacode/aima-java/actions/workflows/docs.yml/badge.svg)](https://aimacode.github.io/aima-java/) [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/aimacode/aima-java/master)
 
 Java code for the book *[Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu)*.
 

@@ -1,0 +1,44 @@
+name: docs
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# allow the workflow to publish to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      # the javadoc of aima-core, published as the project site
+      - run: mvn -B -q -f aima-core/pom.xml -Dtarget.jdk.version=17 -Ddoclint=none org.apache.maven.plugins:maven-javadoc-plugin:3.11.2:javadoc
+      - run: mv "$(dirname "$(find aima-core/target -path '*apidocs/index.html' | head -1)")" site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
