@@ -1,6 +1,14 @@
 package aima.test.core.unit.exercises;
 
 import aima.core.logic.propositional.inference.DPLL;
+import aima.core.probability.RandomVariable;
+import aima.core.probability.bayes.FiniteNode;
+import aima.core.probability.bayes.exact.EnumerationAsk;
+import aima.core.probability.bayes.impl.BayesNet;
+import aima.core.probability.bayes.impl.FullCPTNode;
+import aima.core.probability.domain.BooleanDomain;
+import aima.core.probability.proposition.AssignmentProposition;
+import aima.core.probability.util.RandVar;
 import aima.core.logic.propositional.inference.PLFCEntails;
 import aima.core.logic.propositional.inference.PLResolution;
 import aima.core.logic.propositional.inference.TTEntails;
@@ -22,6 +30,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -126,6 +135,42 @@ public class Exercises07Test {
 		return result;
 	}
 
+	/** The clauses of the conjunctive normal form of a sentence, each as the set of its literals. */
+	private static Set<Set<String>> clauses(String sentence) {
+		Set<Set<String>> result = new HashSet<>();
+		for (Clause c : ConvertToConjunctionOfClauses.apply(parse(sentence)).getClauses())
+			result.add(literals(c));
+		return result;
+	}
+
+	private static Set<String> literals(Clause c) {
+		Set<String> result = new HashSet<>();
+		for (Literal l : c.getLiterals())
+			result.add(l.toString());
+		return result;
+	}
+
+	private static Set<String> literals(String... names) {
+		return new HashSet<>(Arrays.asList(names));
+	}
+
+	/** The literals of the single resolvent of two clauses (none for the empty clause). */
+	private static Set<String> resolvent(String a, String b) {
+		Set<Clause> resolvents = new PLResolution(false).plResolve(
+				ConvertToConjunctionOfClauses.apply(parse(a)).getClauses().iterator().next(),
+				ConvertToConjunctionOfClauses.apply(parse(b)).getClauses().iterator().next());
+		Assert.assertEquals(1, resolvents.size());
+		return literals(resolvents.iterator().next());
+	}
+
+	/** The conjunction of the sentences, each in parentheses. */
+	private static String conjunction(String... sentences) {
+		List<String> wrapped = new ArrayList<>();
+		for (String s : sentences)
+			wrapped.add("(" + s + ")");
+		return String.join(" & ", wrapped);
+	}
+
 	// 7-Logical-Agents/ex_1
 	@Test
 	public void testCh07Ex01() {
@@ -139,6 +184,14 @@ public class Exercises07Test {
 			Assert.assertTrue(resolutionEntails(kb, alpha));
 		}
 		Assert.assertFalse(ttEntails(kb, "~P31"));
+		// as in the community answer: alpha_2 holds in 16 worlds, alpha_3 in 8, the KB in one (a pit in
+		// [3,1] only, the wumpus in [1,3])
+		List<PropositionSymbol> six = symbols("P13", "P22", "P31", "W13", "W22", "W31");
+		Assert.assertEquals(16, countModels(parse(atMostOne + " & ~P22"), six));
+		Assert.assertEquals(8, countModels(parse(atMostOne + " & W13"), six));
+		String world = atMostOne + " & (P22 | P31) & (W13 | W22) & ~P22 & ~P13 & ~W22 & ~W31";
+		Assert.assertEquals(1, countModels(parse(world), six));
+		Assert.assertTrue(ttEntails(kb(world), "P31 & W13"));
 	}
 
 	// 7-Logical-Agents/ex_2
@@ -175,6 +228,13 @@ public class Exercises07Test {
 		Assert.assertTrue(ttTrue(tautology));
 		// P | Q is decided by P = true alone
 		Assert.assertEquals(Boolean.TRUE, parse("P | Q").accept(new Model().union(syms.get(0), true), null));
+		// the examples of the community answer, with P false and Q unassigned, and the three sentences
+		// whose value the three-valued evaluation misses
+		Model pFalse = new Model().union(syms.get(0), false);
+		Assert.assertEquals(Boolean.FALSE, parse("P & Q").accept(pFalse, null));
+		Assert.assertEquals(Boolean.TRUE, parse("P => Q").accept(pFalse, null));
+		for (String sentence : new String[] { "P | ~P", "P & ~P", "P <=> P" })
+			Assert.assertNull(sentence, parse(sentence).accept(new Model(), null));
 	}
 
 	private static Sentence randomSentence(Random r, List<PropositionSymbol> syms, int depth) {
@@ -239,9 +299,12 @@ public class Exercises07Test {
 	@Test
 	public void testCh07Ex09() {
 		List<PropositionSymbol> abcd = symbols("A", "B", "C", "D");
-		for (String s : new String[] { "B | C", "~A | ~B | ~C | ~D", "(A => B) & A & ~B & C & D" }) {
-			Sentence sentence = parse(s);
-			Assert.assertEquals(s, countModels(sentence, abcd), countModelsWithDpll(sentence, abcd));
+		String[] sentences = { "B | C", "~A | ~B | ~C | ~D", "(A => B) & A & ~B & C & D" };
+		long[] expected = { 12, 15, 0 };
+		for (int i = 0; i < sentences.length; i++) {
+			Sentence sentence = parse(sentences[i]);
+			Assert.assertEquals(sentences[i], expected[i], countModels(sentence, abcd));
+			Assert.assertEquals(sentences[i], expected[i], countModelsWithDpll(sentence, abcd));
 		}
 	}
 
@@ -255,6 +318,20 @@ public class Exercises07Test {
 		for (String[] eq : table)
 			Assert.assertTrue(eq[0] + " == " + eq[1], ttTrue(parse("(" + eq[0] + ") <=> (" + eq[1] + ")")));
 		Assert.assertFalse(ttTrue(parse("(A => B) <=> (B => A)")));
+		// as in the community answer: the truth table of the distributivity of & over |, with the rows
+		// from A = B = C = true down to all false
+		Sentence left = parse("A & (B | C)"), right = parse("(A & B) | (A & C)");
+		List<PropositionSymbol> abc = symbols("A", "B", "C");
+		List<Boolean> leftColumn = new ArrayList<>(), rightColumn = new ArrayList<>();
+		for (int row = 7; row >= 0; row--) {
+			Model m = new Model();
+			for (int i = 0; i < 3; i++)
+				m = m.union(abc.get(i), (row >> (2 - i) & 1) == 1);
+			leftColumn.add(m.isTrue(left));
+			rightColumn.add(m.isTrue(right));
+		}
+		Assert.assertEquals(Arrays.asList(true, true, true, false, false, false, false, false), leftColumn);
+		Assert.assertEquals(leftColumn, rightColumn);
 	}
 
 	private static void classify(String[] sentences) {
@@ -282,9 +359,60 @@ public class Exercises07Test {
 	// 7-Logical-Agents/ex_13
 	@Test
 	public void testCh07Ex13() {
-		classify(new String[] { "Smoke => Smoke", "Smoke => Fire", "(Smoke => Fire) => (~Smoke => ~Fire)",
+		String[] sentences = { "Smoke => Smoke", "Smoke => Fire", "(Smoke => Fire) => (~Smoke => ~Fire)",
 				"Smoke | Fire | ~Fire", "((Smoke & Heat) => Fire) <=> ((Smoke => Fire) | (Heat => Fire))",
-				"Big | Dumb | (Big => Dumb)", "(Big & Dumb) | ~Dumb" });
+				"Big | Dumb | (Big => Dumb)", "(Big & Dumb) | ~Dumb" };
+		classify(sentences);
+		// as in the community answer: the number of rows in which each sentence is true, and of rows
+		List<List<Long>> rows = new ArrayList<>();
+		for (String s : sentences) {
+			List<PropositionSymbol> own = new ArrayList<>(symbolsOf(parse(s)));
+			rows.add(Arrays.asList(countModels(parse(s), own), 1L << own.size()));
+		}
+		Assert.assertEquals(Arrays.asList(Arrays.asList(2L, 2L), Arrays.asList(3L, 4L), Arrays.asList(3L, 4L),
+				Arrays.asList(4L, 4L), Arrays.asList(8L, 8L), Arrays.asList(4L, 4L), Arrays.asList(3L, 4L)), rows);
+	}
+
+	/** One clause C_m, true everywhere but in m, for each world m where the sentence is false. */
+	private static List<Clause> clausesOfFalseWorlds(Sentence s) {
+		List<PropositionSymbol> own = new ArrayList<>(symbolsOf(s));
+		List<Clause> result = new ArrayList<>();
+		for (int mask = 0; mask < 1 << own.size(); mask++) {
+			Model m = new Model();
+			List<Literal> clause = new ArrayList<>();
+			for (int i = 0; i < own.size(); i++) {
+				boolean value = (mask >> i & 1) == 1;
+				m = m.union(own.get(i), value);
+				clause.add(new Literal(own.get(i), !value));
+			}
+			if (!m.isTrue(s))
+				result.add(new Clause(clause));
+		}
+		return result;
+	}
+
+	// 7-Logical-Agents/ex_14
+	@Test
+	public void testCh07Ex14() {
+		// (A <=> ~B) <=> ~C is the exclusive or (A ^ B) ^ C of aima-python, whose parser has ^
+		List<PropositionSymbol> abc = symbols("A", "B", "C");
+		for (String text : new String[] { "(A <=> B) | C", "A => (B & ~C)", "(A <=> ~B) <=> ~C",
+				"(A & B) | (C & ~A)" }) {
+			Sentence s = parse(text);
+			Set<Clause> cnf = new HashSet<>(clausesOfFalseWorlds(s));
+			Assert.assertEquals(8 - countModels(s, abc), cnf.size());
+			// the conjunction of the clauses is equivalent to the sentence, as in the community answer
+			for (int mask = 0; mask < 8; mask++) {
+				Model m = new Model();
+				for (int i = 0; i < 3; i++)
+					m = m.union(abc.get(i), (mask >> i & 1) == 1);
+				Assert.assertEquals(text, m.isTrue(s), m.satisfies(cnf));
+			}
+		}
+		// all 2^n clauses, as in the community answer
+		Assert.assertEquals(2, clausesOfFalseWorlds(parse("A & ~A")).size());
+		// the empty conjunction, as in the community answer
+		Assert.assertTrue(clausesOfFalseWorlds(parse("A | ~A")).isEmpty());
 	}
 
 	private static final String[] S1_S6 = { "A <=> (B | E)", "E => D", "C & F => ~B", "E => B", "B => F",
@@ -296,6 +424,17 @@ public class Exercises07Test {
 		KnowledgeBase kb = kb(S1_S6);
 		Assert.assertTrue(resolutionEntails(kb, "~A & ~B"));
 		Assert.assertTrue(ttEntails(kb, "~A & ~B"));
+		// as in the community answer: the clauses of the KB and the resolution steps
+		Assert.assertEquals(new HashSet<>(Arrays.asList(literals("~A", "B", "E"), literals("~B", "A"),
+				literals("~E", "A"), literals("~E", "D"), literals("~C", "~F", "~B"), literals("~E", "B"),
+				literals("~B", "F"), literals("~B", "C"))), clauses(conjunction(S1_S6)));
+		Assert.assertEquals(literals("~B", "~C"), resolvent("~B | F", "~C | ~F | ~B"));
+		Assert.assertEquals(literals("~B"), resolvent("~B | ~C", "~B | C"));
+		Assert.assertEquals(literals("~E"), resolvent("~B", "~E | B"));
+		Assert.assertEquals(literals("~A", "E"), resolvent("~A | B | E", "~B"));
+		Assert.assertEquals(literals("~A"), resolvent("~A | E", "~E"));
+		Assert.assertEquals(literals("B"), resolvent("A | B", "~A"));
+		Assert.assertEquals(literals(), resolvent("B", "~B"));
 	}
 
 	// 7-Logical-Agents/ex_20
@@ -314,6 +453,9 @@ public class Exercises07Test {
 					if ((mask >> i & 1) == 1)
 						chosen.add(clauses.get(i));
 				Assert.assertTrue(satisfiable(String.join(" & ", chosen)));
+				// as in the community answer: seven of them leave exactly one model
+				if (Integer.bitCount(mask) == 7)
+					Assert.assertEquals(1, countModels(parse(String.join(" & ", chosen)), symbols("A", "B", "C")));
 			}
 		// random sets of five 3-literal clauses over five symbols
 		Random r = new Random(20);
@@ -340,6 +482,36 @@ public class Exercises07Test {
 		KnowledgeBase kb = kb("A | B", "~A | C", "~B | D", "~C | G", "~D | G");
 		Assert.assertTrue(resolutionEntails(kb, "G"));
 		Assert.assertTrue(ttEntails(kb, "G"));
+		// as in the community answer: the resolution chain
+		Assert.assertEquals(literals("B", "C"), resolvent("A | B", "~A | C"));
+		Assert.assertEquals(literals("C", "D"), resolvent("B | C", "~B | D"));
+		Assert.assertEquals(literals("D", "G"), resolvent("C | D", "~C | G"));
+		Assert.assertEquals(literals("G"), resolvent("D | G", "~D | G"));
+		Assert.assertEquals(literals(), resolvent("G", "~G"));
+		// and 2n^2 + 1 semantically distinct clauses of two literals on n symbols
+		for (int n = 1; n <= 3; n++) {
+			List<String> lits = new ArrayList<>();
+			List<PropositionSymbol> xs = new ArrayList<>();
+			for (int i = 0; i < n; i++) {
+				lits.add("X" + i);
+				lits.add("~X" + i);
+				xs.add(new PropositionSymbol("X" + i));
+			}
+			Set<List<Boolean>> tables = new HashSet<>();
+			for (String a : lits)
+				for (String b : lits) {
+					Sentence c = parse(a + " | " + b);
+					List<Boolean> table = new ArrayList<>();
+					for (int mask = 0; mask < 1 << n; mask++) {
+						Model m = new Model();
+						for (int i = 0; i < n; i++)
+							m = m.union(xs.get(i), (mask >> i & 1) == 1);
+						table.add(m.isTrue(c));
+					}
+					tables.add(table);
+				}
+			Assert.assertEquals(2 * n * n + 1, tables.size());
+		}
 	}
 
 	// 7-Logical-Agents/ex_23
@@ -379,12 +551,42 @@ public class Exercises07Test {
 	@Test
 	public void testCh07Ex25() {
 		clausalForm(S1_S6);
+		// as in the community answer: 8 clauses, every model has A, B, E false, and DPLL finds
+		// A = B = E = false, D = true
+		Set<Clause> cnf = ConvertToConjunctionOfClauses.apply(parse(conjunction(S1_S6))).getClauses();
+		Assert.assertEquals(8, cnf.size());
+		Assert.assertTrue(ttEntails(kb(S1_S6), "~A & ~B & ~E"));
+		Model model = new DPLL().solve(cnf);
+		for (String p : new String[] { "A", "B", "E" })
+			Assert.assertEquals(Boolean.FALSE, model.getValue(new PropositionSymbol(p)));
+		Assert.assertEquals(Boolean.TRUE, model.getValue(new PropositionSymbol("D")));
 	}
 
 	// 7-Logical-Agents/ex_26
 	@Test
 	public void testCh07Ex26() {
-		clausalForm(new String[] { "A <=> (C | E)", "E => D", "B & F => ~C", "E => C", "C => F", "C => B" });
+		String[] sentences = { "A <=> (C | E)", "E => D", "B & F => ~C", "E => C", "C => F", "C => B" };
+		clausalForm(sentences);
+		// as in the community answer: the calls of DPLL, branching on the symbols in alphabetical order,
+		// each written as the model it receives; the last one receives the model found, with A, C and E
+		// false and D true
+		List<String> calls = new ArrayList<>();
+		DPLL recorded = new DPLL() {
+			@Override
+			public boolean dpll(Set<Clause> clauses, List<PropositionSymbol> symbols, Model model) {
+				List<PropositionSymbol> assigned = new ArrayList<>(model.getAssignedSymbols());
+				assigned.sort(java.util.Comparator.comparing(PropositionSymbol::toString));
+				StringBuilder call = new StringBuilder();
+				for (PropositionSymbol p : assigned)
+					call.append(model.isTrue(p) ? "" : "~").append(p);
+				calls.add(call.toString());
+				return super.dpll(clauses, symbols, model);
+			}
+		};
+		Assert.assertTrue(recorded.dpll(ConvertToConjunctionOfClauses.apply(parse(conjunction(sentences))).getClauses(),
+				symbols("A", "B", "C", "D", "E", "F"), new Model()));
+		Assert.assertEquals(Arrays.asList("", "D", "AD", "ABD", "ABCD", "ABCD~F", "AB~CD", "AB~CDE", "A~BD",
+				"A~BDF", "A~B~CDF", "A~B~CDEF", "~AD", "~AD~E", "~A~CD~E"), calls);
 	}
 
 	// 7-Logical-Agents/ex_30
@@ -406,6 +608,14 @@ public class Exercises07Test {
 		KnowledgeBase kb = kb("S1 <=> (S0 & a0) | (~S0 & b0)", "a0 | b0", "~(a0 & b0)", "~S0", "a0");
 		Assert.assertTrue(resolutionEntails(kb, "~S1"));
 		Assert.assertTrue(ttEntails(kb, "~S1"));
+		// as in the community answer: the five clauses of the axiom (plus a valid one), and the refutation
+		Assert.assertEquals(new HashSet<>(Arrays.asList(literals("~S0", "~a0", "S1"), literals("S0", "~b0", "S1"),
+				literals("~S1", "S0", "b0"), literals("~S1", "~S0", "a0"), literals("~S1", "a0", "b0"),
+				literals("~S1", "S0", "~S0"))), clauses("S1 <=> (S0 & a0) | (~S0 & b0)"));
+		Assert.assertEquals(literals("S0", "b0"), resolvent("S1", "~S1 | S0 | b0"));
+		Assert.assertEquals(literals("b0"), resolvent("S0 | b0", "~S0"));
+		Assert.assertEquals(literals("~a0"), resolvent("b0", "~a0 | ~b0"));
+		Assert.assertEquals(literals(), resolvent("~a0", "a0"));
 	}
 
 	// ---- partial exercises ----
@@ -445,6 +655,21 @@ public class Exercises07Test {
 		Sentence s = parse(String.join(" & ", clauses));
 		Assert.assertEquals(n + 1, countModels(s, vocabulary));
 		Assert.assertEquals(n + 1, countModelsWithDpll(s, vocabulary));
+		// (n + 1)(n + 2) / 2 consistent nodes in the search tree, the prefixes of the n + 1 solutions,
+		// as in the community answer
+		Set<String> consistent = new HashSet<>();
+		for (int mask = 0; mask < 1 << n; mask++) {
+			Model m = new Model();
+			StringBuilder values = new StringBuilder();
+			for (int i = 0; i < n; i++) {
+				m = m.union(vocabulary.get(i), (mask >> i & 1) == 1);
+				values.append(mask >> i & 1);
+			}
+			if (m.isTrue(s))
+				for (int k = 0; k <= n; k++)
+					consistent.add(values.substring(0, k));
+		}
+		Assert.assertEquals((n + 1) * (n + 2) / 2, consistent.size());
 	}
 
 	// 7-Logical-Agents/ex_18
@@ -478,6 +703,25 @@ public class Exercises07Test {
 			dnfSat |= pos.isEmpty();
 		}
 		Assert.assertEquals(new DPLL().isSatisfiable(s), dnfSat);
+		// as in the community answer: 8 terms, 4 of them consistent, among them B & C & ~A, the model
+		// the answer returns first (the order of the terms differs from that of aima-python, whose first
+		// consistent term is that one, while here it is ~A & ~B & ~C)
+		List<Sentence> terms = disjuncts(dnf);
+		Assert.assertEquals(8, terms.size());
+		Set<Set<String>> consistent = new HashSet<>();
+		for (Sentence term : terms) {
+			Set<String> lits = new HashSet<>();
+			for (Sentence l : conjuncts(term))
+				lits.add(l.toString());
+			if (lits.stream().noneMatch(l -> lits.contains("~" + l)))
+				consistent.add(lits);
+		}
+		Assert.assertEquals(4, consistent.size());
+		Assert.assertTrue(consistent.contains(literals("~A", "B", "C")));
+		// the sentence has 3 models, all with A false
+		List<PropositionSymbol> abc = symbols("A", "B", "C");
+		Assert.assertEquals(3, countModels(s, abc));
+		Assert.assertEquals(3, countModels(new ComplexSentence(s, Connective.AND, parse("~A")), abc));
 	}
 
 	private static List<Sentence> disjuncts(Sentence s) {
@@ -662,6 +906,74 @@ public class Exercises07Test {
 			both.add(new Clause(new Literal(x.get(3), positive)));
 			Assert.assertNotNull(new DPLL().solve(both));
 		}
+		// C(n, k + 1) + C(n, k - 1) clauses: 4 for a corner showing 2, at most 112 for 8 neighbours, as
+		// in the community answer
+		Assert.assertEquals(4, exactlyK(2, symbols("X0", "X1", "X2")).size());
+		List<PropositionSymbol> eight = symbols("X0", "X1", "X2", "X3", "X4", "X5", "X6", "X7");
+		int most = 0;
+		for (int k = 0; k <= 8; k++)
+			most = Math.max(most, exactlyK(k, eight).size());
+		Assert.assertEquals(112, most);
+		Assert.assertEquals(112, exactlyK(4, eight).size());
+	}
+
+	// 7-Logical-Agents/ex_31
+	@Test
+	public void testCh07Ex31() {
+		// as in the community answer: Locked^1 <=> Lock^0 | (Locked^0 & ~Unlock^0)
+		String axiom = "Locked1 <=> Lock0 | (Locked0 & ~Unlock0)";
+		Assert.assertTrue(ttEntails(kb(axiom, "Lock0 & ~Unlock0"), "Locked1"));
+		Assert.assertTrue(ttEntails(kb(axiom, "Unlock0 & ~Lock0"), "~Locked1"));
+		Assert.assertTrue(ttEntails(kb(axiom, "Locked0 & ~Lock0 & ~Unlock0"), "Locked1"));
+		Assert.assertTrue(ttEntails(kb(axiom, "~Locked0 & ~Lock0 & ~Unlock0"), "~Locked1"));
+	}
+
+	// 7-Logical-Agents/ex_32
+	@Test
+	public void testCh07Ex32() {
+		// as in the community answer: after a breeze in [1,1], P(pit in [2,1]) = 0.2 / (1 - 0.8^2) = 5/9,
+		// and moving there is worth at most 4/9 * 1000 - 5/9 * 1000, against -1 for climbing out
+		RandVar p12 = new RandVar("P12", new BooleanDomain()), p21 = new RandVar("P21", new BooleanDomain());
+		RandVar b11 = new RandVar("B11", new BooleanDomain());
+		FiniteNode pit12 = new FullCPTNode(p12, new double[] { 0.2, 0.8 });
+		FiniteNode pit21 = new FullCPTNode(p21, new double[] { 0.2, 0.8 });
+		new FullCPTNode(b11, new double[] { 1, 0, 1, 0, 1, 0, 0, 1 }, pit12, pit21);
+		double p = new EnumerationAsk().ask(new RandomVariable[] { p21 },
+				new AssignmentProposition[] { new AssignmentProposition(b11, Boolean.TRUE) },
+				new BayesNet(pit12, pit21)).getValues()[0];
+		Assert.assertEquals(5.0 / 9, p, 1e-12);
+		Assert.assertTrue((1 - p) * 1000 - p * 1000 < -1);
+	}
+
+	// 7-Logical-Agents/ex_34
+	@Test
+	public void testCh07Ex34() {
+		// as in the community answer: the orientation axioms keep exactly one orientation true
+		String[] dirs = { "East", "North", "West", "South" }; // counterclockwise
+		List<String> axioms = new ArrayList<>();
+		for (int i = 0; i < 4; i++) {
+			// turning right from North gives East
+			String d = dirs[i], rightOf = dirs[(i + 1) % 4], leftOf = dirs[(i + 3) % 4];
+			axioms.add("Facing" + d + "1 <=> (Facing" + d + "0 & ~TurnLeft0 & ~TurnRight0) | (Facing" + rightOf
+					+ "0 & TurnRight0) | (Facing" + leftOf + "0 & TurnLeft0)");
+		}
+		axioms.add(exactlyOneFacing(0));
+		axioms.add("~(TurnLeft0 & TurnRight0)");
+		String[] kb = axioms.toArray(new String[0]);
+		Assert.assertTrue(ttEntails(kb(kb), exactlyOneFacing(1)));
+		Assert.assertTrue(ttEntails(kb(conjunction(kb), "FacingNorth0 & TurnLeft0"), "FacingWest1"));
+		Assert.assertTrue(ttEntails(kb(conjunction(kb), "FacingNorth0 & TurnRight0"), "FacingEast1"));
+		Assert.assertTrue(ttEntails(kb(conjunction(kb), "FacingSouth0 & ~TurnLeft0 & ~TurnRight0"), "FacingSouth1"));
+	}
+
+	/** Exactly one of the four orientations holds at time t. */
+	private static String exactlyOneFacing(int t) {
+		String[] facing = { "FacingEast" + t, "FacingNorth" + t, "FacingWest" + t, "FacingSouth" + t };
+		List<String> parts = new ArrayList<>(Collections.singletonList(String.join(" | ", facing)));
+		for (int a = 0; a < 4; a++)
+			for (int b = a + 1; b < 4; b++)
+				parts.add("~(" + facing[a] + " & " + facing[b] + ")");
+		return conjunction(parts.toArray(new String[0]));
 	}
 
 	/** What the whole history of percepts entails: the literals of every perceived room. */
