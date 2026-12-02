@@ -232,6 +232,87 @@ public class Exercises06Test {
 		return csp;
 	}
 
+	/**
+	 * The 30 random binary CSPs of the community answer of exercise 6.14, drawn by aima-python with seed 14:
+	 * 6 variables with the domain {0, 1, 2, 3}, and for each constraint the two variables and the mask of
+	 * the allowed pairs (x, y), bit 4x + y.
+	 */
+	private static final int[][][] CSPS_14 = {
+			{ { 0, 1, 0x67e7 }, { 0, 4, 0x7f2b }, { 1, 3, 0xa2d6 }, { 1, 4, 0xcd7f },
+					{ 1, 5, 0xd6bf }, { 2, 4, 0xec83 } },
+			{ { 0, 2, 0x477f }, { 0, 3, 0xd46f }, { 0, 4, 0xddd7 }, { 1, 5, 0x6bdb },
+					{ 2, 4, 0xfcff }, { 2, 5, 0x79fd }, { 3, 4, 0xdf64 }, { 4, 5, 0xabff } },
+			{ { 0, 2, 0xf2bf }, { 0, 3, 0x4dff }, { 0, 5, 0xeb7b }, { 1, 3, 0xdd57 },
+					{ 1, 4, 0xc97b }, { 2, 4, 0x3dfe }, { 2, 5, 0xbe09 }, { 3, 4, 0xfcfb } },
+			{ { 0, 2, 0xebba }, { 0, 4, 0xffeb }, { 1, 2, 0xd7d7 }, { 2, 3, 0xe4b4 }, { 4, 5, 0xf565 } },
+			{ { 0, 1, 0x6bff }, { 0, 4, 0xe1ef }, { 1, 2, 0xfff5 }, { 1, 5, 0xcaf7 },
+					{ 2, 4, 0x6d74 }, { 2, 5, 0x6d99 }, { 3, 5, 0xfdea } },
+			{ { 0, 1, 0x8af5 }, { 0, 2, 0xee2f }, { 0, 5, 0x9f68 }, { 1, 4, 0x9fa6 },
+					{ 2, 4, 0x311d }, { 2, 5, 0xddee }, { 3, 4, 0x68fd } },
+			{ { 0, 1, 0xa211 }, { 0, 3, 0xcebf }, { 0, 5, 0x7758 }, { 1, 2, 0x5f45 },
+					{ 1, 4, 0xbdef }, { 2, 4, 0x9f5f }, { 2, 5, 0xbf6f }, { 4, 5, 0xbbf1 } },
+			{ { 0, 2, 0xebfe }, { 1, 3, 0xbeba }, { 2, 3, 0xa9ed }, { 2, 4, 0x6637 },
+					{ 3, 4, 0xc3e5 }, { 3, 5, 0xced7 }, { 4, 5, 0xffed } },
+			{ { 0, 4, 0xddf7 }, { 0, 5, 0xfff5 }, { 1, 2, 0xf9df }, { 1, 5, 0xfc6b },
+					{ 2, 3, 0x85f6 }, { 2, 4, 0xd9f9 }, { 3, 5, 0xdcbe }, { 4, 5, 0xfdff } },
+			{ { 1, 2, 0x5556 }, { 1, 3, 0xefd7 }, { 1, 4, 0x34fa }, { 2, 5, 0xac97 },
+					{ 3, 4, 0x6c4e }, { 3, 5, 0x56bd }, { 4, 5, 0x547c } },
+			{ { 0, 1, 0x7ffd }, { 0, 2, 0xdefe }, { 0, 3, 0xd5f1 }, { 0, 4, 0x4ffd },
+					{ 1, 2, 0xd324 }, { 1, 4, 0xd885 }, { 2, 5, 0xde23 } },
+			{ { 0, 3, 0xd1b9 }, { 0, 4, 0x7f77 }, { 1, 2, 0xbf64 }, { 1, 3, 0xbfd9 },
+					{ 1, 4, 0xaf5c }, { 1, 5, 0xee5f }, { 2, 4, 0x7aeb }, { 4, 5, 0xcc3f } },
+			{ { 0, 1, 0xbfb8 }, { 0, 2, 0x73bf }, { 0, 4, 0xf9fe }, { 0, 5, 0x23af },
+					{ 1, 3, 0xffaf }, { 1, 4, 0xdd73 }, { 2, 4, 0x8bfd }, { 2, 5, 0x79fe }, { 3, 5, 0x19f3 } },
+			{ { 0, 1, 0xf5fe }, { 0, 3, 0xbffe }, { 0, 4, 0xfe3e }, { 1, 2, 0xadb4 },
+					{ 1, 3, 0xbccd }, { 2, 3, 0x5ab8 }, { 2, 4, 0xb19d }, { 3, 4, 0x37a7 } },
+			{ { 0, 3, 0xf7f7 }, { 0, 4, 0xcfc7 }, { 1, 2, 0xbccf }, { 1, 3, 0xffd4 },
+					{ 1, 5, 0x58ab }, { 2, 3, 0xe3df }, { 2, 4, 0xfbdd }, { 3, 4, 0xe97d }, { 3, 5, 0x7333 } },
+			{ { 0, 2, 0xfff8 }, { 0, 3, 0x9f6f }, { 0, 5, 0xf8fb }, { 1, 2, 0xe96b },
+					{ 1, 4, 0x1fba }, { 2, 4, 0xde4e }, { 2, 5, 0xed7e }, { 3, 5, 0xe7cf } },
+			{ { 0, 2, 0xffdb }, { 0, 3, 0x7deb }, { 0, 5, 0x86ff }, { 1, 2, 0x67df },
+					{ 1, 4, 0xdfa0 }, { 2, 3, 0xff37 }, { 3, 4, 0xbf7b }, { 3, 5, 0xb5de }, { 4, 5, 0xdaad } },
+			{ { 0, 1, 0xf4b7 }, { 0, 2, 0x5a6b }, { 0, 3, 0xcbfb }, { 1, 5, 0x39fb },
+					{ 2, 5, 0xff99 }, { 3, 5, 0xff9b }, { 4, 5, 0xbe7b } },
+			{ { 1, 2, 0xbfff }, { 2, 5, 0xdef1 }, { 3, 5, 0xb7ff } },
+			{ { 0, 1, 0xfbc6 }, { 0, 2, 0xbefb }, { 0, 3, 0xeef7 }, { 0, 4, 0x3b8f },
+					{ 0, 5, 0x6eff }, { 1, 3, 0xbfab }, { 2, 3, 0x3fb7 }, { 2, 4, 0xff7d }, { 3, 4, 0x6f37 }, { 4, 5, 0xefae } },
+			{ { 0, 3, 0xff57 }, { 0, 5, 0xf7fd }, { 1, 3, 0xfe7d }, { 1, 4, 0x6d6d },
+					{ 2, 3, 0xcf7e }, { 2, 5, 0x9ffb }, { 3, 4, 0xcd2b }, { 3, 5, 0xb4f9 }, { 4, 5, 0xdc34 } },
+			{ { 0, 1, 0xfefb }, { 0, 2, 0xee27 }, { 0, 5, 0x9fff }, { 1, 5, 0x9fef },
+					{ 3, 4, 0xeff7 }, { 4, 5, 0xb9af } },
+			{ { 0, 5, 0xf3fd }, { 1, 2, 0xccd7 }, { 2, 3, 0xff5b } },
+			{ { 0, 1, 0xdfdd }, { 0, 3, 0xfd9e }, { 0, 5, 0x6fdf }, { 1, 2, 0x3df8 },
+					{ 1, 5, 0xbef3 }, { 2, 4, 0xbfff }, { 2, 5, 0xe871 }, { 3, 5, 0xaef7 }, { 4, 5, 0xf4ff } },
+			{ { 0, 2, 0xa7fd }, { 0, 4, 0xfe5d }, { 0, 5, 0x7e9e }, { 1, 5, 0x7fe7 },
+					{ 2, 3, 0x5789 }, { 2, 4, 0xfaaf }, { 2, 5, 0x5bef }, { 3, 5, 0x6db9 }, { 4, 5, 0x66ba } },
+			{ { 0, 1, 0x53eb }, { 0, 2, 0x9866 }, { 0, 3, 0xd71f }, { 1, 2, 0x67ff },
+					{ 1, 3, 0xeeee }, { 1, 4, 0x17af }, { 2, 3, 0x867f }, { 3, 4, 0x3e77 }, { 3, 5, 0x7fbd } },
+			{ { 0, 2, 0xfd66 }, { 0, 4, 0xb5b3 }, { 1, 4, 0xd6c3 }, { 1, 5, 0x57f3 },
+					{ 2, 4, 0x3bf9 }, { 3, 5, 0x9f76 }, { 4, 5, 0x79fc } },
+			{ { 0, 1, 0xd7ff }, { 0, 2, 0xc3ee }, { 0, 5, 0x7d86 }, { 1, 3, 0x9d67 },
+					{ 1, 4, 0xfe6c }, { 1, 5, 0xf69f }, { 2, 4, 0xca73 }, { 3, 5, 0x734d } },
+			{ { 0, 1, 0x7d7f }, { 0, 2, 0xafae }, { 0, 5, 0xf5e4 }, { 1, 4, 0xcf3f },
+					{ 1, 5, 0xcf9e }, { 2, 4, 0xc44f }, { 2, 5, 0xbe4f }, { 3, 5, 0x0fba } },
+			{ { 0, 2, 0xe9f7 }, { 1, 5, 0xe9ff }, { 2, 3, 0xf613 }, { 2, 4, 0xf7ad },
+					{ 2, 5, 0x1ffe }, { 3, 4, 0x6e3f } },
+	};
+
+	/** A CSP of CSPS_14. */
+	private static CSP<Variable, Integer> pythonCsp(int[][] edges) {
+		List<Variable> vars = new ArrayList<>();
+		for (int i = 0; i < 6; i++)
+			vars.add(new Variable("X" + i));
+		CSP<Variable, Integer> csp = new CSP<>(vars);
+		for (Variable v : vars)
+			csp.setDomain(v, new Domain<>(0, 1, 2, 3));
+		for (int[] e : edges) {
+			int mask = e[2];
+			csp.addConstraint(new NaryConstraint<>(Arrays.asList(vars.get(e[0]), vars.get(e[1])),
+					v -> (mask >> (4 * v.get(0) + v.get(1)) & 1) == 1));
+		}
+		return csp;
+	}
+
 	private static List<List<Integer>> domains(CSP<Variable, Integer> csp) {
 		List<List<Integer>> result = new ArrayList<>();
 		for (Variable v : csp.getVariables())
@@ -259,6 +340,25 @@ public class Exercises06Test {
 			}
 		}
 		Assert.assertTrue(inconsistent > 0 && inconsistent < 40);
+		// the CSPs of the community answer: aima-python counts 2612, 1450 and 7036 consistency checks for
+		// AC-3, AC-3b and AC-4 with its queue of arcs (2616, 1467 and 7026 in the answer, when the queue
+		// was a set); the queues of this library pop in another order (the one of AC-3 holds variables,
+		// not arcs), so the counts differ by a few checks, and only their order is asserted, together with
+		// the agreement of the three algorithms
+		AC3Strategy<Variable, Integer> ac3 = new AC3Strategy<>();
+		AC3bStrategy<Variable, Integer> ac3b = new AC3bStrategy<>();
+		AC4Strategy<Variable, Integer> ac4 = new AC4Strategy<>();
+		for (int[][] edges : CSPS_14) {
+			CSP<Variable, Integer> c3 = pythonCsp(edges), c3b = pythonCsp(edges), c4 = pythonCsp(edges);
+			boolean fail = ac3.apply(c3).inconsistencyFound();
+			Assert.assertEquals(fail, ac3b.apply(c3b).inconsistencyFound());
+			Assert.assertEquals(fail, ac4.apply(c4).inconsistencyFound());
+			if (!fail) {
+				Assert.assertEquals(domains(c3), domains(c3b));
+				Assert.assertEquals(domains(c3), domains(c4));
+			}
+		}
+		Assert.assertTrue(ac3b.getChecks() < ac3.getChecks() && ac3.getChecks() < ac4.getChecks());
 	}
 
 	// 6-Constraint-Satisfaction-Problems/ex_16
@@ -333,6 +433,9 @@ public class Exercises06Test {
 			if (result.isPresent())
 				Assert.assertTrue(result.get().isSolution(csp));
 		}
+		// ceil(n^2 / 2) for n >= 3, and all 4 squares for n = 2, as in the community answer
+		Assert.assertEquals(4, maxKnights(2));
+		Assert.assertEquals(8, maxKnights(4));
 	}
 
 	// 6-Constraint-Satisfaction-Problems/ex_6
@@ -404,6 +507,22 @@ public class Exercises06Test {
 		Assert.assertTrue(r2.get().isSolution(csp));
 		Assert.assertTrue(jumping.getResults().getInt("assignmentCount")
 				<= chrono.getResults().getInt("assignmentCount"));
+		// the map of the exercise, colored in the order A1, H, A4, F1, A2, F2, A3, T with backjumping: the
+		// coloring found by hand in the community answer
+		java.util.Map<String, List<String>> domains = new java.util.LinkedHashMap<>();
+		for (String v : new String[] { "A1", "H", "A4", "F1", "A2", "F2", "A3", "T" })
+			domains.put(v, COLORS.subList(0, 3));
+		CSP<Variable, String> map = binaryCsp(domains);
+		for (String edge : new String[] { "A1-A2", "A1-H", "A2-A3", "A2-H", "A3-A4", "A3-H", "A4-H", "H-T", "T-F1",
+				"T-F2" })
+			constrain(map, edge.split("-")[0], edge.split("-")[1], (a, b) -> !a.equals(b));
+		Assignment<Variable, String> coloring = new BackjumpingBacktrackingSolver<Variable, String>().solve(map).get();
+		Assert.assertTrue(coloring.isSolution(map));
+		java.util.Map<String, String> colors = new HashMap<>();
+		for (Variable v : coloring.getVariables())
+			colors.put(v.getName(), coloring.getValue(v));
+		Assert.assertEquals(regions("A1", "R", "A2", "B", "A3", "R", "A4", "B", "H", "G", "T", "B", "F1", "R", "F2", "R"),
+				colors);
 	}
 
 	// 6-Constraint-Satisfaction-Problems/ex_15
