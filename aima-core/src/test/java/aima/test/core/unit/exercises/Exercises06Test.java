@@ -266,8 +266,8 @@ public class Exercises06Test {
 	public void testCh06Ex16() {
 		SudokuCSP sudoku = new SudokuCSP(SudokuCSP.EASY1);
 		Assignment<Variable, Integer> given = sudoku.inferAssignment();
-		// the puzzle of the community answer has 32 givens, as in the community answer; the squares left
-		// in conflict after 500 steps (20) and the steps of the solving run (677) depend on the generator
+		// the puzzle has 32 givens, as in the community answer; the squares left in conflict after 500
+		// steps (20) and the steps of the solving run (677) depend on the generator
 		Assert.assertEquals(32, given.getVariables().size());
 		Optional<Assignment<Variable, Integer>> result = new MinConflictsSolver<Variable, Integer>(2000)
 				.solve(sudoku);

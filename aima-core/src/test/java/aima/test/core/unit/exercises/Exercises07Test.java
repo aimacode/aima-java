@@ -363,7 +363,8 @@ public class Exercises07Test {
 				"Smoke | Fire | ~Fire", "((Smoke & Heat) => Fire) <=> ((Smoke => Fire) | (Heat => Fire))",
 				"Big | Dumb | (Big => Dumb)", "(Big & Dumb) | ~Dumb" };
 		classify(sentences);
-		// as in the community answer: the number of rows in which each sentence is true, and of rows
+		// as in the community answer: the number of rows in which each sentence is true, and the number
+		// of rows
 		List<List<Long>> rows = new ArrayList<>();
 		for (String s : sentences) {
 			List<PropositionSymbol> own = new ArrayList<>(symbolsOf(parse(s)));
