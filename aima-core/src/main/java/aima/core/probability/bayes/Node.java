@@ -49,9 +49,10 @@ public interface Node {
 	 * Get this Node's Markov Blanket:<br>
 	 * 'A node is conditionally independent of all other nodes in the network,
 	 * given its parents, children, and children's parents - that is, given its
-	 * <b>MARKOV BLANKET</b> (AIMA3e pg, 517).
+	 * <b>MARKOV BLANKET</b> (AIMA3e pg, 517; AIMA4e Section 13.2.1).
 	 * 
-	 * @return this Node's Markov Blanket.
+	 * @return this Node's Markov Blanket, which does not contain the Node
+	 *         itself.
 	 */
 	Set<Node> getMarkovBlanket();
 

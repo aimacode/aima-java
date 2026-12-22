@@ -115,6 +115,39 @@ public class HMMForwardBackward implements ForwardBackwardInference {
 	}
 
 	/**
+	 * Artificial Intelligence A Modern Approach (4th Edition): Section 14.2.1.
+	 * <br>
+	 * The likelihood P(e<sub>1:t</sub>) of the evidence sequence, by the
+	 * forward recursion without the normalization: the message
+	 * <b>l</b><sub>1:t</sub>(x<sub>t</sub>) = P(x<sub>t</sub>,
+	 * e<sub>1:t</sub>) follows
+	 * 
+	 * <pre>
+	 * <b>l</b><sub>1:t+1</sub> = <b>O</b><sub>t+1</sub><b>T</b><sup>T</sup><b>l</b><sub>1:t</sub>
+	 * </pre>
+	 * 
+	 * starting from the prior of X<sub>0</sub>, and the likelihood is the sum
+	 * of the entries of the last message (1 when ev is empty). With the
+	 * umbrella world and the prior &lt;0.5, 0.5&gt;, P(u<sub>1</sub>) = 0.5 *
+	 * 0.9 + 0.5 * 0.2 = 0.55.
+	 * 
+	 * @param ev
+	 *            a vector of evidence values for steps 1,...,t.
+	 * @return P(e<sub>1:t</sub>).
+	 */
+	public double likelihood(List<List<AssignmentProposition>> ev) {
+		Matrix l = hmm.getPrior();
+		for (List<AssignmentProposition> e : ev) {
+			l = hmm.getEvidence(e).times(hmm.getTransitionModel().transpose().times(l));
+		}
+		double sum = 0;
+		for (int i = 0; i < l.getRowDimension(); i++) {
+			sum += l.get(i, 0);
+		}
+		return sum;
+	}
+
+	/**
 	 * The backward equation (15.9) in Matrix form becomes (15.13):<br>
 	 * 
 	 * <pre>

@@ -73,6 +73,8 @@ public abstract class AbstractNode implements Node {
 		for (Node cn : getChildren()) {
 			mb.addAll(cn.getParents());
 		}
+		// of which this Node is one, but not of its own blanket
+		mb.remove(this);
 
 		return mb;
 	}

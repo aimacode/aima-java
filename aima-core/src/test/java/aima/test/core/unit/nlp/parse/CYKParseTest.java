@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 
+import aima.core.nlp.data.grammars.GrammarExamples;
 import aima.core.nlp.data.grammars.ProbCNFGrammarExamples;
 import aima.core.nlp.parsing.CYK;
 import aima.core.nlp.parsing.grammars.ProbCNFGrammar;
@@ -87,5 +88,30 @@ public class CYKParseTest {
 			assertEquals(0.0f, category[1][0], 0.0f);
 		assertEquals(0.0f, table[trivGrammar.vars.indexOf("S")][0][4], 0.0f);
 		assertTrue(table[trivGrammar.vars.indexOf("VP")][2][2] > 0);
+	}
+
+	@Test
+	public void testInsideProbability() {
+		// a sentence with one parse tree: the inside probability is that of
+		// the CYK parse
+		List<String> words = Arrays.asList("the", "robot", "is", "good");
+		ProbCNFGrammar chomsky = GrammarExamples.E_Prob_Chomsky().toProbCNFGrammar();
+		double inside = parser.insideProbability(words, GrammarExamples.E_Prob_Chomsky());
+		assertEquals(parser.parse(words, chomsky)[chomsky.vars.indexOf("S")][0][3], inside, 1e-7);
+		assertEquals(1 * (0.6 * 0.5 * 0.4) * (0.5 * 0.5 * 0.5), inside, 1e-12);
+		// a grammar that is not in CNF is converted first: "he is" has the
+		// only parse S -> NP VP, NP -> Pronoun, VP -> Verb
+		assertEquals(0.6 * (0.2 * 0.3) * (0.3 * 0.5),
+				parser.insideProbability(Arrays.asList("he", "is"), GrammarExamples.E_Prob()), 1e-12);
+		// the PP attaches to the VP or to the NP: the probability is the sum
+		// of the two trees
+		double he = 0.2 * 0.3, is = 0.3 * 0.5, theRobot = 0.15 * 0.5 * 0.4;
+		double pp = 1 * 0.3 * (0.15 * 0.5 * 0.2);
+		double vpAttachment = 0.15 * (0.2 * is * theRobot) * pp;
+		double npAttachment = 0.2 * is * (0.15 * theRobot * pp);
+		assertEquals(0.6 * he * (vpAttachment + npAttachment), parser.insideProbability(
+				Arrays.asList("he", "is", "the", "robot", "in", "the", "fence"), GrammarExamples.E_Prob()), 1e-15);
+		// a sentence the grammar does not generate
+		assertEquals(0, parser.insideProbability(Arrays.asList("is", "he"), GrammarExamples.E_Prob()), 0);
 	}
 }

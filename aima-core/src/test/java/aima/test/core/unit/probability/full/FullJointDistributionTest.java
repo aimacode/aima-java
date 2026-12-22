@@ -113,6 +113,26 @@ public class FullJointDistributionTest {
 	}
 
 	@Test
+	public void testIsIndependentWithATolerance() {
+		// Weather is independent of Cavity [Section 12.4]: each entry of the
+		// joint is a product such as 0.2 * 0.6, which the conditional
+		// distributions match only up to rounding
+		double[] cavity = { 0.2, 0.8 }, weather = { 0.6, 0.1, 0.29, 0.01 };
+		double[] joint = new double[8];
+		for (int c = 0; c < 2; c++) {
+			for (int w = 0; w < 4; w++) {
+				joint[4 * c + w] = cavity[c] * weather[w];
+			}
+		}
+		assertTrue(new FullJointDistribution(joint.clone(), ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV)
+				.isIndependent(ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV));
+		joint[0] += 0.01;
+		joint[1] -= 0.01;
+		assertFalse(new FullJointDistribution(joint, ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV)
+				.isIndependent(ExampleRV.CAVITY_RV, ExampleRV.WEATHER_RV));
+	}
+
+	@Test
 	public void testEqualityOfDistributions() {
 		assertEquals(toothache(), toothache());
 		assertEquals(toothache().hashCode(), toothache().hashCode());

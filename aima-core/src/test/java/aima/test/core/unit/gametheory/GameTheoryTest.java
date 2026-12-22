@@ -3,6 +3,7 @@ package aima.test.core.unit.gametheory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,6 +13,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import aima.core.gametheory.CooperativeGame;
+import aima.core.gametheory.ExtensiveFormGame;
 import aima.core.gametheory.Mechanisms;
 import aima.core.gametheory.NormalFormGame;
 import aima.core.gametheory.SocialChoice;
@@ -330,5 +332,129 @@ public class GameTheoryTest {
 		Map<String, Pair<String, Double>> tie = Mechanisms.contractNet(Arrays.asList("paint"),
 				Arrays.asList("x", "y"), (agent, task) -> 3.0);
 		Assert.assertEquals(new Pair<>("x", 3.0), tie.get("paint"));
+	}
+
+	@Test
+	public void testMixedNashEquilibria() {
+		// the prisoner's dilemma: only (testify, testify)
+		List<Pair<double[], double[]>> equilibria = NormalFormGame.mixedNashEquilibria(ALI, BO);
+		Assert.assertEquals(1, equilibria.size());
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getSecond(), DELTA);
+		// two-finger Morra as a general-sum game, with the payoff of O the
+		// negation of that of E: the unique equilibrium is the maximin one,
+		// [7/12, 5/12] for both
+		equilibria = NormalFormGame.mixedNashEquilibria(new double[][] { { 2, -3 }, { -3, 4 } },
+				new double[][] { { -2, 3 }, { 3, -4 } });
+		Assert.assertEquals(1, equilibria.size());
+		Assert.assertArrayEquals(new double[] { 7.0 / 12, 5.0 / 12 }, equilibria.get(0).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 7.0 / 12, 5.0 / 12 }, equilibria.get(0).getSecond(), DELTA);
+		// the coordination game: the two pure equilibria and a mixed one, in
+		// which each player is indifferent, 2 y_0 = y_1 and 2 x_0 = x_1
+		double[][] coordination = { { 2, 0 }, { 0, 1 } };
+		equilibria = NormalFormGame.mixedNashEquilibria(coordination, coordination);
+		Assert.assertEquals(3, equilibria.size());
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getSecond(), DELTA);
+		Assert.assertArrayEquals(new double[] { 0, 1 }, equilibria.get(1).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 0, 1 }, equilibria.get(1).getSecond(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1.0 / 3, 2.0 / 3 }, equilibria.get(2).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1.0 / 3, 2.0 / 3 }, equilibria.get(2).getSecond(), DELTA);
+		// every equilibrium found is one: no pure deviation pays
+		for (Pair<double[], double[]> e : equilibria) {
+			double[] x = e.getFirst(), y = e.getSecond();
+			double value = 0;
+			for (int i = 0; i < 2; i++) {
+				for (int j = 0; j < 2; j++) {
+					value += x[i] * coordination[i][j] * y[j];
+				}
+			}
+			for (int i = 0; i < 2; i++) {
+				Assert.assertTrue(coordination[i][0] * y[0] + coordination[i][1] * y[1] <= value + DELTA);
+				Assert.assertTrue(x[0] * coordination[0][i] + x[1] * coordination[1][i] <= value + DELTA);
+			}
+		}
+	}
+
+	// the three-player majority game: any two players can split 1 between
+	// them
+	private static double majority(Set<Integer> coalition) {
+		return coalition.size() >= 2 ? 1 : 0;
+	}
+
+	@Test
+	public void testCorePoint() {
+		// in the glove market the core is the single point that gives
+		// everything to 3
+		CooperativeGame<Integer> gloves = new CooperativeGame<>(Arrays.asList(1, 2, 3), GameTheoryTest::gloves);
+		Map<Integer, Double> x = gloves.corePoint();
+		Assert.assertEquals(0, x.get(1), DELTA);
+		Assert.assertEquals(0, x.get(2), DELTA);
+		Assert.assertEquals(1, x.get(3), DELTA);
+		Assert.assertTrue(gloves.isInCore(x));
+		Assert.assertFalse(gloves.isCoreEmpty());
+		// in the majority game some pair always gets less than 1, so the core
+		// is empty
+		CooperativeGame<Integer> majority = new CooperativeGame<>(Arrays.asList(1, 2, 3), GameTheoryTest::majority);
+		Assert.assertNull(majority.corePoint());
+		Assert.assertTrue(majority.isCoreEmpty());
+		// a superadditive game with a large core: the point found is in it
+		CooperativeGame<Character> squares = new CooperativeGame<>(Arrays.asList('a', 'b', 'c'),
+				c -> (double) c.size() * c.size());
+		Assert.assertTrue(squares.isInCore(squares.corePoint()));
+	}
+
+	private static <A> Map<A, ExtensiveFormGame<A>> moves(Object... actionsAndSubtrees) {
+		Map<A, ExtensiveFormGame<A>> moves = new LinkedHashMap<>();
+		for (int i = 0; i < actionsAndSubtrees.length; i += 2) {
+			@SuppressWarnings("unchecked")
+			A action = (A) actionsAndSubtrees[i];
+			@SuppressWarnings("unchecked")
+			ExtensiveFormGame<A> subtree = (ExtensiveFormGame<A>) actionsAndSubtrees[i + 1];
+			moves.put(action, subtree);
+		}
+		return moves;
+	}
+
+	// a MIN node of Figure 5.2, with the utilities of MAX
+	private static ExtensiveFormGame<String> min(String a1, double u1, String a2, double u2, String a3, double u3) {
+		return ExtensiveFormGame.decision(1, GameTheoryTest.<String>moves(a1, ExtensiveFormGame.leaf(u1, -u1), a2,
+				ExtensiveFormGame.leaf(u2, -u2), a3, ExtensiveFormGame.leaf(u3, -u3)));
+	}
+
+	@Test
+	public void testBackwardInduction() {
+		// [Figure 5.2] on a zero-sum game backward induction is minimax: MAX
+		// plays a1 for the value 3, and MIN answers b1, c1 and d3
+		ExtensiveFormGame<String> fig52 = ExtensiveFormGame.decision(0,
+				GameTheoryTest.<String>moves("a1", min("b1", 3, "b2", 12, "b3", 8), "a2",
+						min("c1", 2, "c2", 4, "c3", 6), "a3", min("d1", 14, "d2", 5, "d3", 2)));
+		ExtensiveFormGame.Solution<String> solution = fig52.backwardInduction();
+		Assert.assertArrayEquals(new double[] { 3, -3 }, solution.getPayoffs(), 0);
+		Map<List<String>, String> expected = new HashMap<>();
+		expected.put(Arrays.<String>asList(), "a1");
+		expected.put(Arrays.asList("a1"), "b1");
+		expected.put(Arrays.asList("a2"), "c1");
+		expected.put(Arrays.asList("a3"), "d3");
+		Assert.assertEquals(expected, solution.getStrategy());
+		Assert.assertEquals(Arrays.asList("a1", "b1"), solution.getEquilibriumPath());
+		// the prisoner's dilemma played in turn, Ali first: refusing never
+		// pays
+		ExtensiveFormGame<String> turns = ExtensiveFormGame.decision(0, GameTheoryTest.<String>moves("testify",
+				ExtensiveFormGame.decision(1, GameTheoryTest.<String>moves("testify", ExtensiveFormGame.leaf(-5, -5),
+						"refuse", ExtensiveFormGame.leaf(0, -10))),
+				"refuse", ExtensiveFormGame.decision(1, GameTheoryTest.<String>moves("testify",
+						ExtensiveFormGame.leaf(-10, 0), "refuse", ExtensiveFormGame.leaf(-1, -1)))));
+		solution = turns.backwardInduction();
+		Assert.assertArrayEquals(new double[] { -5, -5 }, solution.getPayoffs(), 0);
+		expected.clear();
+		expected.put(Arrays.<String>asList(), "testify");
+		expected.put(Arrays.asList("testify"), "testify");
+		expected.put(Arrays.asList("refuse"), "testify");
+		Assert.assertEquals(expected, solution.getStrategy());
+		// a leaf is its own solution
+		solution = ExtensiveFormGame.<String>leaf(1, 2).backwardInduction();
+		Assert.assertArrayEquals(new double[] { 1, 2 }, solution.getPayoffs(), 0);
+		Assert.assertTrue(solution.getStrategy().isEmpty());
 	}
 }

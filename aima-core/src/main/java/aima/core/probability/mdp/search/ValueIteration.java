@@ -1,5 +1,8 @@
 package aima.core.probability.mdp.search;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -125,5 +128,89 @@ public class ValueIteration<S, A extends Action> {
 
 		// return U
 		return U;
+	}
+
+	/**
+	 * A reward R(s, a, s') on the transitions, as in the Bellman update of
+	 * AIMA4e (Figure 17.6).
+	 *
+	 * @param <S>
+	 *            the state type.
+	 * @param <A>
+	 *            the action type.
+	 */
+	public interface TransitionReward<S, A> {
+		double reward(S s, A a, S sDelta);
+	}
+
+	/**
+	 * The first k steps of value iteration from zero utilities, with the
+	 * reward R(s) of the MDP.
+	 *
+	 * @see #valueIterationSequence(MarkovDecisionProcess, int,
+	 *      TransitionReward, Map)
+	 */
+	public List<Map<S, Double>> valueIterationSequence(MarkovDecisionProcess<S, A> mdp, int k) {
+		return valueIterationSequence(mdp, k, null, null);
+	}
+
+	/**
+	 * Artificial Intelligence A Modern Approach (4th Edition): Figure 17.6.
+	 * <br>
+	 * The first k steps of value iteration, as the list [V<sub>0</sub>, ...,
+	 * V<sub>k</sub>] of the utility estimates. Each step is the Bellman update
+	 * of the 4th edition, with the reward on the transitions:
+	 * 
+	 * <pre>
+	 * V<sub>i+1</sub>(s) = max<sub>a</sub> &Sigma;<sub>s'</sub> P(s' | s, a) [R(s, a, s') + &gamma; V<sub>i</sub>(s')]
+	 * </pre>
+	 * 
+	 * With a null reward the reward is R(s), that of the state that is left,
+	 * and the update is the one of {@link #valueIteration}, so that
+	 * V<sub>k</sub> tends to its result. A terminal state, where no action
+	 * applies, has value R(s) with the reward of the MDP and 0 with a given
+	 * one (the reward of reaching it being on the transitions into it).
+	 *
+	 * @param mdp
+	 *            an MDP with states S, actions A(s), transition model P(s' |
+	 *            s, a), rewards R(s).
+	 * @param k
+	 *            the number of steps.
+	 * @param reward
+	 *            the reward R(s, a, s'), or null for R(s).
+	 * @param U0
+	 *            the utilities V<sub>0</sub>, or null for 0 in every state.
+	 * @return the list [V<sub>0</sub>, ..., V<sub>k</sub>].
+	 */
+	public List<Map<S, Double>> valueIterationSequence(MarkovDecisionProcess<S, A> mdp, int k,
+			TransitionReward<S, A> reward, Map<S, Double> U0) {
+		List<Map<S, Double>> V = new ArrayList<>();
+		V.add(U0 != null ? new HashMap<>(U0) : Util.create(mdp.states(), 0.0));
+		for (int i = 0; i < k; i++) {
+			Map<S, Double> U = V.get(i);
+			Map<S, Double> U1 = new HashMap<>();
+			for (S s : mdp.states()) {
+				Set<A> actions = mdp.actions(s);
+				if (actions.isEmpty()) {
+					U1.put(s, reward == null ? mdp.reward(s) : 0.0);
+					continue;
+				}
+				double aMax = Double.NEGATIVE_INFINITY;
+				for (A a : actions) {
+					double aSum = 0;
+					for (S sDelta : mdp.states()) {
+						double p = mdp.transitionProbability(sDelta, s, a);
+						if (p != 0) {
+							aSum += p * (reward == null ? U.get(sDelta)
+									: reward.reward(s, a, sDelta) + gamma * U.get(sDelta));
+						}
+					}
+					aMax = Math.max(aMax, aSum);
+				}
+				U1.put(s, reward == null ? mdp.reward(s) + gamma * aMax : aMax);
+			}
+			V.add(U1);
+		}
+		return V;
 	}
 }

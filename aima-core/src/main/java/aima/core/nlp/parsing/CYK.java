@@ -1,11 +1,14 @@
 package aima.core.nlp.parsing;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import aima.core.nlp.parsing.grammars.ProbCNFGrammar;
 import aima.core.nlp.parsing.grammars.ProbUnrestrictedGrammar;
 import aima.core.nlp.parsing.grammars.Rule;
+import aima.core.util.datastructure.Pair;
 
 /**
  * Artificial Intelligence A Modern Approach (3rd Edition): page 894.<br>
@@ -82,6 +85,70 @@ public class CYK {
 		return P;
 	}
 	
+	/**
+	 * Artificial Intelligence A Modern Approach (4th Edition): Section 23.3.
+	 * <br>
+	 * The probability P(words) that the grammar assigns to the sentence,
+	 * summed over all its parse trees with root S, by the inside algorithm:
+	 * the dynamic program of {@link #parse} with a sum in place of the max, so
+	 * that P[X, start, length] is the probability that X derives the length
+	 * words from start on. A grammar that is not in Chomsky Normal Form is
+	 * first converted with {@link GrammarCNF#toCNF(ProbGrammar)}, which keeps
+	 * the probability of every sentence.
+	 *
+	 * @param words
+	 *            the sentence.
+	 * @param grammar
+	 *            a probabilistic context-free grammar with start symbol S.
+	 * @return P(words).
+	 */
+	public double insideProbability(List<String> words, ProbGrammar grammar) {
+		if (!isCNF(grammar)) {
+			grammar = GrammarCNF.toCNF(grammar);
+		}
+		final int N = length(words);
+		List<Pair<List<String>, Double>> rules = grammar.cnfRules();
+		// P.get(X)[start][length - 1], initially all 0
+		Map<String, double[][]> P = new HashMap<>();
+		for (int i = 0; i < N; i++) {
+			for (Pair<String, Double> c : grammar.categoriesOf(words.get(i))) {
+				P.computeIfAbsent(c.getFirst(), k -> new double[N][N])[i][0] += c.getSecond();
+			}
+		}
+		for (int length = 2; length <= N; length++) {
+			for (int start = 0; start <= N - length; start++) {
+				for (int len1 = 1; len1 < length; len1++) {
+					int len2 = length - len1;
+					for (Pair<List<String>, Double> r : rules) {
+						double[][] Y = P.get(r.getFirst().get(1)), Z = P.get(r.getFirst().get(2));
+						if (Y != null && Z != null) {
+							double[][] X = P.computeIfAbsent(r.getFirst().get(0), k -> new double[N][N]);
+							X[start][length - 1] += Y[start][len1 - 1] * Z[start + len1][len2 - 1] * r.getSecond();
+						}
+					}
+				}
+			}
+		}
+		return N > 0 && P.containsKey("S") ? P.get("S")[0][N - 1] : 0;
+	}
+
+	// every rule is X -> Y Z with Y and Z categories
+	private static boolean isCNF(ProbGrammar grammar) {
+		for (List<Pair<List<String>, Double>> alts : grammar.getRules().values()) {
+			for (Pair<List<String>, Double> r : alts) {
+				if (r.getFirst().size() != 2) {
+					return false;
+				}
+				for (String symbol : r.getFirst()) {
+					if (!grammar.getRules().containsKey(symbol) && !grammar.getLexicon().containsKey(symbol)) {
+						return false;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
 	/**
 	 * Simple function to make algorithm more closely resemble pseudocode
 	 * @param ls
