@@ -2,6 +2,7 @@ package aima.core.gametheory;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,8 +19,9 @@ import aima.core.util.math.permute.PermutationGenerator;
  * which gives the value of each coalition. It computes the Shapley value, the
  * fair division that pays each player the average, over all the orderings of
  * the players, of its marginal contribution v(C &cup; {i}) - v(C) to the
- * players before it, and checks whether a division of the value is in the
- * core, i.e., whether no coalition would be better off on its own.
+ * players before it, checks whether a division of the value is in the core,
+ * i.e., whether no coalition would be better off on its own, and finds a point
+ * of the core, or that the core is empty, by linear programming.
  *
  * @param <P>
  *            the type of the players.
@@ -100,6 +102,63 @@ public class CooperativeGame<P> {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * A payoff vector in the core, found by the linear program that minimizes
+	 * &Sigma;<sub>i</sub> x<sub>i</sub> subject to x(C) &ge; v(C) for every
+	 * nonempty coalition C, the grand coalition N included: the core is
+	 * nonempty if and only if the minimum is v(N), and then every optimal x is
+	 * in the core. With x<sub>i</sub> = v({i}) + z<sub>i</sub>, z &ge; 0, the
+	 * program is the dual of max &Sigma;<sub>C</sub> (v(C) - &Sigma;<sub>i
+	 * &isin; C</sub> v({i})) w<sub>C</sub> subject to &Sigma;<sub>C &ni;
+	 * i</sub> w<sub>C</sub> &le; 1 for each player i, w &ge; 0, which
+	 * {@link NormalFormGame#simplex} solves together with its dual.
+	 *
+	 * @return the share of each player, or null if the core is empty.
+	 */
+	public Map<P, Double> corePoint() {
+		int n = players.size();
+		int coalitions = (1 << n) - 1;
+		double[][] a = new double[n][coalitions];
+		double[] b = new double[n];
+		double[] c = new double[coalitions];
+		double[] singleton = new double[n];
+		for (int i = 0; i < n; i++) {
+			singleton[i] = value(Collections.singletonList(players.get(i)));
+			b[i] = 1;
+		}
+		for (int mask = 1; mask <= coalitions; mask++) {
+			List<P> coalition = new ArrayList<>();
+			double excess = 0;
+			for (int i = 0; i < n; i++) {
+				if ((mask & (1 << i)) != 0) {
+					coalition.add(players.get(i));
+					a[i][mask - 1] = 1;
+					excess -= singleton[i];
+				}
+			}
+			c[mask - 1] = value(coalition) + excess;
+		}
+		double[] z = NormalFormGame.simplex(a, b, c).getDual();
+		Map<P, Double> x = new LinkedHashMap<>();
+		double sum = 0;
+		for (int i = 0; i < n; i++) {
+			x.put(players.get(i), singleton[i] + z[i] + 0.0);
+			sum += singleton[i] + z[i];
+		}
+		if (sum > value(players) + TOLERANCE * Math.max(1, Math.abs(sum))) {
+			return null;
+		}
+		return x;
+	}
+
+	/**
+	 * @return true if the core is empty, i.e., if every division of v(N)
+	 *         leaves some coalition that would be better off on its own.
+	 */
+	public boolean isCoreEmpty() {
+		return corePoint() == null;
 	}
 
 	private static <P> double total(List<P> coalition, Map<P, Double> payoff) {

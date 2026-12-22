@@ -373,4 +373,32 @@ public class GameTheoryTest {
 			}
 		}
 	}
+
+	// the three-player majority game: any two players can split 1 between
+	// them
+	private static double majority(Set<Integer> coalition) {
+		return coalition.size() >= 2 ? 1 : 0;
+	}
+
+	@Test
+	public void testCorePoint() {
+		// in the glove market the core is the single point that gives
+		// everything to 3
+		CooperativeGame<Integer> gloves = new CooperativeGame<>(Arrays.asList(1, 2, 3), GameTheoryTest::gloves);
+		Map<Integer, Double> x = gloves.corePoint();
+		Assert.assertEquals(0, x.get(1), DELTA);
+		Assert.assertEquals(0, x.get(2), DELTA);
+		Assert.assertEquals(1, x.get(3), DELTA);
+		Assert.assertTrue(gloves.isInCore(x));
+		Assert.assertFalse(gloves.isCoreEmpty());
+		// in the majority game some pair always gets less than 1, so the core
+		// is empty
+		CooperativeGame<Integer> majority = new CooperativeGame<>(Arrays.asList(1, 2, 3), GameTheoryTest::majority);
+		Assert.assertNull(majority.corePoint());
+		Assert.assertTrue(majority.isCoreEmpty());
+		// a superadditive game with a large core: the point found is in it
+		CooperativeGame<Character> squares = new CooperativeGame<>(Arrays.asList('a', 'b', 'c'),
+				c -> (double) c.size() * c.size());
+		Assert.assertTrue(squares.isInCore(squares.corePoint()));
+	}
 }
