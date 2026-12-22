@@ -331,4 +331,46 @@ public class GameTheoryTest {
 				Arrays.asList("x", "y"), (agent, task) -> 3.0);
 		Assert.assertEquals(new Pair<>("x", 3.0), tie.get("paint"));
 	}
+
+	@Test
+	public void testMixedNashEquilibria() {
+		// the prisoner's dilemma: only (testify, testify)
+		List<Pair<double[], double[]>> equilibria = NormalFormGame.mixedNashEquilibria(ALI, BO);
+		Assert.assertEquals(1, equilibria.size());
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getSecond(), DELTA);
+		// two-finger Morra as a general-sum game, with the payoff of O the
+		// negation of that of E: the unique equilibrium is the maximin one,
+		// [7/12, 5/12] for both
+		equilibria = NormalFormGame.mixedNashEquilibria(new double[][] { { 2, -3 }, { -3, 4 } },
+				new double[][] { { -2, 3 }, { 3, -4 } });
+		Assert.assertEquals(1, equilibria.size());
+		Assert.assertArrayEquals(new double[] { 7.0 / 12, 5.0 / 12 }, equilibria.get(0).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 7.0 / 12, 5.0 / 12 }, equilibria.get(0).getSecond(), DELTA);
+		// the coordination game: the two pure equilibria and a mixed one, in
+		// which each player is indifferent, 2 y_0 = y_1 and 2 x_0 = x_1
+		double[][] coordination = { { 2, 0 }, { 0, 1 } };
+		equilibria = NormalFormGame.mixedNashEquilibria(coordination, coordination);
+		Assert.assertEquals(3, equilibria.size());
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1, 0 }, equilibria.get(0).getSecond(), DELTA);
+		Assert.assertArrayEquals(new double[] { 0, 1 }, equilibria.get(1).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 0, 1 }, equilibria.get(1).getSecond(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1.0 / 3, 2.0 / 3 }, equilibria.get(2).getFirst(), DELTA);
+		Assert.assertArrayEquals(new double[] { 1.0 / 3, 2.0 / 3 }, equilibria.get(2).getSecond(), DELTA);
+		// every equilibrium found is one: no pure deviation pays
+		for (Pair<double[], double[]> e : equilibria) {
+			double[] x = e.getFirst(), y = e.getSecond();
+			double value = 0;
+			for (int i = 0; i < 2; i++) {
+				for (int j = 0; j < 2; j++) {
+					value += x[i] * coordination[i][j] * y[j];
+				}
+			}
+			for (int i = 0; i < 2; i++) {
+				Assert.assertTrue(coordination[i][0] * y[0] + coordination[i][1] * y[1] <= value + DELTA);
+				Assert.assertTrue(x[0] * coordination[0][i] + x[1] * coordination[1][i] <= value + DELTA);
+			}
+		}
+	}
 }

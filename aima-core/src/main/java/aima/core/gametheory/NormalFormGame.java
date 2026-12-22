@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import aima.core.util.datastructure.Pair;
+import aima.core.util.math.LUDecomposition;
+import aima.core.util.math.Matrix;
 
 /**
  * Artificial Intelligence A Modern Approach (4th Edition): Section 18.2 (3rd
@@ -15,8 +17,9 @@ import aima.core.util.datastructure.Pair;
  * and payoff2 that of the column player when the row player plays the strategy
  * of the row and the column player that of the column. The class holds
  * dominance (strong or weak) and its iterated elimination, the pure strategy
- * Nash equilibria, and the solution by linear programming of a zero-sum game,
- * whose value and optimal mixed strategies exist by von Neumann's minimax
+ * Nash equilibria, the mixed strategy Nash equilibria of a general-sum game by
+ * support enumeration, and the solution by linear programming of a zero-sum
+ * game, whose value and optimal mixed strategies exist by von Neumann's minimax
  * theorem.
  *
  * @author Donato Meoli
@@ -202,6 +205,122 @@ public class NormalFormGame {
 			}
 		}
 		return equilibria;
+	}
+
+	/**
+	 * The Nash equilibria in mixed strategies of a two-player general-sum game,
+	 * by support enumeration. For each pair of supports I and J of the same
+	 * size k, the column strategy y on J must make the row player indifferent
+	 * among the rows of I (&Sigma;<sub>j</sub> payoff1[i][j] y<sub>j</sub> = u
+	 * for i in I) and the row strategy x on I must make the column player
+	 * indifferent among the columns of J; the solution of these linear systems
+	 * is an equilibrium if x and y are positive on I and J and no row (column)
+	 * outside I (J) pays more than u (than w). Every equilibrium of a
+	 * nondegenerate game, where a strategy with support of size k has at most k
+	 * pure best responses, has supports of the same size, and so is found; in
+	 * a degenerate game the equilibria are found only at the extreme points of
+	 * the sets where they lie.
+	 *
+	 * @return the equilibria (x, y), the pure ones included, in the order of
+	 *         the size of the supports and then of the supports of the row and
+	 *         of the column player.
+	 */
+	public static List<Pair<double[], double[]>> mixedNashEquilibria(double[][] payoff1, double[][] payoff2) {
+		final double tol = 1e-9;
+		int m = payoff1.length;
+		int n = payoff1[0].length;
+		double[][] payoff2T = transpose(payoff2);
+		List<Pair<double[], double[]>> equilibria = new ArrayList<>();
+		for (int k = 1; k <= Math.min(m, n); k++) {
+			for (int[] I : combinations(m, k)) {
+				for (int[] J : combinations(n, k)) {
+					double[] yJ = indifferent(payoff1, I, J);
+					double[] xI = indifferent(payoff2T, J, I);
+					if (yJ == null || xI == null || min(yJ, k) <= tol || min(xI, k) <= tol) {
+						continue;
+					}
+					double u = yJ[k], w = xI[k];
+					double[] x = new double[m], y = new double[n];
+					for (int i = 0; i < k; i++) {
+						x[I[i]] = xI[i];
+						y[J[i]] = yJ[i];
+					}
+					// no pure strategy outside the supports is a better response
+					boolean best = true;
+					for (int i = 0; i < m && best; i++) {
+						best = dot(payoff1[i], y) <= u + tol;
+					}
+					for (int j = 0; j < n && best; j++) {
+						best = dot(payoff2T[j], x) <= w + tol;
+					}
+					if (best) {
+						equilibria.add(new Pair<>(x, y));
+					}
+				}
+			}
+		}
+		return equilibria;
+	}
+
+	// the mix over cols that makes the player of payoff indifferent among
+	// rows, followed by the payoff u of that player, or null if the system is
+	// singular
+	private static double[] indifferent(double[][] payoff, int[] rows, int[] cols) {
+		int k = rows.length;
+		double[][] a = new double[k + 1][k + 1];
+		double[][] b = new double[k + 1][1];
+		for (int i = 0; i < k; i++) {
+			for (int j = 0; j < k; j++) {
+				a[i][j] = payoff[rows[i]][cols[j]];
+			}
+			a[i][k] = -1;
+			a[k][i] = 1;
+		}
+		b[k][0] = 1;
+		LUDecomposition lu = new Matrix(a).lu();
+		if (!lu.isNonsingular()) {
+			return null;
+		}
+		return lu.solve(new Matrix(b)).getColumnPackedCopy();
+	}
+
+	private static double min(double[] a, int length) {
+		double min = Double.POSITIVE_INFINITY;
+		for (int i = 0; i < length; i++) {
+			min = Math.min(min, a[i]);
+		}
+		return min;
+	}
+
+	private static double dot(double[] a, double[] b) {
+		double sum = 0;
+		for (int i = 0; i < a.length; i++) {
+			sum += a[i] * b[i];
+		}
+		return sum;
+	}
+
+	// the subsets of size k of {0, ..., n - 1}, in lexicographic order
+	private static List<int[]> combinations(int n, int k) {
+		List<int[]> result = new ArrayList<>();
+		int[] c = new int[k];
+		for (int i = 0; i < k; i++) {
+			c[i] = i;
+		}
+		while (true) {
+			result.add(c.clone());
+			int i = k - 1;
+			while (i >= 0 && c[i] == n - k + i) {
+				i--;
+			}
+			if (i < 0) {
+				return result;
+			}
+			c[i]++;
+			for (int j = i + 1; j < k; j++) {
+				c[j] = c[j - 1] + 1;
+			}
+		}
 	}
 
 	/**
