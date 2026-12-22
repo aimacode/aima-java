@@ -19,6 +19,7 @@ import aima.core.probability.bayes.FiniteNode;
 import aima.core.probability.bayes.Node;
 import aima.core.probability.proposition.AssignmentProposition;
 import aima.core.probability.util.ProbabilityTable;
+import aima.core.util.datastructure.Pair;
 
 /**
  * Artificial Intelligence A Modern Approach (3rd Edition): Figure 14.11, page
@@ -43,6 +44,11 @@ import aima.core.probability.util.ProbabilityTable;
  * <br>
  * <b>Note:</b> The implementation has been extended to handle queries with
  * multiple variables. <br>
+ * <b>Note:</b> An elimination order other than the one of {@link #order} can
+ * be given, and the scopes of the factors created by the eliminations can be
+ * traced (AIMA4e Section 13.3.2), see
+ * {@link #eliminationAsk(RandomVariable[], AssignmentProposition[], BayesianNetwork, List, List)}.
+ * <br>
  * 
  * @author Ciaran O'Reilly
  */
@@ -70,6 +76,37 @@ public class EliminationAsk implements BayesInference {
 	 */
 	public CategoricalDistribution eliminationAsk(final RandomVariable[] X,
 			final AssignmentProposition[] e, final BayesianNetwork bn) {
+		return eliminationAsk(X, e, bn, null, null);
+	}
+
+	/**
+	 * The ELIMINATION-ASK algorithm with a given elimination order and a trace
+	 * of the eliminations.
+	 * 
+	 * @param X
+	 *            the query variables.
+	 * @param e
+	 *            observed values for variables E.
+	 * @param bn
+	 *            a Bayes net with variables {X} &cup; E &cup; Y /* Y = hidden
+	 *            variables //
+	 * @param elimination
+	 *            the hidden variables, each once, in the order in which they
+	 *            are summed out (the product, then the sum, of AIMA4e Section
+	 *            13.3.2), in which case the factors of all the variables are
+	 *            made first; or null for the order of {@link #order}.
+	 * @param trace
+	 *            if not null, each elimination appends to it the pair (var,
+	 *            scope), where scope is the set of the variables of the factor
+	 *            that summing out var creates.
+	 * @return a distribution over the query variables.
+	 * @throws IllegalArgumentException
+	 *             if elimination does not list each hidden variable once.
+	 */
+	public CategoricalDistribution eliminationAsk(final RandomVariable[] X,
+			final AssignmentProposition[] e, final BayesianNetwork bn,
+			final List<RandomVariable> elimination,
+			final List<Pair<RandomVariable, Set<RandomVariable>>> trace) {
 
 		// a query variable that is also observed: MAKE-FACTOR would fix it in
 		// every factor and drop it from the product, so the query is answered
@@ -87,7 +124,8 @@ public class EliminationAsk implements BayesInference {
 		}
 		if (!observedX.isEmpty()) {
 			final ProbabilityTable Q = (ProbabilityTable) eliminationAsk(X,
-					otherEvidence.toArray(new AssignmentProposition[otherEvidence.size()]), bn);
+					otherEvidence.toArray(new AssignmentProposition[otherEvidence.size()]), bn, elimination,
+					trace);
 			Q.iterateOverTable(new ProbabilityTable.Iterator() {
 				int cnt = 0;
 
@@ -109,13 +147,26 @@ public class EliminationAsk implements BayesInference {
 
 		// factors <- []
 		List<Factor> factors = new ArrayList<Factor>();
-		// for each var in ORDER(bn.VARS) do
-		for (RandomVariable var : order(bn, VARS)) {
-			// factors <- [MAKE-FACTOR(var, e) | factors]
-			factors.add(0, makeFactor(var, e, bn));
-			// if var is hidden variable then factors <- SUM-OUT(var, factors)
-			if (hidden.contains(var)) {
-				factors = sumOut(var, factors, bn);
+		if (elimination == null) {
+			// for each var in ORDER(bn.VARS) do
+			for (RandomVariable var : order(bn, VARS)) {
+				// factors <- [MAKE-FACTOR(var, e) | factors]
+				factors.add(0, makeFactor(var, e, bn));
+				// if var is hidden variable then factors <- SUM-OUT(var, factors)
+				if (hidden.contains(var)) {
+					factors = sumOut(var, factors, bn, trace);
+				}
+			}
+		} else {
+			if (elimination.size() != hidden.size() || !hidden.equals(new HashSet<RandomVariable>(elimination))) {
+				throw new IllegalArgumentException("The elimination order must list each hidden variable once: "
+						+ hidden);
+			}
+			for (RandomVariable var : VARS) {
+				factors.add(makeFactor(var, e, bn));
+			}
+			for (RandomVariable var : elimination) {
+				factors = sumOut(var, factors, bn, trace);
 			}
 		}
 		// return NORMALIZE(POINTWISE-PRODUCT(factors))
@@ -241,7 +292,7 @@ public class EliminationAsk implements BayesInference {
 	}
 
 	private List<Factor> sumOut(RandomVariable var, List<Factor> factors,
-			BayesianNetwork bn) {
+			BayesianNetwork bn, List<Pair<RandomVariable, Set<RandomVariable>>> trace) {
 		List<Factor> summedOutFactors = new ArrayList<Factor>();
 		List<Factor> toMultiply = new ArrayList<Factor>();
 		for (Factor f : factors) {
@@ -254,7 +305,12 @@ public class EliminationAsk implements BayesInference {
 			}
 		}
 
-		summedOutFactors.add(pointwiseProduct(toMultiply).sumOut(var));
+		Factor summedOut = pointwiseProduct(toMultiply).sumOut(var);
+		summedOutFactors.add(summedOut);
+		if (trace != null) {
+			trace.add(new Pair<RandomVariable, Set<RandomVariable>>(var,
+					new HashSet<RandomVariable>(summedOut.getArgumentVariables())));
+		}
 
 		return summedOutFactors;
 	}
@@ -268,4 +324,4 @@ public class EliminationAsk implements BayesInference {
 
 		return product;
 	}
-}
+}
