@@ -32,6 +32,20 @@ public class RejectionSamplingTest {
 	public static final double DELTA_THRESHOLD = ProbabilityModel.DEFAULT_ROUNDING_THRESHOLD;
 
 	@Test
+	public void testIsConsistent() {
+		// a sample is kept when it agrees with every observed value
+		java.util.Map<RandomVariable, Object> x = new java.util.HashMap<>();
+		x.put(ExampleRV.CLOUDY_RV, Boolean.TRUE);
+		x.put(ExampleRV.RAIN_RV, Boolean.FALSE);
+		Assert.assertTrue(RejectionSampling.isConsistent(x, new AssignmentProposition[0]));
+		Assert.assertTrue(RejectionSampling.isConsistent(x,
+				new AssignmentProposition[] { new AssignmentProposition(ExampleRV.CLOUDY_RV, Boolean.TRUE) }));
+		Assert.assertFalse(RejectionSampling.isConsistent(x,
+				new AssignmentProposition[] { new AssignmentProposition(ExampleRV.CLOUDY_RV, Boolean.TRUE),
+						new AssignmentProposition(ExampleRV.RAIN_RV, Boolean.TRUE) }));
+	}
+
+	@Test
 	public void testPriorSample_basic() {
 
 		BayesianNetwork bn = BayesNetExampleFactory

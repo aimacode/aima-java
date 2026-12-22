@@ -3,7 +3,6 @@ package aima.core.search.adversarial;
 import aima.core.search.framework.GameTree;
 import aima.core.search.framework.Metrics;
 import aima.core.search.framework.Node;
-import aima.core.search.framework.NodeFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,12 +42,22 @@ import java.util.Random;
 public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
 	private final int iterations;
 	private final Game<S, A, P> game;
+	private final Random random;
 	private GameTree<S, A> tree;
 	
 	public MonteCarloTreeSearch(Game<S, A, P> game, int iterations) {
+		this(game, iterations, new Random());
+	}
+
+	/**
+	 * A search whose playouts and tie-breaks are drawn from the given random
+	 * generator, so that a seed makes its decisions reproducible.
+	 */
+	public MonteCarloTreeSearch(Game<S, A, P> game, int iterations, Random random) {
 		this.game = game;
 		this.iterations = iterations;
-		tree = new GameTree<>();
+		this.random = random;
+		tree = new GameTree<>(random);
 	}
 	
 	/**
@@ -63,7 +72,7 @@ public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
 		if (iterations <= 0)
 			return game.getActions(state).get(0);
 		// tree <-- NODE(state)
-		tree = new GameTree<>();
+		tree = new GameTree<>(random);
 		tree.addRoot(state);
 		// while TIME-REMAINING() do
 		for (int remaining = iterations; remaining > 0; remaining--) {
@@ -72,8 +81,7 @@ public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
 			// child <-- EXPAND(leaf)
 			Node<S, A> child = expand(leaf);
 			// result <-- SIMULATE(child)
-			// result = true if player of root node wins
-			boolean result = simulate(child);
+			S result = simulate(child);
 			// BACKPROPAGATE(result, child)
 			backpropagate(result, child);
 		}
@@ -96,20 +104,35 @@ public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
 			return randomlySelectUnvisitedChild(leaf);
 	}
 	
-	private boolean simulate(Node<S, A> node) {
-		while (!game.isTerminal(node.getState())) {
-			Random rand = new Random();
-			A a = game.getActions(node.getState()).get(rand.nextInt(game.getActions(node.getState()).size()));
-			S result = game.getResult(node.getState(), a);
-			NodeFactory<S, A> nodeFactory = new NodeFactory<>();
-			node = nodeFactory.createNode(result);
+	/** The terminal state of a random playout from the node. */
+	private S simulate(Node<S, A> node) {
+		S state = node.getState();
+		while (!game.isTerminal(state)) {
+			List<A> actions = game.getActions(state);
+			state = game.getResult(state, actions.get(random.nextInt(actions.size())));
 		}
-		return game.getUtility(node.getState(), game.getPlayer(tree.getRoot().getState())) > 0;
+		return state;
 	}
 	
-	private void backpropagate(boolean result, Node<S, A> node) {
-		tree.updateStats(result, node);
-		if (tree.getParent(node) != null) backpropagate(result, tree.getParent(node));
+	/**
+	 * Adds the playout to the node and its ancestors. The wins of a node are
+	 * those of the player who moved into it, the player to move at its parent,
+	 * so that SELECT takes at each node the side of the player to move there.
+	 */
+	private void backpropagate(S result, Node<S, A> node) {
+		Node<S, A> parent = tree.getParent(node);
+		tree.updateStats(parent == null ? 0 : reward(result, game.getPlayer(parent.getState())), node);
+		if (parent != null) backpropagate(result, parent);
+	}
+
+	/** 1 if the player has the largest utility in the terminal state, 0.5 if tied, else 0. */
+	private double reward(S terminal, P player) {
+		double mine = game.getUtility(terminal, player);
+		double best = Double.NEGATIVE_INFINITY;
+		for (P other : game.getPlayers())
+			if (!other.equals(player))
+				best = Math.max(best, game.getUtility(terminal, other));
+		return mine > best ? 1 : mine == best ? 0.5 : 0;
 	}
 	
 	private A bestAction(Node<S, A> root) {
@@ -140,8 +163,7 @@ public class MonteCarloTreeSearch<S, A, P> implements AdversarialSearch<S, A> {
 			S result = game.getResult(node.getState(), a);
 			if (!visitedChildren.contains(result)) unvisitedChildren.add(result);
 		}
-		Random rand = new Random();
-		return tree.addChild(node, unvisitedChildren.get(rand.nextInt(unvisitedChildren.size())));
+		return tree.addChild(node, unvisitedChildren.get(random.nextInt(unvisitedChildren.size())));
 	}
 	
 	@Override

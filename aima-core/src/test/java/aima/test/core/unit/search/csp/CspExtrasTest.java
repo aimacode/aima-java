@@ -95,6 +95,33 @@ public class CspExtrasTest {
     }
 
     @Test
+    public void testReviseReducesOnlyTheFirstDomain() {
+        // A < B: revising A drops its values with no larger B, and B is untouched
+        CSP<Variable, Integer> csp = twoVariables(ZERO_TO_FOUR, Arrays.asList(1, 2), (a, b) -> a < b);
+        AC3Strategy<Variable, Integer> ac3 = new AC3Strategy<>();
+        Assert.assertTrue(ac3.revise(csp, A, B));
+        Assert.assertEquals(new Domain<>(0, 1), csp.getDomain(A));
+        Assert.assertEquals(new Domain<>(1, 2), csp.getDomain(B));
+        Assert.assertFalse(ac3.revise(csp, A, B));
+    }
+
+    @Test
+    public void testMinConflictsCountsTheViolatedConstraints() {
+        // A = B and A != 2, with B = 2: A = 2 violates one constraint, A = 0 the other
+        CSP<Variable, Integer> csp = twoVariables(Arrays.asList(0, 2), Arrays.asList(2), (a, b) -> a.equals(b));
+        csp.addConstraint(new NaryConstraint<>(Collections.singletonList(A), v -> v.get(0) != 2));
+        csp.addConstraint(new NaryConstraint<>(Collections.singletonList(A), v -> v.get(0) != 0));
+        Assignment<Variable, Integer> current = new Assignment<>();
+        current.add(B, 2);
+        MinConflictsSolver<Variable, Integer> solver = new MinConflictsSolver<>(10);
+        Assert.assertEquals(1, solver.countConflicts(A, 2, current, csp));
+        Assert.assertEquals(2, solver.countConflicts(A, 0, current, csp));
+        Assert.assertEquals(Integer.valueOf(2), solver.getMinConflictValueFor(A, current, csp));
+        // the assignment itself is not changed
+        Assert.assertFalse(current.contains(A));
+    }
+
+    @Test
     public void testArcConsistencyCountsTheChecks() {
         AC3Strategy<Variable, Integer> ac3 = new AC3Strategy<>();
         AC3bStrategy<Variable, Integer> ac3b = new AC3bStrategy<>();

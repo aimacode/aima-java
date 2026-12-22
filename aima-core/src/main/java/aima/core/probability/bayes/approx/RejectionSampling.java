@@ -99,10 +99,11 @@ public class RejectionSampling implements BayesSampleInference {
 	// END-BayesSampleInference
 	//
 
-	//
-	// PRIVATE METHODS
-	//
-	private boolean isConsistent(Map<RandomVariable, Object> x,
+	/**
+	 * @return true if the sample x gives every variable of the evidence e its
+	 *         observed value, i.e., if rejection sampling keeps x.
+	 */
+	public static boolean isConsistent(Map<RandomVariable, Object> x,
 			AssignmentProposition[] e) {
 
 		for (AssignmentProposition ap : e) {

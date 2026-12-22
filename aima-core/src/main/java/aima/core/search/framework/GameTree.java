@@ -16,12 +16,22 @@ import java.util.Random;
 
 public class GameTree<S, A> {
 	HashMap<Node<S, A>, List<Node<S, A>>> gameTree;
-	HashMap<S, Double> Wi, Ni;
+	// keyed by node, not by state: a state reached along two paths has two
+	// nodes, each with its own statistics
+	HashMap<Node<S, A>, Double> Wi, Ni;
+	HashMap<Node<S, A>, Node<S, A>> parents = new HashMap<>();
 	NodeFactory<S, A> nodeFactory;
 	Node<S, A> root;
+	private final Random random;
 	
 	
 	public GameTree() {
+		this(new Random());
+	}
+
+	/** A tree that breaks the ties among the best children with the given generator. */
+	public GameTree(Random random) {
+		this.random = random;
 		this.gameTree = new HashMap<>();
 		this.nodeFactory = new NodeFactory<>();
 		Wi = new HashMap<>();
@@ -32,8 +42,8 @@ public class GameTree<S, A> {
 		Node<S, A> rootNode = nodeFactory.createNode(root);
 		this.root = rootNode;
 		gameTree.put(rootNode, new ArrayList<>());
-		Wi.put(root, 0.0);
-		Ni.put(root, 0.0);
+		Wi.put(rootNode, 0.0);
+		Ni.put(rootNode, 0.0);
 	}
 	
 	public Node<S, A> getRoot() {
@@ -55,24 +65,14 @@ public class GameTree<S, A> {
 		List<Node<S, A>> children = successors(parent);
 		children.add(newChild);
 		gameTree.put(parent, children);
-		Wi.put(child, 0.0);
-		Ni.put(child, 0.0);
+		parents.put(newChild, parent);
+		Wi.put(newChild, 0.0);
+		Ni.put(newChild, 0.0);
 		return newChild;
 	}
 	
 	public Node<S, A> getParent(Node<S, A> node) {
-		Node<S, A> parent = null;
-		for (Node<S, A> key : gameTree.keySet()) {
-			List<Node<S, A>> children = successors(key);
-			for (Node<S, A> child : children) {
-				if (child.getState() == node.getState()) {
-					parent = key;
-					break;
-				}
-			}
-			if (parent != null) break;
-		}
-		return parent;
+		return parents.get(node);
 	}
 	
 	public List<Node<S, A>> successors(Node<S, A> node) {
@@ -81,15 +81,20 @@ public class GameTree<S, A> {
 	}
 	
 	public void updateStats(boolean result, Node<S, A> node) {
-		Ni.put(node.getState(), Ni.get(node.getState()) + 1);
-		if (result) Wi.put(node.getState(), Wi.get(node.getState()) + 1);
+		updateStats(result ? 1 : 0, node);
+	}
+
+	/** Adds a playout to the node, and its reward (1 a win, 0.5 a draw) to the wins. */
+	public void updateStats(double reward, Node<S, A> node) {
+		Ni.put(node, Ni.get(node) + 1);
+		Wi.put(node, Wi.get(node) + reward);
 	}
 	
 	public Node<S, A> getChildWithMaxUCT(Node<S, A> node) {
 		List<Node<S, A>> best_children = new ArrayList<>();
 		double max_uct = Double.NEGATIVE_INFINITY;
 		for (Node<S, A> child : successors(node)) {
-			double uct = ((Wi.get(child.getState())) / (Ni.get(child.getState()))) + Math.sqrt((2 / Ni.get(child.getState())) * (Math.log(Ni.get(node.getState()))));
+			double uct = ((Wi.get(child)) / (Ni.get(child))) + Math.sqrt((2 / Ni.get(child)) * (Math.log(Ni.get(node))));
 			if (uct > max_uct) {
 				max_uct = uct;
 				best_children = new ArrayList<>();
@@ -99,15 +104,14 @@ public class GameTree<S, A> {
 			}
 		}
 		
-		Random rand = new Random();
-		return best_children.get(rand.nextInt(best_children.size()));
+		return best_children.get(random.nextInt(best_children.size()));
 	}
 	
 	public Node<S, A> getChildWithMaxPlayouts(Node<S, A> node) {
 		List<Node<S, A>> best_children = new ArrayList<>();
 		double max_playouts = Double.NEGATIVE_INFINITY;
 		for (Node<S, A> child : successors(node)) {
-			double playouts = (Ni.get(child.getState()));
+			double playouts = (Ni.get(child));
 			if (playouts > max_playouts) {
 				max_playouts = playouts;
 				best_children = new ArrayList<>();
@@ -116,7 +120,6 @@ public class GameTree<S, A> {
 				best_children.add(child);
 			}
 		}
-		Random rand = new Random();
-		return best_children.get(rand.nextInt(best_children.size()));
+		return best_children.get(random.nextInt(best_children.size()));
 	}
 }
