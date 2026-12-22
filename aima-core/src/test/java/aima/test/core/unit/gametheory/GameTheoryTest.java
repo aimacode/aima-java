@@ -3,6 +3,7 @@ package aima.test.core.unit.gametheory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,6 +13,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import aima.core.gametheory.CooperativeGame;
+import aima.core.gametheory.ExtensiveFormGame;
 import aima.core.gametheory.Mechanisms;
 import aima.core.gametheory.NormalFormGame;
 import aima.core.gametheory.SocialChoice;
@@ -400,5 +402,59 @@ public class GameTheoryTest {
 		CooperativeGame<Character> squares = new CooperativeGame<>(Arrays.asList('a', 'b', 'c'),
 				c -> (double) c.size() * c.size());
 		Assert.assertTrue(squares.isInCore(squares.corePoint()));
+	}
+
+	private static <A> Map<A, ExtensiveFormGame<A>> moves(Object... actionsAndSubtrees) {
+		Map<A, ExtensiveFormGame<A>> moves = new LinkedHashMap<>();
+		for (int i = 0; i < actionsAndSubtrees.length; i += 2) {
+			@SuppressWarnings("unchecked")
+			A action = (A) actionsAndSubtrees[i];
+			@SuppressWarnings("unchecked")
+			ExtensiveFormGame<A> subtree = (ExtensiveFormGame<A>) actionsAndSubtrees[i + 1];
+			moves.put(action, subtree);
+		}
+		return moves;
+	}
+
+	// a MIN node of Figure 5.2, with the utilities of MAX
+	private static ExtensiveFormGame<String> min(String a1, double u1, String a2, double u2, String a3, double u3) {
+		return ExtensiveFormGame.decision(1, GameTheoryTest.<String>moves(a1, ExtensiveFormGame.leaf(u1, -u1), a2,
+				ExtensiveFormGame.leaf(u2, -u2), a3, ExtensiveFormGame.leaf(u3, -u3)));
+	}
+
+	@Test
+	public void testBackwardInduction() {
+		// [Figure 5.2] on a zero-sum game backward induction is minimax: MAX
+		// plays a1 for the value 3, and MIN answers b1, c1 and d3
+		ExtensiveFormGame<String> fig52 = ExtensiveFormGame.decision(0,
+				GameTheoryTest.<String>moves("a1", min("b1", 3, "b2", 12, "b3", 8), "a2",
+						min("c1", 2, "c2", 4, "c3", 6), "a3", min("d1", 14, "d2", 5, "d3", 2)));
+		ExtensiveFormGame.Solution<String> solution = fig52.backwardInduction();
+		Assert.assertArrayEquals(new double[] { 3, -3 }, solution.getPayoffs(), 0);
+		Map<List<String>, String> expected = new HashMap<>();
+		expected.put(Arrays.<String>asList(), "a1");
+		expected.put(Arrays.asList("a1"), "b1");
+		expected.put(Arrays.asList("a2"), "c1");
+		expected.put(Arrays.asList("a3"), "d3");
+		Assert.assertEquals(expected, solution.getStrategy());
+		Assert.assertEquals(Arrays.asList("a1", "b1"), solution.getEquilibriumPath());
+		// the prisoner's dilemma played in turn, Ali first: refusing never
+		// pays
+		ExtensiveFormGame<String> turns = ExtensiveFormGame.decision(0, GameTheoryTest.<String>moves("testify",
+				ExtensiveFormGame.decision(1, GameTheoryTest.<String>moves("testify", ExtensiveFormGame.leaf(-5, -5),
+						"refuse", ExtensiveFormGame.leaf(0, -10))),
+				"refuse", ExtensiveFormGame.decision(1, GameTheoryTest.<String>moves("testify",
+						ExtensiveFormGame.leaf(-10, 0), "refuse", ExtensiveFormGame.leaf(-1, -1)))));
+		solution = turns.backwardInduction();
+		Assert.assertArrayEquals(new double[] { -5, -5 }, solution.getPayoffs(), 0);
+		expected.clear();
+		expected.put(Arrays.<String>asList(), "testify");
+		expected.put(Arrays.asList("testify"), "testify");
+		expected.put(Arrays.asList("refuse"), "testify");
+		Assert.assertEquals(expected, solution.getStrategy());
+		// a leaf is its own solution
+		solution = ExtensiveFormGame.<String>leaf(1, 2).backwardInduction();
+		Assert.assertArrayEquals(new double[] { 1, 2 }, solution.getPayoffs(), 0);
+		Assert.assertTrue(solution.getStrategy().isEmpty());
 	}
 }
