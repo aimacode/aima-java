@@ -138,6 +138,22 @@ public class AC3Strategy<VAR extends Variable, VAL> implements InferenceStrategy
 	}
 
 	/**
+	 * REVISE of AC-3 on its own: removes from the domain of xi the values with no
+	 * support in the domain of xj under the binary constraints between them, and
+	 * leaves the domain of xj as it is.
+	 *
+	 * @return true if the domain of xi was reduced.
+	 */
+	public boolean revise(CSP<VAR, VAL> csp, VAR xi, VAR xj) {
+		boolean revised = false;
+		for (Constraint<VAR, VAL> constraint : csp.getConstraints(xi)) {
+			if (xj.equals(csp.getNeighbor(xi, constraint)))
+				revised |= revise(xi, xj, constraint, csp, new DomainLog<>());
+		}
+		return revised;
+	}
+
+	/**
 	 * Establishes arc-consistency for (xi, xj).
 	 * @return value true if the domain of xi was reduced.
 	 */

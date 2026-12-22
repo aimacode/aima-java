@@ -92,7 +92,21 @@ public class MinConflictsSolver<VAR extends Variable, VAL> extends CspSolver<VAR
 		return result;
 	}
 
-	private VAL getMinConflictValueFor(VAR var, Assignment<VAR, VAL> assignment, CSP<VAR, VAL> csp) {
+	/**
+	 * The number of constraints of the variable violated by the assignment with
+	 * the variable set to the value, i.e., CONFLICTS of MIN-CONFLICTS.
+	 */
+	public int countConflicts(VAR var, VAL value, Assignment<VAR, VAL> assignment, CSP<VAR, VAL> csp) {
+		Assignment<VAR, VAL> testAssignment = assignment.clone();
+		testAssignment.add(var, value);
+		return countConflicts(testAssignment, csp.getConstraints(var));
+	}
+
+	/**
+	 * A value of the variable that minimizes the conflicts with the rest of the
+	 * assignment, chosen at random among the ties.
+	 */
+	public VAL getMinConflictValueFor(VAR var, Assignment<VAR, VAL> assignment, CSP<VAR, VAL> csp) {
 		List<Constraint<VAR, VAL>> constraints = csp.getConstraints(var);
 		Assignment<VAR, VAL> testAssignment = assignment.clone();
 		int minConflict = Integer.MAX_VALUE;
