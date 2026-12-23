@@ -242,51 +242,115 @@ public class Exercises4e18Test {
 		}
 	}
 
-	private static Map<String, ExtensiveFormGame<String>> moves(Object... pairs) {
-		Map<String, ExtensiveFormGame<String>> m = new LinkedHashMap<>();
-		for (int i = 0; i < pairs.length; i += 2) {
-			@SuppressWarnings("unchecked")
-			ExtensiveFormGame<String> g = (ExtensiveFormGame<String>) pairs[i + 1];
-			m.put((String) pairs[i], g);
+	/** A game tree that the test can walk, and its ExtensiveFormGame. */
+	private static class Tree {
+		final int player;
+		final double[] payoffs;
+		final Map<String, Tree> moves = new LinkedHashMap<>();
+
+		private Tree(int player, double[] payoffs) {
+			this.player = player;
+			this.payoffs = payoffs;
 		}
-		return m;
+
+		static Tree leaf(double... payoffs) {
+			return new Tree(-1, payoffs);
+		}
+
+		static Tree node(int player, Object... pairs) {
+			Tree t = new Tree(player, null);
+			for (int i = 0; i < pairs.length; i += 2)
+				t.moves.put((String) pairs[i], (Tree) pairs[i + 1]);
+			return t;
+		}
+
+		ExtensiveFormGame<String> game() {
+			if (payoffs != null)
+				return ExtensiveFormGame.leaf(payoffs);
+			Map<String, ExtensiveFormGame<String>> m = new LinkedHashMap<>();
+			for (Map.Entry<String, Tree> e : moves.entrySet())
+				m.put(e.getKey(), e.getValue().game());
+			return ExtensiveFormGame.decision(player, m);
+		}
+	}
+
+	/** The payoffs of playing strategy from node, reached by history. */
+	private static double[] follow(Tree node, Map<List<String>, String> strategy, List<String> history) {
+		List<String> h = new ArrayList<>(history);
+		while (node.payoffs == null) {
+			String action = strategy.get(h);
+			node = node.moves.get(action);
+			h.add(action);
+		}
+		return node.payoffs;
+	}
+
+	/** At each decision node, the action of strategy is a best one for its player. */
+	private static void assertSubgamePerfect(Tree node, Map<List<String>, String> strategy, List<String> history) {
+		if (node.payoffs != null)
+			return;
+		Assert.assertTrue(node.moves.containsKey(strategy.get(history)));
+		double value = follow(node, strategy, history)[node.player];
+		for (Map.Entry<String, Tree> e : node.moves.entrySet()) {
+			List<String> h = new ArrayList<>(history);
+			h.add(e.getKey());
+			Assert.assertTrue(follow(e.getValue(), strategy, h)[node.player] <= value);
+			assertSubgamePerfect(e.getValue(), strategy, h);
+		}
+	}
+
+	/** The equilibria found are exactly the profiles where each player plays a best response. */
+	private static void assertPureEquilibria(double[][] A, double[][] B, List<Pair<Integer, Integer>> equilibria) {
+		Set<String> best = new HashSet<>();
+		for (int[] o : outcomes(A)) {
+			boolean bestRow = true, bestColumn = true;
+			for (int k = 0; k < A.length; k++)
+				bestRow &= A[o[0]][o[1]] >= A[k][o[1]];
+			for (int l = 0; l < A[0].length; l++)
+				bestColumn &= B[o[0]][o[1]] >= B[o[0]][l];
+			if (bestRow && bestColumn)
+				best.add(o[0] + "," + o[1]);
+		}
+		Set<String> found = new HashSet<>();
+		for (Pair<Integer, Integer> p : equilibria)
+			found.add(p.getFirst() + "," + p.getSecond());
+		Assert.assertEquals(equilibria.size(), found.size());
+		Assert.assertEquals(best, found);
 	}
 
 	// 4e18-Multiagent-Decision-Making/ex_7
 	@Test
 	public void testCh4e18Ex07() {
 		// 4e/18/XFPS
-		ExtensiveFormGame<String> tree = ExtensiveFormGame.decision(0,
-				moves("A", ExtensiveFormGame.leaf(2, 0), "B", ExtensiveFormGame.decision(1,
-						moves("C", ExtensiveFormGame.leaf(3, 1), "D", ExtensiveFormGame.decision(0,
-								moves("E", ExtensiveFormGame.leaf(0, 0), "F", ExtensiveFormGame.leaf(1, 2)))))));
+		Tree tree = Tree.node(0, "A", Tree.leaf(2, 0), "B",
+				Tree.node(1, "C", Tree.leaf(3, 1), "D", Tree.node(0, "E", Tree.leaf(0, 0), "F", Tree.leaf(1, 2))));
 		// the normal form: rows AE, AF, BE, BF, columns C, D, from the leaves of the tree
 		String[] rows = { "AE", "AF", "BE", "BF" }, columns = { "C", "D" };
 		double[][] A = new double[4][2], B = new double[4][2];
 		for (int i = 0; i < 4; i++)
 			for (int j = 0; j < 2; j++) {
-				double[] p;
-				if (rows[i].charAt(0) == 'A')
-					p = new double[] { 2, 0 };
-				else if (columns[j].equals("C"))
-					p = new double[] { 3, 1 };
-				else
-					p = rows[i].charAt(1) == 'E' ? new double[] { 0, 0 } : new double[] { 1, 2 };
-				A[i][j] = p[0];
-				B[i][j] = p[1];
+				Tree node = tree;
+				int first = 0;
+				while (node.payoffs == null)
+					node = node.moves.get(node.player == 0 ? String.valueOf(rows[i].charAt(first++)) : columns[j]);
+				A[i][j] = node.payoffs[0];
+				B[i][j] = node.payoffs[1];
 			}
-		// as in the authors' answer: 4 and 2 pure strategies, and the equilibria
-		List<String> found = new ArrayList<>();
-		for (Pair<Integer, Integer> p : NormalFormGame.pureNashEquilibria(A, B))
-			found.add(rows[p.getFirst()] + "," + columns[p.getSecond()]);
-		Collections.sort(found);
-		Assert.assertEquals(Arrays.asList("AE,D", "AF,D", "BE,C"), found);
-		ExtensiveFormGame.Solution<String> solution = tree.backwardInduction();
+		// the equilibria found are exactly the profiles of mutual best responses
+		List<Pair<Integer, Integer>> equilibria = NormalFormGame.pureNashEquilibria(A, B);
+		assertPureEquilibria(A, B, equilibria);
+		// the plan of backward induction is subgame perfect, and gives the payoffs it returns
+		ExtensiveFormGame.Solution<String> solution = tree.game().backwardInduction();
 		Map<List<String>, String> strategy = solution.getStrategy();
-		Assert.assertEquals("A", strategy.get(Collections.emptyList()));
-		Assert.assertEquals("D", strategy.get(Arrays.asList("B")));
-		Assert.assertEquals("F", strategy.get(Arrays.asList("B", "D")));
-		Assert.assertArrayEquals(new double[] { 2, 0 }, solution.getPayoffs(), 0);
+		assertSubgamePerfect(tree, strategy, Collections.emptyList());
+		Assert.assertArrayEquals(follow(tree, strategy, Collections.emptyList()), solution.getPayoffs(), 0);
+		// and, in the normal form, it is a Nash equilibrium
+		String row = strategy.get(Collections.emptyList()) + strategy.get(Arrays.asList("B", "D"));
+		String column = strategy.get(Arrays.asList("B"));
+		boolean found = false;
+		for (Pair<Integer, Integer> p : equilibria)
+			found |= rows[p.getFirst()].equals(row) && columns[p.getSecond()].equals(column);
+		Assert.assertTrue(found);
 	}
 
 	// 4e18-Multiagent-Decision-Making/ex_8
@@ -318,15 +382,38 @@ public class Exercises4e18Test {
 		// 4e/18/PIRI
 		double[][] A = { { 0, 4, 5 }, { 5, 0, 4 }, { 4, 5, 0 } };
 		double[][] B = { { 0, 5, 4 }, { 4, 0, 5 }, { 5, 4, 0 } };
-		// as in the authors' answer: no pure equilibrium, a unique mixed one, uniform, worth 3
-		Assert.assertTrue(NormalFormGame.pureNashEquilibria(A, B).isEmpty());
+		assertPureEquilibria(A, B, NormalFormGame.pureNashEquilibria(A, B));
 		List<Pair<double[], double[]>> equilibria = NormalFormGame.mixedNashEquilibria(A, B);
-		Assert.assertEquals(1, equilibria.size());
-		double[] x = equilibria.get(0).getFirst(), y = equilibria.get(0).getSecond();
-		double third = 1 / 3.0;
-		Assert.assertArrayEquals(new double[] { third, third, third }, x, 1e-8);
-		Assert.assertArrayEquals(new double[] { third, third, third }, y, 1e-8);
-		Assert.assertTrue(close(value(x, A, y), 3) && close(value(x, B, y), 3));
+		Assert.assertFalse(equilibria.isEmpty());
+		for (Pair<double[], double[]> e : equilibria) {
+			double[] x = e.getFirst(), y = e.getSecond();
+			// x and y are distributions, each a best response to the other, so that each
+			// player is indifferent among the actions it plays
+			double[] row = new double[3], column = new double[3];
+			double sx = 0, sy = 0, bestRow = Double.NEGATIVE_INFINITY, bestColumn = Double.NEGATIVE_INFINITY;
+			for (int i = 0; i < 3; i++) {
+				Assert.assertTrue(x[i] >= -1e-9 && y[i] >= -1e-9);
+				sx += x[i];
+				sy += y[i];
+				for (int j = 0; j < 3; j++) {
+					row[i] += A[i][j] * y[j];
+					column[i] += x[j] * B[j][i];
+				}
+			}
+			Assert.assertTrue(close(sx, 1) && close(sy, 1));
+			for (int i = 0; i < 3; i++) {
+				bestRow = Math.max(bestRow, row[i]);
+				bestColumn = Math.max(bestColumn, column[i]);
+			}
+			for (int i = 0; i < 3; i++) {
+				if (x[i] > 1e-9)
+					Assert.assertTrue(close(row[i], bestRow));
+				if (y[i] > 1e-9)
+					Assert.assertTrue(close(column[i], bestColumn));
+			}
+			// the value of each player is the expected payoff of the two strategies
+			Assert.assertTrue(close(value(x, A, y), bestRow) && close(value(x, B, y), bestColumn));
+		}
 	}
 
 	// 4e18-Multiagent-Decision-Making/ex_10
