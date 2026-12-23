@@ -1074,8 +1074,9 @@ public class Exercises4e13Test {
 
 	/**
 	 * The search of the authors' answer: a state is the list of the variables eliminated
-	 * so far, an action eliminates one more, and its cost is the size of the table of the
-	 * factor that the elimination creates.
+	 * so far, an action eliminates one more, and its cost is the size of the table that
+	 * the join step creates, i.e., of the product of the factors that mention the
+	 * variable, before it is summed out.
 	 */
 	private static GeneralProblem<List<String>, String> eliminationOrder(Net bn, String X, Map<String, Boolean> e) {
 		List<String> hidden = new ArrayList<>();
@@ -1097,7 +1098,10 @@ public class Exercises4e13Test {
 					order.add(v);
 			List<Pair<String, Set<String>>> trace = new ArrayList<>();
 			bn.elimination(X, e, order, trace);
-			return Math.pow(2, trace.get(state1.size()).getSecond().size());
+			Pair<String, Set<String>> step = trace.get(state1.size());
+			Set<String> joined = new HashSet<>(step.getSecond());
+			joined.add(step.getFirst());
+			return Math.pow(2, joined.size());
 		});
 	}
 
@@ -1107,10 +1111,15 @@ public class Exercises4e13Test {
 		// 4e/13/ELMO
 		Net net = dag("A->B B->C B->D C->E D->E", new Random(33));
 		UniformCostSearch<List<String>, String> search = new UniformCostSearch<>(new GraphSearch<>());
-		List<String> state = search.findState(eliminationOrder(net, "D", event("E", T, "C", T))).get();
-		// first A and then B, with cost 2 + 2 = 4, as in the authors' answer
+		GeneralProblem<List<String>, String> problem = eliminationOrder(net, "D", event("E", T, "C", T));
+		List<String> state = search.findState(problem).get();
+		// first A and then B, with cost 4 + 4 = 8, as in the authors' answer
 		Assert.assertEquals(letters("AB"), state);
-		Assert.assertEquals(4, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST), 1e-12);
+		Assert.assertEquals(8, search.getMetrics().getDouble(QueueSearch.METRIC_PATH_COST), 1e-12);
+		// first B and then A costs 8 + 4 = 12
+		double cost = problem.getStepCosts(letters(""), "B", letters("B"))
+				+ problem.getStepCosts(letters("B"), "A", letters("BA"));
+		Assert.assertEquals(12, cost, 1e-12);
 	}
 
 	// 4e13-Probabilistic-Reasoning/ex_34
