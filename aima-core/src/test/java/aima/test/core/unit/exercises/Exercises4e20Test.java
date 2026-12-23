@@ -417,9 +417,7 @@ public class Exercises4e20Test {
 				for (int x2 = 0; x2 < 2; x2++)
 					for (int y = 0; y < 2; y++)
 						total += n[x1][x2][y] = rng.nextInt(10);
-			// (a) the estimate of the authors' answer maximizes the likelihood of M1
-			int num = 2 * n[0][0][0] + n[0][1][0] + n[0][1][1] + n[1][0][0] + n[1][0][1] + 2 * n[1][1][1];
-			double p = num / (2.0 * total);
+			// the counting estimates of M2, where each feature has its own parameter
 			int y0 = 0, m1 = 0, m2 = 0;
 			for (int x1 = 0; x1 < 2; x1++)
 				for (int x2 = 0; x2 < 2; x2++)
@@ -431,19 +429,32 @@ public class Exercises4e20Test {
 						if (x2 == y)
 							m2 += n[x1][x2][y];
 					}
-			double lam = y0 / (double) total;
-			if (!(0 < p && p < 1 && 0 < lam && lam < 1))
+			double lam = y0 / (double) total, p1 = m1 / (double) total, p2 = m2 / (double) total;
+			if (!(0 < lam && lam < 1 && 0 < p1 && p1 < 1 && 0 < p2 && p2 < 1))
 				continue;
-			for (int k = 1; k < 200; k++)
-				Assert.assertTrue(logLikelihood(n, lam, p, p) >= logLikelihood(n, lam, k / 200.0, k / 200.0) - 1e-9);
-			// (c) the likelihood of M2 at its own estimates is at least that of M1
-			double p1 = m1 / (double) total, p2 = m2 / (double) total;
-			if (0 < p1 && p1 < 1 && 0 < p2 && p2 < 1)
-				Assert.assertTrue(logLikelihood(n, lam, p1, p2) >= logLikelihood(n, lam, p, p) - 1e-9);
+			double top = logLikelihood(n, lam, p1, p2);
+			for (int k = 1; k < 200; k++) {
+				double q = k / 200.0;
+				// they maximize the likelihood of M2, one parameter at a time
+				Assert.assertTrue(logLikelihood(n, q, p1, p2) <= top + 1e-9);
+				Assert.assertTrue(logLikelihood(n, lam, q, p2) <= top + 1e-9);
+				Assert.assertTrue(logLikelihood(n, lam, p1, q) <= top + 1e-9);
+				// (c) and its likelihood is at least that of M1, the case p1 = p2, at every p
+				Assert.assertTrue(logLikelihood(n, lam, q, q) <= top + 1e-9);
+			}
 		}
-		// (b) as in the authors' answer: Y = 0, then Y = 1
-		Assert.assertEquals(0, classify(3 / 4.0, 5 / 8.0, 0, 0));
-		Assert.assertEquals(1, classify(3 / 5.0, 3 / 7.0, 0, 0));
+		// (b) the class of largest joint probability is the sign of the log odds of naive Bayes
+		double[][] parameters = { { 3 / 4.0, 5 / 8.0 }, { 3 / 5.0, 3 / 7.0 } };
+		for (double[] lp : parameters)
+			for (int x1 = 0; x1 < 2; x1++)
+				for (int x2 = 0; x2 < 2; x2++)
+					Assert.assertEquals(logOdds(lp[0], lp[1], x1, x2) >= 0 ? 0 : 1, classify(lp[0], lp[1], x1, x2));
+	}
+
+	/** log P(Y = 0 | x1, x2) - log P(Y = 1 | x1, x2). */
+	private static double logOdds(double lam, double p, int x1, int x2) {
+		double w = Math.log(p / (1 - p));
+		return Math.log(lam / (1 - lam)) + (x1 == 0 ? w : -w) + (x2 == 0 ? w : -w);
 	}
 
 	private static double logLikelihood(int[][][] n, double lam, double p1, double p2) {
